@@ -79,7 +79,7 @@ describe("ProjectDetail", () => {
     expect(screen.getByText("React")).toBeTruthy();
     expect(
       screen
-        .getByRole("button", { name: /open repository/i })
+        .getByRole("link", { name: /open repository/i })
         .getAttribute("href"),
     ).toBe(project.url);
 
@@ -91,7 +91,7 @@ describe("ProjectDetail", () => {
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(
       screen
-        .getByRole("button", { name: /open repository/i })
+        .getByRole("link", { name: /open repository/i })
         .hasAttribute("data-tui-active"),
     ).toBe(true);
     fireEvent.keyDown(window, { key: "ArrowLeft" });
@@ -117,8 +117,6 @@ describe("ProjectDetail", () => {
     renderDetail({ ...project, url: undefined });
 
     expect(screen.queryByRole("button", { name: /copy url/i })).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: /open repository/i }),
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: /open repository/i })).toBeNull();
   });
 });

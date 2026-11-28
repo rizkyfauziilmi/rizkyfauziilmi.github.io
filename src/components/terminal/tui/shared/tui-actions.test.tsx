@@ -3,8 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import { TuiActions } from "./tui-actions";
 
-const isActive = (name: RegExp) =>
-  screen.getByRole("button", { name }).hasAttribute("data-tui-active");
+const isActive = (name: RegExp) => {
+  const action =
+    screen.queryByRole("button", { name }) ??
+    screen.queryByRole("link", { name });
+  if (!action) throw new Error(`Action not found: ${name}`);
+  return action.hasAttribute("data-tui-active");
+};
 
 describe("TuiActions", () => {
   it("wraps left/right navigation and activates with Enter", () => {
@@ -67,9 +72,12 @@ describe("TuiActions", () => {
       />,
     );
 
-    expect(
-      screen.getByRole("button", { name: "open" }).getAttribute("href"),
-    ).toBe("https://example.com");
+    const link = screen.getByRole("link", { name: "open" });
+    expect(link.getAttribute("href")).toBe("https://example.com");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noreferrer");
+    expect(link.className).toContain("font-mono");
+    expect(link.className).toContain("text-sm");
 
     const input = document.createElement("input");
     document.body.append(input);
@@ -146,8 +154,10 @@ describe("TuiActions", () => {
       />,
     );
 
-    fireEvent.focus(screen.getByRole("button", { name: "open" }));
+    const link = screen.getByRole("link", { name: "open" });
+    fireEvent.focus(link);
     expect(isActive(/open/)).toBe(true);
+    expect(link.className).toContain("underline");
 
     fireEvent.click(screen.getByRole("button", { name: "copy" }));
     expect(onSelect).toHaveBeenCalledOnce();

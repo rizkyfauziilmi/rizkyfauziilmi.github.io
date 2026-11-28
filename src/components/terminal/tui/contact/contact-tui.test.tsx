@@ -92,14 +92,14 @@ describe("ContactDetail", () => {
     expect(screen.getByText("Email me about anything.")).toBeTruthy();
     expect(
       screen
-        .getByRole("button", { name: /open in browser/i })
+        .getByRole("link", { name: /open in browser/i })
         .getAttribute("href"),
     ).toBe("mailto:dev@example.com");
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(
       screen
-        .getByRole("button", { name: /open in browser/i })
+        .getByRole("link", { name: /open in browser/i })
         .hasAttribute("data-tui-active"),
     ).toBe(true);
     fireEvent.keyDown(window, { key: "ArrowLeft" });
@@ -145,9 +145,7 @@ describe("ContactDetail", () => {
   it("hides the open button when the URL is still a TODO", () => {
     renderDetail(CHANNELS[1]);
 
-    expect(
-      screen.queryByRole("button", { name: /open in browser/i }),
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: /open in browser/i })).toBeNull();
     expect(screen.getByText(/open button appears once/i)).toBeTruthy();
   });
 
