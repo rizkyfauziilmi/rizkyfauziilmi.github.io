@@ -169,4 +169,20 @@ describe("useTerminalHistory", () => {
     });
     expect(accepted).toBe(true);
   });
+
+  it("owns submission while the hobby tui is active", () => {
+    const { result } = renderHook(() => useTerminalHistory(), { wrapper });
+
+    act(() => result.current.submit("hobby"));
+    expect(result.current.activeTui).toBe("hobby");
+
+    let accepted = true;
+    act(() => {
+      accepted = result.current.submit("help");
+    });
+    expect(accepted).toBe(false);
+
+    act(() => result.current.exitTui());
+    expect(result.current.activeTui).toBeNull();
+  });
 });

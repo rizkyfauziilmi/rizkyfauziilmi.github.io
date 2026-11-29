@@ -139,6 +139,20 @@ describe("sessionReducer", () => {
     expect(state.activeTui).toBeNull();
   });
 
+  it("activates the hobby tui without adding an output line", () => {
+    let state = sessionReducer(createInitialSession(), {
+      type: "submit",
+      command: "hobby",
+      result: { type: "tui", view: "hobby" },
+    });
+
+    expect(state.activeTui).toBe("hobby");
+    expect(state.entries).toEqual([input(0, "hobby")]);
+
+    state = sessionReducer(state, { type: "exit-tui" });
+    expect(state.activeTui).toBeNull();
+  });
+
   it("records the download status without opening a tui", () => {
     const state = sessionReducer(createInitialSession(), {
       type: "submit",

@@ -22,6 +22,11 @@ describe("HelpOutput", () => {
     expect(
       screen.getByText("Browse projects in an interactive TUI"),
     ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Browse my hobbies, drawings, and books in an interactive TUI",
+      ),
+    ).toBeTruthy();
     expect(screen.getByText("fastfetch")).toBeTruthy();
     expect(screen.getByText("rm")).toBeTruthy();
     expect(screen.getByText("sudo")).toBeTruthy();
@@ -36,7 +41,9 @@ describe("HelpOutput", () => {
       .map(getCommandLabel)
       .map((label) => label.length);
     const expectedWidth = Math.max(10, ...visibleLabels) + 2;
-    const rows = container.querySelectorAll('[style*="grid-template-columns"]');
+    const rows = Array.from(
+      container.querySelectorAll('[style*="grid-template-columns"]'),
+    );
 
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
@@ -52,7 +59,7 @@ describe("HelpOutput", () => {
 
   it("indents every section body under its heading", () => {
     const { container } = render(<HelpOutput />);
-    const sections = [...container.querySelectorAll("section")];
+    const sections = Array.from(container.querySelectorAll("section"));
 
     expect(
       sections.map((section) => section.querySelector("h3")?.textContent),
@@ -65,7 +72,7 @@ describe("HelpOutput", () => {
   it("uses keyboard badges only in the tips section", () => {
     const { container } = render(<HelpOutput />);
 
-    const keys = [...container.querySelectorAll("kbd")];
+    const keys = Array.from(container.querySelectorAll("kbd"));
     expect(keys.length).toBeGreaterThan(0);
     for (const key of keys) {
       expect(key.closest("section")?.querySelector("h3")?.textContent).toBe(

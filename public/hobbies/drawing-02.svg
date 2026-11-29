@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Placeholder drawing 02">
+  <rect width="640" height="360" fill="#111827"/>
+  <rect x="80" y="70" width="180" height="180" fill="#f59e0b" opacity="0.55"/>
+  <rect x="170" y="110" width="180" height="180" fill="#38bdf8" opacity="0.55"/>
+  <rect x="260" y="150" width="180" height="180" fill="#34d399" opacity="0.55"/>
+  <text x="24" y="340" fill="#e2e8f0" font-family="monospace" font-size="22">drawing placeholder 02</text>
+</svg>

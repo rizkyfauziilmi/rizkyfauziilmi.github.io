@@ -115,9 +115,9 @@ describe("TerminalPane", () => {
     type(textarea, "cd Documents");
     fireEvent.keyDown(textarea, { key: "Enter" });
 
-    const prompts = [
-      ...container.querySelectorAll('[data-slot="input-group-addon"]'),
-    ];
+    const prompts = Array.from(
+      container.querySelectorAll('[data-slot="input-group-addon"]'),
+    );
     expect(prompts.map((prompt) => prompt.textContent)).toEqual([
       "rizkyfauziilmi@portofolio:~$",
       "rizkyfauziilmi@portofolio:~/Documents$",
@@ -170,6 +170,22 @@ describe("TerminalPane", () => {
     fireEvent.keyDown(window, { key: "q" });
 
     expect(container.querySelector('[data-slot="contact-tui"]')).toBeNull();
+    expect(screen.getByRole("textbox")).toBeTruthy();
+  });
+
+  it("opens the hobby TUI and returns to the prompt on q", () => {
+    const { container } = setup();
+    const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
+
+    type(textarea, "hobby");
+    fireEvent.keyDown(textarea, { key: "Enter" });
+
+    expect(container.querySelector('[data-slot="hobby-tui"]')).not.toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+
+    fireEvent.keyDown(window, { key: "q" });
+
+    expect(container.querySelector('[data-slot="hobby-tui"]')).toBeNull();
     expect(screen.getByRole("textbox")).toBeTruthy();
   });
 });

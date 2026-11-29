@@ -41,6 +41,23 @@ describe("runCommand", () => {
     }
   });
 
+  it("opens the hobby TUI and rejects stray arguments", () => {
+    expect(runCommand("hobby")).toEqual({ type: "tui", view: "hobby" });
+
+    const result = runCommand("hobby extra");
+    expect(result.type).toBe("output");
+    if (result.type === "output") {
+      expect(result.text).toBe("hobby: command does not accept arguments...");
+    }
+
+    const help = runCommand("hobby -h");
+    expect(help.type).toBe("output");
+    if (help.type === "output") {
+      expect(help.text).toContain("Browse my hobbies");
+      expect(help.text).toContain("Usage: hobby");
+    }
+  });
+
   it("opens the cv viewer, downloads with --download, and validates arguments", () => {
     expect(runCommand("cv")).toEqual({ type: "tui", view: "cv" });
     expect(runCommand("resume")).toEqual({ type: "tui", view: "cv" });
