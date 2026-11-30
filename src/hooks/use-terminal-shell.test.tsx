@@ -228,4 +228,17 @@ describe("useTerminalShell", () => {
     expect(result.current.activeTui).toBeNull();
     expect(focusInput).toHaveBeenCalledTimes(2);
   });
+
+  it("runs the hobby command and restores focus on exit", () => {
+    const { result, focusInput } = setup();
+
+    act(() => result.current.changeValue("hobby"));
+    act(() => result.current.runValue());
+    expect(result.current.activeTui).toBe("hobby");
+
+    act(() => result.current.leaveTui());
+
+    expect(result.current.activeTui).toBeNull();
+    expect(focusInput).toHaveBeenCalledTimes(2);
+  });
 });

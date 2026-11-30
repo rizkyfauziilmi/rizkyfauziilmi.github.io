@@ -4,7 +4,7 @@ import type { VirtualFileSystem } from "../filesystem";
 
 export type { ThemeMode } from "@/lib/theme";
 
-export type TuiView = "projects" | "contact" | "cv";
+export type TuiView = "projects" | "contact" | "cv" | "hobby";
 export type ComponentView = "about" | "help";
 
 export type CommandResult =

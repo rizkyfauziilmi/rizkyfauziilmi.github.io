@@ -13,7 +13,7 @@ import type { TuiView } from "./commands";
 import { buildPrompt } from "./shared";
 import { BlockCaretInput, TerminalPrompt } from "./input";
 import { CommandSuggestions, HaltedScreen, TerminalEntryView } from "./output";
-import { ContactTui, CvTui, ProjectsTui } from "./tui";
+import { ContactTui, CvTui, HobbyTui, ProjectsTui } from "./tui";
 
 const DEFAULT_PLACEHOLDER = "type 'help' or ctrl+? to see command";
 
@@ -21,6 +21,7 @@ const TUI_VIEWS: Record<TuiView, ComponentType<{ onExit: () => void }>> = {
   projects: ProjectsTui,
   contact: ContactTui,
   cv: CvTui,
+  hobby: HobbyTui,
 };
 
 interface TerminalPaneProps {

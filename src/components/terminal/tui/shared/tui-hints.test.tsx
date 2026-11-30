@@ -34,6 +34,16 @@ describe("TuiHints", () => {
     expect(hintText(container, "exit")).toContain("CtrlC");
   });
 
+  it("shows only back and exit keys in read-only detail view", () => {
+    const { container } = render(<TuiHints variant="view" />);
+
+    expect(container.querySelector('[data-hint="actions"]')).toBeNull();
+    expect(container.querySelector('[data-hint="activate"]')).toBeNull();
+    expect(hintText(container, "back")).toContain("back");
+    expect(hintText(container, "exit")).toContain("exit");
+    expect(container.textContent).not.toContain("click to select");
+  });
+
   it("shows viewer-specific keys in cv view", () => {
     const { container } = render(<TuiHints variant="cv" />);
 

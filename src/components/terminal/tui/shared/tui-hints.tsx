@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 
 type TuiHintsProps = {
-  variant?: "list" | "detail" | "cv";
+  variant?: "list" | "detail" | "cv" | "view";
 };
 
 function Hint({
@@ -105,6 +105,17 @@ export function TuiHints({ variant = "list" }: TuiHintsProps) {
             back
           </Hint>
         </>
+      ) : variant === "view" ? (
+        <Hint
+          hint="back"
+          keys={
+            <>
+              <Kbd variant="tui">Esc</Kbd> / <Kbd variant="tui">q</Kbd>
+            </>
+          }
+        >
+          back
+        </Hint>
       ) : (
         <>
           <Hint

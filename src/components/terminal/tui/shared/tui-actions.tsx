@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { isTypingTarget } from "./keyboard";
 
 export interface TuiAction {
@@ -109,19 +110,21 @@ export function TuiActions({ actions, label = "Actions" }: TuiActionsProps) {
         };
 
         return action.href ? (
-          <Button
+          <a
             key={action.id}
             {...sharedProps}
-            render={<a href={action.href} target="_blank" rel="noreferrer" />}
-            variant="tui-link"
-            size="tui-link"
-            nativeButton={false}
+            href={action.href}
+            target="_blank"
+            rel="noreferrer"
             tabIndex={action.disabled ? -1 : undefined}
-            className={active ? "text-foreground underline" : undefined}
+            className={cn(
+              buttonVariants({ variant: "tui-link", size: "tui-link" }),
+              active && "text-foreground underline",
+            )}
           >
             {action.icon}
             {action.label}
-          </Button>
+          </a>
         ) : (
           <Button
             key={action.id}

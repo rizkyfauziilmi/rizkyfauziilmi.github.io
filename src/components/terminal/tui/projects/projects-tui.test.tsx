@@ -67,6 +67,41 @@ describe("ProjectsList", () => {
     fireEvent.click(screen.getByRole("button", { name: /back to terminal/i }));
     expect(onExit).toHaveBeenCalledOnce();
   });
+
+  it("scrolls the selected project into view when the cursor moves", () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+    const projects = [
+      project,
+      { ...project, id: "demo-2", title: "Second Project" },
+    ];
+    const onSelect = vi.fn();
+    const onExit = vi.fn();
+    const view = render(
+      <ProjectsList
+        projects={projects}
+        selectedIndex={0}
+        onSelect={onSelect}
+        onExit={onExit}
+      />,
+    );
+    scrollIntoView.mockClear();
+
+    view.rerender(
+      <ProjectsList
+        projects={projects}
+        selectedIndex={1}
+        onSelect={onSelect}
+        onExit={onExit}
+      />,
+    );
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    expect(
+      screen
+        .getByRole("option", { name: /Second Project/ })
+        .getAttribute("data-selected"),
+    ).toBe("true");
+  });
 });
 
 describe("ProjectDetail", () => {
@@ -79,7 +114,7 @@ describe("ProjectDetail", () => {
     expect(screen.getByText("React")).toBeTruthy();
     expect(
       screen
-        .getByRole("button", { name: /open repository/i })
+        .getByRole("link", { name: /open repository/i })
         .getAttribute("href"),
     ).toBe(project.url);
 
@@ -91,7 +126,7 @@ describe("ProjectDetail", () => {
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(
       screen
-        .getByRole("button", { name: /open repository/i })
+        .getByRole("link", { name: /open repository/i })
         .hasAttribute("data-tui-active"),
     ).toBe(true);
     fireEvent.keyDown(window, { key: "ArrowLeft" });
@@ -117,8 +152,6 @@ describe("ProjectDetail", () => {
     renderDetail({ ...project, url: undefined });
 
     expect(screen.queryByRole("button", { name: /copy url/i })).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: /open repository/i }),
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: /open repository/i })).toBeNull();
   });
 });

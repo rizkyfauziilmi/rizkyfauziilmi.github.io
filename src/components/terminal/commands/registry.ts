@@ -136,6 +136,14 @@ const CONTACT_COMMAND: CommandDefinition = {
   run: () => ({ type: "tui", view: "contact" }),
 };
 
+const HOBBY_COMMAND: CommandDefinition = {
+  name: "hobby",
+  description: "Browse my reading list and drawing notes in an interactive TUI",
+  examples: ["hobby"],
+  suggestInAbout: true,
+  run: () => ({ type: "tui", view: "hobby" }),
+};
+
 const WRITE_ERROR_TEXT: Record<WriteError | "exists", string> = {
   "parent-not-found": "No such file or directory",
   "not-a-directory": "Not a directory",
@@ -592,6 +600,7 @@ export const COMMAND_DEFINITIONS: CommandDefinition[] = [
     run: () => ({ type: "tui", view: "projects" }),
   },
   CONTACT_COMMAND,
+  HOBBY_COMMAND,
   CV_COMMAND,
   RESUME_COMMAND,
   {

@@ -81,6 +81,7 @@ describe("buildHelpModel", () => {
       "resume",
       "echo",
       "help",
+      "hobby",
       "ls",
       "mkdir",
       "neofetch",

@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from "react";
+
 import { Button } from "@/components/ui/button";
 import {
   Item,
@@ -25,6 +27,14 @@ export function ContactList({
   onSelect,
   onExit,
 }: ContactListProps) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    viewportRef.current
+      ?.querySelector<HTMLElement>('[data-selected="true"]')
+      ?.scrollIntoView?.({ block: "nearest" });
+  }, [selectedIndex, viewportRef]);
+
   return (
     <section
       data-slot="contact-tui"
@@ -54,7 +64,7 @@ export function ContactList({
         </Button>
       </header>
 
-      <ScrollArea className="min-h-0 flex-1">
+      <ScrollArea viewportRef={viewportRef} className="min-h-0 flex-1">
         <ItemGroup
           role="listbox"
           aria-label="Contact channels"
