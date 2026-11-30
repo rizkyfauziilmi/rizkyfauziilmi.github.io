@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Placeholder drawing 03">
-  <rect width="640" height="360" fill="#0f172a"/>
-  <path d="M40 260 C160 60, 300 320, 600 90" fill="none" stroke="#f472b6" stroke-width="16"/>
-  <path d="M40 290 C180 120, 320 350, 600 140" fill="none" stroke="#22d3ee" stroke-width="8" opacity="0.8"/>
-  <path d="M40 320 C200 180, 340 380, 600 190" fill="none" stroke="#fbbf24" stroke-width="4" opacity="0.7"/>
-  <text x="24" y="40" fill="#e2e8f0" font-family="monospace" font-size="22">drawing placeholder 03</text>
-</svg>

@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from "react";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +28,14 @@ export function ProjectsList({
   onSelect,
   onExit,
 }: ProjectsListProps) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    viewportRef.current
+      ?.querySelector<HTMLElement>('[data-selected="true"]')
+      ?.scrollIntoView?.({ block: "nearest" });
+  }, [selectedIndex, viewportRef]);
+
   return (
     <section
       data-slot="projects-tui"
@@ -55,7 +65,7 @@ export function ProjectsList({
         </Button>
       </header>
 
-      <ScrollArea className="min-h-0 flex-1">
+      <ScrollArea viewportRef={viewportRef} className="min-h-0 flex-1">
         <ItemGroup role="listbox" aria-label="Projects" className="gap-1">
           {projects.map((project, index) => {
             const selected = index === selectedIndex;

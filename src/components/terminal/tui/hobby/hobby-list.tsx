@@ -1,6 +1,10 @@
+import { useLayoutEffect, useRef } from "react";
+
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Item,
+  ItemActions,
   ItemContent,
   ItemDescription,
   ItemGroup,
@@ -9,7 +13,7 @@ import {
 } from "@/components/ui/item";
 import { Kbd } from "@/components/ui/kbd";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import type { HobbyEntry } from "../../data";
+import { DRAWING_HOBBY_TITLE, DRAWING_NOTE, type HobbyEntry } from "../../data";
 import { TuiHints } from "../shared";
 
 interface HobbyListProps {
@@ -25,6 +29,14 @@ export function HobbyList({
   onSelect,
   onExit,
 }: HobbyListProps) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    viewportRef.current
+      ?.querySelector<HTMLElement>('[data-selected="true"]')
+      ?.scrollIntoView?.({ block: "nearest" });
+  }, [selectedIndex, viewportRef]);
+
   const groups: {
     title: string;
     description: string;
@@ -42,6 +54,10 @@ export function HobbyList({
       });
     }
   }
+
+  const hasDrawingEntries = entries.some(
+    (entry) => entry.hobbyTitle === DRAWING_HOBBY_TITLE,
+  );
 
   return (
     <section
@@ -72,8 +88,27 @@ export function HobbyList({
         </Button>
       </header>
 
-      <ScrollArea className="min-h-0 flex-1">
+      <ScrollArea viewportRef={viewportRef} className="min-h-0 flex-1">
         <ItemGroup role="listbox" aria-label="Hobbies" className="gap-1">
+          {!hasDrawingEntries && (
+            <div
+              role="group"
+              aria-label={DRAWING_HOBBY_TITLE}
+              className="flex flex-col gap-1"
+            >
+              <div className="px-1 pt-1">
+                <div className="font-mono text-[0.65rem] tracking-wide text-primary uppercase">
+                  {DRAWING_HOBBY_TITLE}
+                </div>
+                <p
+                  data-slot="hobby-note"
+                  className="mt-1 max-w-prose text-xs text-muted-foreground"
+                >
+                  {DRAWING_NOTE}
+                </p>
+              </div>
+            </div>
+          )}
           {groups.map((group) => (
             <div
               key={group.title}
@@ -138,6 +173,11 @@ export function HobbyList({
                         </span>
                       )}
                     </ItemContent>
+                    {entry.kind === "book" && (
+                      <ItemActions className="ml-auto">
+                        <Badge variant="tui">{entry.book.status}</Badge>
+                      </ItemActions>
+                    )}
                   </Item>
                 );
               })}

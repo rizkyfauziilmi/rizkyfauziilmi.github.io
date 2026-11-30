@@ -67,6 +67,41 @@ describe("ProjectsList", () => {
     fireEvent.click(screen.getByRole("button", { name: /back to terminal/i }));
     expect(onExit).toHaveBeenCalledOnce();
   });
+
+  it("scrolls the selected project into view when the cursor moves", () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+    const projects = [
+      project,
+      { ...project, id: "demo-2", title: "Second Project" },
+    ];
+    const onSelect = vi.fn();
+    const onExit = vi.fn();
+    const view = render(
+      <ProjectsList
+        projects={projects}
+        selectedIndex={0}
+        onSelect={onSelect}
+        onExit={onExit}
+      />,
+    );
+    scrollIntoView.mockClear();
+
+    view.rerender(
+      <ProjectsList
+        projects={projects}
+        selectedIndex={1}
+        onSelect={onSelect}
+        onExit={onExit}
+      />,
+    );
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    expect(
+      screen
+        .getByRole("option", { name: /Second Project/ })
+        .getAttribute("data-selected"),
+    ).toBe("true");
+  });
 });
 
 describe("ProjectDetail", () => {

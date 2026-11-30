@@ -80,6 +80,37 @@ describe("ContactList", () => {
     fireEvent.click(screen.getByRole("button", { name: /back to terminal/i }));
     expect(onExit).toHaveBeenCalledOnce();
   });
+
+  it("scrolls the selected channel into view when the cursor moves", () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+    const onSelect = vi.fn();
+    const onExit = vi.fn();
+    const view = render(
+      <ContactList
+        channels={CHANNELS}
+        selectedIndex={0}
+        onSelect={onSelect}
+        onExit={onExit}
+      />,
+    );
+    scrollIntoView.mockClear();
+
+    view.rerender(
+      <ContactList
+        channels={CHANNELS}
+        selectedIndex={1}
+        onSelect={onSelect}
+        onExit={onExit}
+      />,
+    );
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    expect(
+      screen
+        .getByRole("option", { name: /GitHub/ })
+        .getAttribute("data-selected"),
+    ).toBe("true");
+  });
 });
 
 describe("ContactDetail", () => {

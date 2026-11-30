@@ -1,11 +1,13 @@
 import { useState } from "react";
 
+import { Copy } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { cn } from "@/lib/utils";
+import { toast } from "@/components/ui/toast";
 import type { HobbyEntry, ReadBook } from "../../data";
-import { TuiHints } from "../shared";
+import { TuiActions, TuiHints } from "../shared";
 
 interface HobbyDetailProps {
   entry: HobbyEntry;
@@ -40,6 +42,42 @@ function BookCover({ book }: { book: ReadBook }) {
 export function HobbyDetail({ entry, onBack }: HobbyDetailProps) {
   const title =
     entry.kind === "drawing" ? entry.image.caption : entry.book.title;
+  const href = entry.kind === "book" ? entry.book.href : undefined;
+
+  const copyUrl = () => {
+    if (!href) return;
+    return (
+      toast
+        .promise(navigator.clipboard.writeText(href), {
+          loading: { type: "loading", title: "Copying..." },
+          success: {
+            type: "success",
+            title: "Copied to clipboard",
+            description: href,
+            timeout: 2500,
+          },
+          error: {
+            type: "error",
+            title: "Copy failed",
+            description: "Select the URL and copy it manually.",
+          },
+        })
+        // toast.promise already reports the failure in the toast.
+        .catch(() => {})
+    );
+  };
+
+  const actions = href
+    ? [
+        {
+          id: "copy",
+          label: "copy URL",
+          icon: <Copy aria-hidden />,
+          onSelect: copyUrl,
+        },
+        { id: "open", label: "open Goodreads ↗", href },
+      ]
+    : [];
 
   return (
     <section
@@ -54,7 +92,7 @@ export function HobbyDetail({ entry, onBack }: HobbyDetailProps) {
             <span className="text-primary">~/hobby/</span>
             <span>{entry.hobbyTitle}</span>
           </div>
-          <TuiHints variant="view" />
+          <TuiHints variant={href ? "detail" : "view"} />
         </div>
         <Button
           type="button"
@@ -105,37 +143,32 @@ export function HobbyDetail({ entry, onBack }: HobbyDetailProps) {
                   <p className="text-xs text-muted-foreground">
                     {entry.book.author} · {entry.book.year}
                   </p>
-                  <div className="mt-1 flex flex-wrap items-center gap-1">
+                  <div className="mt-1">
                     <Badge variant="tui">{entry.book.status}</Badge>
-                    {entry.book.rating !== null && (
-                      <span className="font-mono text-[0.65rem] text-muted-foreground">
-                        {entry.book.rating}/5
-                      </span>
-                    )}
                   </div>
                 </div>
               </div>
-              <p className="text-sm text-muted-foreground">
-                {entry.book.synopsis}
-              </p>
-              <p className="text-sm">{entry.book.review}</p>
-              {entry.book.href && (
-                <a
-                  href={entry.book.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  data-tui-interactive=""
-                  className={cn(
-                    buttonVariants({
-                      variant: "tui-link",
-                      size: "tui-link",
-                    }),
-                    "w-fit",
+              <div>
+                <h3 className="font-mono text-sm text-foreground">Synopsis</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {entry.book.synopsis}
+                </p>
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-mono text-sm text-foreground">Review</h3>
+                  {entry.book.rating !== null && (
+                    <span className="font-mono text-[0.65rem] text-muted-foreground">
+                      {entry.book.rating}/5
+                    </span>
                   )}
-                >
-                  goodreads ↗
-                </a>
-              )}
+                </div>
+                <p className="mt-1 text-sm">{entry.book.review}</p>
+              </div>
+              <TuiActions
+                actions={actions}
+                label={`${entry.book.title} actions`}
+              />
             </>
           )}
         </article>

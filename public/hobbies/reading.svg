@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Placeholder reading stack">
-  <rect width="640" height="360" fill="#0b1120"/>
-  <rect x="120" y="220" width="400" height="60" fill="#38bdf8" opacity="0.7"/>
-  <rect x="150" y="160" width="360" height="60" fill="#a78bfa" opacity="0.7"/>
-  <rect x="180" y="100" width="320" height="60" fill="#f472b6" opacity="0.7"/>
-  <text x="24" y="330" fill="#e2e8f0" font-family="monospace" font-size="22">reading placeholder</text>
-</svg>

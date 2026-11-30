@@ -138,7 +138,7 @@ const CONTACT_COMMAND: CommandDefinition = {
 
 const HOBBY_COMMAND: CommandDefinition = {
   name: "hobby",
-  description: "Browse my hobbies, drawings, and books in an interactive TUI",
+  description: "Browse my reading list and drawing notes in an interactive TUI",
   examples: ["hobby"],
   suggestInAbout: true,
   run: () => ({ type: "tui", view: "hobby" }),

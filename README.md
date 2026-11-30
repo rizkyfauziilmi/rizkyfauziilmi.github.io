@@ -37,7 +37,7 @@ Open the URL printed by Vite. Production output goes to `dist/`. `pnpm install` 
 | `echo [text...]`                | Print text; `>`/`>>` writes to a file              |
 | `fastfetch`                     | Alias for `neofetch`                               |
 | `help`                          | List public commands and tips                      |
-| `hobby`                         | Browse hobbies, drawings, and books in a TUI       |
+| `hobby`                         | Browse my reading list and drawing notes in a TUI  |
 | `ls [-a] [path...]`             | List the imitation filesystem (`-a` shows hidden)  |
 | `mkdir [-p] DIRECTORY...`       | Create directories (`-p` creates parents)          |
 | `neofetch`                      | Show system and portfolio info                     |
@@ -50,14 +50,12 @@ Open the URL printed by Vite. Production output goes to `dist/`. `pnpm install` 
 | `touch FILE...`                 | Create empty files                                 |
 | `whoami`                        | Print the current user                             |
 
-Run `help` or `<command> -h` for details; every listed command, including the easter eggs `fastfetch`, `rm`, `sudo`, and `whoami`, also accepts `--help` and `help`. The imitation home starts with a standard Linux layout (dotfiles and folders like `Desktop`, `Documents`, `Downloads`), with readable sample text in `.bashrc`, `.profile`, and `Documents/notes.txt`. `cd` changes the working directory for path commands, Tab completion, and the prompt. `mkdir`, `touch`, `echo >`, `echo >>`, and `rm` work without sudo only inside `~`; other write paths return `Permission denied` because `sudo` is unavailable. `cat` may read any path. A reload restores the original tree and directory. The `hobby` TUI lists every drawing and book under Digital Drawing / Reading separators, each with its own short description; `Enter` opens the selected entry's full detail. It ships with placeholder content, ready to be replaced with real work.
-
 ## Shortcuts
 
 - `Tab` completes commands, flags, argument values, and paths for `cat`/`cd`/`ls`/`mkdir`/`rm`/`touch`; press again to cycle matches, `Shift+Tab` to go back.
 - `Enter` accepts a highlighted match; press again to run it. `Escape` cancels it.
 - `Ctrl+?` (or `Ctrl+/`) opens help. `Ctrl+C` aborts the current line with `^C` and opens a new prompt; the command is not run or saved to history. `↑`/`↓` browse history; type a prefix then `↑` to filter it.
-- In the `projects` and `contact` TUIs: `↑`/`↓` or `j`/`k` move, `Enter` opens detail. In detail, `←`/`→` or `h`/`l` switch actions and `Enter` activates them (copy value with a success toast, or open link). The `hobby` TUI uses `↑`/`↓` or `j`/`k` to move between drawing and book entries grouped under hobby separators, and `Enter` opens the selected entry's detail; its detail has no actions — view and go back. In all three, `Esc`/`q` goes back, and `q` in the list or `Ctrl+C` anywhere exits. Header buttons go back: detail → list, list → terminal.
+- In the `projects` and `contact` TUIs: `↑`/`↓` or `j`/`k` move, `Enter` opens detail. In detail, `←`/`→` or `h`/`l` switch actions and `Enter` activates them (copy value with a success toast, or open link). The `hobby` TUI uses `↑`/`↓` or `j`/`k` to move between books under the Reading separator, and `Enter` opens the selected book's detail; the Digital Drawing group is a note, not an entry. Its detail has no actions — view and go back. In all three, `Esc`/`q` goes back, and `q` in the list or `Ctrl+C` anywhere exits. Header buttons go back: detail → list, list → terminal.
 - The `cv`/`resume` TUI shows the PDF with a last-updated date: `←`/`→` or `h`/`l` select a button and `Enter` activates it, `F` toggles fullscreen, `D` downloads, `Esc`/`q` returns, and `Ctrl+C` exits. Downloads report progress in a toast; `cv --download` starts one immediately.
 
 ## Stack

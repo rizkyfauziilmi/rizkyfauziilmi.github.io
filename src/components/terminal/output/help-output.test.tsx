@@ -24,7 +24,7 @@ describe("HelpOutput", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "Browse my hobbies, drawings, and books in an interactive TUI",
+        "Browse my reading list and drawing notes in an interactive TUI",
       ),
     ).toBeTruthy();
     expect(screen.getByText("fastfetch")).toBeTruthy();

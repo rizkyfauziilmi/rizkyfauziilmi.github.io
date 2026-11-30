@@ -53,7 +53,7 @@ describe("runCommand", () => {
     const help = runCommand("hobby -h");
     expect(help.type).toBe("output");
     if (help.type === "output") {
-      expect(help.text).toContain("Browse my hobbies");
+      expect(help.text).toContain("Browse my reading list and drawing notes");
       expect(help.text).toContain("Usage: hobby");
     }
   });
