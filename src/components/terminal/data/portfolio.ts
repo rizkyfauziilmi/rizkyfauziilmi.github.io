@@ -1,9 +1,10 @@
 export const PORTFOLIO = {
   avatarUrl: "/profile.png",
-  name: "Rizky Fauzi Ilmi",
+  name: "Rizky Fauzi Ilmi, S.Kom",
   role: "Web Developer",
   bio: [
-    "I'm Rizky Fauzi Ilmi, a web developer building modern",
+    "I'm Rizky Fauzi Ilmi, S.Kom — an Informatics graduate from",
+    "Universitas Widyatama and a web developer building modern",
     "interfaces with React, Next.js, TypeScript, and Tailwind CSS.",
     "",
     "I use Git and work closely with teams to ship applications",

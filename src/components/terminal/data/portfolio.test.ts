@@ -18,4 +18,12 @@ describe("buildAboutOutput", () => {
       "Get to know me better with these commands: []",
     );
   });
+
+  it("mentions the S.Kom degree and Informatics background", () => {
+    const output = buildAboutOutput([]);
+
+    expect(PORTFOLIO.name).toBe("Rizky Fauzi Ilmi, S.Kom");
+    expect(output).toContain("Informatics graduate from");
+    expect(output).toContain("Universitas Widyatama");
+  });
 });

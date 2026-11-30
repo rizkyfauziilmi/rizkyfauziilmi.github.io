@@ -18,5 +18,7 @@ describe("AboutOutput", () => {
     ).toBeTruthy();
     expect(screen.queryByText(/\babout\b/)).toBeNull();
     expect(screen.queryByText(/sudo/)).toBeNull();
+    expect(screen.getByText(/Universitas Widyatama/)).toBeTruthy();
+    expect(screen.getAllByText(/S\.Kom/).length).toBeGreaterThan(0);
   });
 });
