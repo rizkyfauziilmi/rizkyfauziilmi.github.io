@@ -40,8 +40,9 @@ const buttonVariants = cva(
         "icon-sm":
           "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-9",
-        tui: "h-6 gap-1 rounded-none px-2 font-mono text-[0.65rem]",
-        "tui-link": "h-auto gap-1 p-0 font-mono text-sm",
+        tui: "h-11 gap-1 rounded-none px-3 font-mono text-xs sm:h-6 sm:px-2 sm:text-[0.65rem]",
+        "tui-link":
+          "h-auto min-h-11 gap-1 p-0 font-mono text-base sm:min-h-0 sm:text-sm",
         "window-decoration": "size-6 rounded-full p-0 [&>svg]:size-3!",
       },
     },

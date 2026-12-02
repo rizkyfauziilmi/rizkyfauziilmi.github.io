@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 
 import { buildHelpModel, type HelpTipPart } from "../commands/help";
@@ -47,11 +49,13 @@ export function HelpOutput() {
   const commandWidth =
     Math.max(10, ...help.commands.map((command) => command.label.length)) + 2;
   const commandColumns = {
-    gridTemplateColumns: `minmax(0, ${commandWidth}ch) minmax(0, 1fr)`,
-  };
+    "--command-columns": `minmax(0, ${commandWidth}ch) minmax(0, 1fr)`,
+  } as CSSProperties;
+  const commandRowClassname =
+    "grid gap-0.5 sm:gap-2 sm:[grid-template-columns:var(--command-columns)]";
 
   return (
-    <div className="flex flex-col gap-3 pb-2 text-sm leading-5">
+    <div className="flex flex-col gap-3 pb-2 text-base leading-6 sm:text-sm sm:leading-5">
       <p className="font-mono">
         Portfolio Terminal ({help.version}) - interactive command prompt.
       </p>
@@ -67,7 +71,7 @@ export function HelpOutput() {
           {help.commands.map((command) => (
             <div
               key={command.name}
-              className="grid gap-2"
+              className={commandRowClassname}
               style={commandColumns}
             >
               <span className="min-w-0 font-mono break-words">
@@ -76,7 +80,7 @@ export function HelpOutput() {
               <span>{command.description}</span>
             </div>
           ))}
-          <div className="grid gap-2" style={commandColumns}>
+          <div className={commandRowClassname} style={commandColumns}>
             <span className="min-w-0 font-mono break-words">
               &lt;command&gt; -h
             </span>

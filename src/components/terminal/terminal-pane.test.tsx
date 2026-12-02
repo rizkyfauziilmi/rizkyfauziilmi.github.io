@@ -56,6 +56,30 @@ describe("TerminalPane", () => {
     ).toBeTruthy();
   });
 
+  it("forwards key bar presses to the terminal input", () => {
+    const { container } = setup();
+    const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
+    const getKey = (label: string) => {
+      const key = container.querySelector<HTMLButtonElement>(
+        `[data-slot="terminal-key-bar"] [aria-label="${label}"]`,
+      );
+      if (!key) throw new Error(`key bar button not found: ${label}`);
+      return key;
+    };
+
+    type(textarea, "s");
+    fireEvent.click(getKey("Complete command"));
+    expect(getActiveHint(container)).toBe("shutdown");
+
+    fireEvent.click(getKey("Close suggestion"));
+    expect(getHint(container)).toBeNull();
+
+    type(textarea, "whoami");
+    fireEvent.click(getKey("Run command"));
+    expect(textarea.value).toBe("");
+    expect(container.textContent).toContain("rizkyfauziilmi");
+  });
+
   it("cycles matches with Tab and inserts the selection with Enter", () => {
     const { container } = setup();
     const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
@@ -118,7 +142,11 @@ describe("TerminalPane", () => {
     const prompts = Array.from(
       container.querySelectorAll('[data-slot="input-group-addon"]'),
     );
-    expect(prompts.map((prompt) => prompt.textContent)).toEqual([
+    expect(
+      prompts.map(
+        (prompt) => prompt.querySelector('[data-prompt="full"]')?.textContent,
+      ),
+    ).toEqual([
       "rizkyfauziilmi@portofolio:~$",
       "rizkyfauziilmi@portofolio:~/Documents$",
     ]);

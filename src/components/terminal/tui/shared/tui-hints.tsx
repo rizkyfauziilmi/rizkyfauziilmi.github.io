@@ -31,7 +31,7 @@ export function TuiHints({ variant = "list" }: TuiHintsProps) {
     <div
       data-slot="tui-hints"
       data-variant={variant}
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 font-sans text-[0.65rem] text-muted-foreground"
+      className="hidden flex-wrap items-center gap-x-3 gap-y-1 font-sans text-[0.65rem] text-muted-foreground sm:flex"
     >
       {isCv ? (
         <>

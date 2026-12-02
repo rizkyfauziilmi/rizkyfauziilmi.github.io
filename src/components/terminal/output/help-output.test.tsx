@@ -42,12 +42,14 @@ describe("HelpOutput", () => {
       .map((label) => label.length);
     const expectedWidth = Math.max(10, ...visibleLabels) + 2;
     const rows = Array.from(
-      container.querySelectorAll('[style*="grid-template-columns"]'),
+      container.querySelectorAll('[style*="--command-columns"]'),
     );
 
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
-      const columns = (row as HTMLElement).style.gridTemplateColumns;
+      const columns = (row as HTMLElement).style.getPropertyValue(
+        "--command-columns",
+      );
       expect(columns).not.toContain("18ch");
       expect(columns).toContain(`${expectedWidth}ch`);
       expect(columns).toContain("1fr");
