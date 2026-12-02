@@ -19,7 +19,7 @@ const badgeVariants = cva(
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
         // Compact tag with terminal framing instead of a rounded pill.
-        tui: "h-4 rounded-none border-border bg-transparent px-1 font-mono text-[0.65rem] text-muted-foreground",
+        tui: "h-5 rounded-none border-border bg-transparent px-1 font-mono text-[0.7rem] text-muted-foreground sm:h-4 sm:text-[0.65rem]",
       },
     },
     defaultVariants: {

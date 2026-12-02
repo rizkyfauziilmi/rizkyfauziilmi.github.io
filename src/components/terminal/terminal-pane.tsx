@@ -11,11 +11,11 @@ import { InputGroup } from "@/components/ui/input-group";
 import { useTerminalShell } from "@/hooks";
 import type { TuiView } from "./commands";
 import { buildPrompt } from "./shared";
-import { BlockCaretInput, TerminalPrompt } from "./input";
+import { BlockCaretInput, TerminalKeyBar, TerminalPrompt } from "./input";
 import { CommandSuggestions, HaltedScreen, TerminalEntryView } from "./output";
 import { ContactTui, CvTui, HobbyTui, ProjectsTui } from "./tui";
 
-const DEFAULT_PLACEHOLDER = "type 'help' or ctrl+? to see command";
+const DEFAULT_PLACEHOLDER = "type 'help'";
 
 const TUI_VIEWS: Record<TuiView, ComponentType<{ onExit: () => void }>> = {
   projects: ProjectsTui,
@@ -84,7 +84,7 @@ export function TerminalPane({ inputRef, focusInput }: TerminalPaneProps) {
     <div
       ref={scrollRef}
       className={
-        "min-h-0 flex-1 px-4 py-2 font-mono text-sm " +
+        "min-h-0 flex-1 overscroll-contain px-3 py-2 font-mono text-sm sm:px-4 " +
         (showsTui ? "overflow-hidden" : "overflow-y-auto")
       }
     >
@@ -97,6 +97,7 @@ export function TerminalPane({ inputRef, focusInput }: TerminalPaneProps) {
           {entries.map((entry) => (
             <TerminalEntryView key={entry.id} entry={entry} />
           ))}
+          <TerminalKeyBar inputRef={inputRef} />
           <InputGroup variant="none-style">
             <TerminalPrompt prompt={prompt} />
             <BlockCaretInput

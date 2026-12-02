@@ -44,7 +44,7 @@ const itemVariants = cva(
         muted: "border-transparent bg-muted/50",
         // Terminal list row: no chrome, and the selected row inverts like a
         // text cursor. Semantic tokens keep both light and dark themes in sync.
-        tui: "rounded-none border-transparent px-2 py-1 font-mono text-xs hover:bg-accent hover:text-accent-foreground data-[selected=true]:bg-secondary data-[selected=true]:text-primary",
+        tui: "rounded-none border-transparent px-2 py-2 font-mono text-sm hover:bg-accent hover:text-accent-foreground data-[selected=true]:bg-secondary data-[selected=true]:text-primary sm:py-1 sm:text-xs",
       },
       size: {
         default: "gap-2.5 px-3 py-2.5",

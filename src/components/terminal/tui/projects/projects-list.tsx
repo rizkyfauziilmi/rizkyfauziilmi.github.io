@@ -97,11 +97,15 @@ export function ProjectsList({
                   <ItemTitle className="font-mono">{project.title}</ItemTitle>
                 </ItemContent>
                 <ItemActions className="ml-auto gap-1">
-                  <span className="font-mono text-[0.65rem] text-muted-foreground">
+                  <span className="font-mono text-xs text-muted-foreground sm:text-[0.65rem]">
                     {project.year}
                   </span>
                   {project.tech.slice(0, 2).map((tech) => (
-                    <Badge key={tech} variant="tui">
+                    <Badge
+                      key={tech}
+                      variant="tui"
+                      className="hidden sm:inline-flex"
+                    >
                       {tech}
                     </Badge>
                   ))}
@@ -113,7 +117,12 @@ export function ProjectsList({
       </ScrollArea>
 
       <p className="shrink-0 border-t border-border pt-2 text-xs text-muted-foreground">
-        Press <Kbd variant="tui">Enter</Kbd> to inspect the selected project.
+        <span className="sm:hidden">
+          Tap a row to select, tap again to inspect.
+        </span>
+        <span className="hidden sm:inline">
+          Press <Kbd variant="tui">Enter</Kbd> to inspect the selected project.
+        </span>
       </p>
     </section>
   );

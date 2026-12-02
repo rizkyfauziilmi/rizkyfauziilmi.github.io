@@ -104,7 +104,7 @@ export function ContactList({
                 <ItemContent className="min-w-0">
                   <ItemTitle className="font-mono">{channel.label}</ItemTitle>
                 </ItemContent>
-                <ItemActions className="ml-auto min-w-0 gap-1 font-mono text-[0.65rem] text-muted-foreground">
+                <ItemActions className="ml-auto min-w-0 gap-1 font-mono text-xs text-muted-foreground sm:text-[0.65rem]">
                   <span className="truncate">{channel.value}</span>
                 </ItemActions>
               </Item>
@@ -114,7 +114,12 @@ export function ContactList({
       </ScrollArea>
 
       <p className="shrink-0 border-t border-border pt-2 text-xs text-muted-foreground">
-        Press <Kbd variant="tui">Enter</Kbd> to inspect the selected channel.
+        <span className="sm:hidden">
+          Tap a row to select, tap again to inspect.
+        </span>
+        <span className="hidden sm:inline">
+          Press <Kbd variant="tui">Enter</Kbd> to inspect the selected channel.
+        </span>
       </p>
     </section>
   );

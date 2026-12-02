@@ -164,11 +164,11 @@ export function HobbyList({
                     </ItemMedia>
                     <ItemContent className="min-w-0">
                       <ItemTitle className="font-mono">{title}</ItemTitle>
-                      <ItemDescription className="font-mono text-[0.65rem]">
+                      <ItemDescription className="font-mono text-xs sm:text-[0.65rem]">
                         {excerpt}
                       </ItemDescription>
                       {entry.kind === "book" && (
-                        <span className="font-mono text-[0.65rem] text-muted-foreground">
+                        <span className="font-mono text-xs text-muted-foreground sm:text-[0.65rem]">
                           {entry.book.author} · {entry.book.year}
                         </span>
                       )}
@@ -187,7 +187,12 @@ export function HobbyList({
       </ScrollArea>
 
       <p className="shrink-0 border-t border-border pt-2 text-xs text-muted-foreground">
-        Press <Kbd variant="tui">Enter</Kbd> to inspect the selected entry.
+        <span className="sm:hidden">
+          Tap a row to select, tap again to inspect.
+        </span>
+        <span className="hidden sm:inline">
+          Press <Kbd variant="tui">Enter</Kbd> to inspect the selected entry.
+        </span>
       </p>
     </section>
   );

@@ -20,7 +20,7 @@ export function AboutOutput() {
           <p>{PORTFOLIO.role}</p>
         </div>
       </div>
-      <div className="text-sm leading-5 whitespace-pre-wrap">
+      <div className="text-base leading-6 break-words whitespace-pre-wrap sm:text-sm sm:leading-5">
         {buildAboutOutput(suggestions)}
       </div>
     </div>

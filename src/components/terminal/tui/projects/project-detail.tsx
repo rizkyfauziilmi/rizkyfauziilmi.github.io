@@ -83,7 +83,7 @@ export function ProjectDetail({ project, onBack }: ProjectDetailProps) {
             src={project.image}
             alt={`${project.title} preview`}
             data-tui-interactive=""
-            className="aspect-video size-1/2 rounded-none border object-cover"
+            className="aspect-video w-full border object-cover sm:w-1/2"
           />
           <div>
             <h2 className="font-mono text-lg text-foreground">

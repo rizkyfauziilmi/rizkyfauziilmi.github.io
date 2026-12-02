@@ -3,7 +3,11 @@ import { cn } from "@/lib/utils";
 
 import { InputGroupTextarea } from "@/components/ui/input-group";
 import { useBlockCaret, type HistoryDirection } from "@/hooks";
-import { getPromptWidth, INPUT_CLASSNAME } from "../shared";
+import {
+  getPromptIndentStyle,
+  INPUT_CLASSNAME,
+  PROMPT_INDENT_CLASSNAME,
+} from "../shared";
 import { BlockCaret } from "./block-caret";
 import { CaretMirror } from "./caret-mirror";
 import { CommandHighlight } from "./command-highlight";
@@ -42,7 +46,7 @@ export function BlockCaretInput({
 }: BlockCaretInputProps) {
   const { mirrorRef, prefixRef, markerRef, caretStyle, showCaret } =
     useBlockCaret(inputRef, value);
-  const indent = getPromptWidth(prompt);
+  const indentStyle = getPromptIndentStyle(prompt);
   const handleKeyDown = useCommandInputKeys({
     onComplete,
     onHelp,
@@ -61,8 +65,17 @@ export function BlockCaretInput({
         variant="none-style"
         value={value}
         placeholder={placeholder}
-        className={cn(INPUT_CLASSNAME, "text-transparent")}
-        style={{ textIndent: indent }}
+        autoCapitalize="off"
+        autoCorrect="off"
+        autoComplete="off"
+        spellCheck={false}
+        enterKeyHint="go"
+        className={cn(
+          INPUT_CLASSNAME,
+          PROMPT_INDENT_CLASSNAME,
+          "text-transparent",
+        )}
+        style={indentStyle}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={handleKeyDown}
       />
@@ -73,9 +86,10 @@ export function BlockCaretInput({
         data-command-highlight-overlay=""
         className={cn(
           INPUT_CLASSNAME,
+          PROMPT_INDENT_CLASSNAME,
           "pointer-events-none absolute inset-0 whitespace-pre-wrap",
         )}
-        style={{ textIndent: indent }}
+        style={indentStyle}
       >
         <CommandHighlight value={value} />
       </div>
@@ -84,7 +98,7 @@ export function BlockCaretInput({
         prefixRef={prefixRef}
         markerRef={markerRef}
         className={INPUT_CLASSNAME}
-        indent={indent}
+        indentStyle={indentStyle}
       />
       {showCaret && caretStyle && <BlockCaret style={caretStyle} />}
     </div>

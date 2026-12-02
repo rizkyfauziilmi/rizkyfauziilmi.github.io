@@ -50,6 +50,17 @@ describe("buildFetchOutput", () => {
     expect(output).toContain("Browser:    Edge");
   });
 
+  it("drops the logo on narrow viewports", () => {
+    const output = buildFetchOutput({
+      ...CONTEXT,
+      viewport: { width: 390, height: 844 },
+    });
+
+    expect(output).not.toContain("/$$");
+    expect(output).toContain("User:       rizkyfauziilmi@portofolio");
+    expect(output).toContain("Resolution: 390x844");
+  });
+
   it("uses deterministic defaults when no shell context is supplied", () => {
     const output = buildFetchOutput(createDefaultCommandContext());
 

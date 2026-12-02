@@ -72,6 +72,13 @@ export function buildFetchOutput(context: CommandContext): string {
     ["Stack:", STACK],
   ];
 
+  // Narrow screens cannot fit the logo and the info column side by side.
+  if (context.viewport.width < 640) {
+    return rows
+      .map(([label, value]) => `${label.padEnd(LABEL_WIDTH)}${value}`)
+      .join("\n");
+  }
+
   // Center the shorter logo block against the info rows, then leave a fixed
   // gap so the two columns never touch.
   const artOffset = Math.max(

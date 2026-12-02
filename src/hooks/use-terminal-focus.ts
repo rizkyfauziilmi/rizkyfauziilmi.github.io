@@ -6,6 +6,10 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
+function hasFinePointer() {
+  return window.matchMedia?.("(pointer: fine)").matches ?? true;
+}
+
 export function useTerminalFocus() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -20,13 +24,16 @@ export function useTerminalFocus() {
   }, []);
 
   useEffect(() => {
-    inputRef.current?.focus({ preventScroll: true });
+    // Touch devices should only open the keyboard when the input is tapped.
+    if (hasFinePointer()) inputRef.current?.focus({ preventScroll: true });
   }, []);
 
   // Capture phase keeps clicks outside the control (including the title bar)
-  // from stealing the terminal's exclusive focus.
+  // from stealing the terminal's exclusive focus. Touch devices keep native
+  // tap/scroll behaviour and focus the input only when it is tapped.
   const onPointerDownCapture = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
+      if (!hasFinePointer()) return;
       if (window.getSelection()?.toString()) return;
       if (
         (event.target as HTMLElement).closest(
@@ -52,6 +59,8 @@ export function useTerminalFocus() {
   );
 
   const onBlur = useCallback(() => {
+    // Refocusing after a touch blur would reopen the mobile keyboard.
+    if (!hasFinePointer()) return;
     focusInput();
   }, [focusInput]);
 

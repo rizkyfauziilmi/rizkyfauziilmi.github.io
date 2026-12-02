@@ -158,7 +158,7 @@ export function HobbyDetail({ entry, onBack }: HobbyDetailProps) {
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="font-mono text-sm text-foreground">Review</h3>
                   {entry.book.rating !== null && (
-                    <span className="font-mono text-[0.65rem] text-muted-foreground">
+                    <span className="font-mono text-xs text-muted-foreground sm:text-[0.65rem]">
                       {entry.book.rating}/5
                     </span>
                   )}

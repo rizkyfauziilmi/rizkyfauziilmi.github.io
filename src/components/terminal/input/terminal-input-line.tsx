@@ -1,6 +1,10 @@
 import { cn } from "@/lib/utils";
 
-import { getPromptWidth, LINE_CLASSNAME } from "../shared";
+import {
+  getPromptIndentStyle,
+  LINE_CLASSNAME,
+  PROMPT_INDENT_CLASSNAME,
+} from "../shared";
 import { CommandHighlight } from "./command-highlight";
 import { TerminalPrompt } from "./terminal-prompt";
 
@@ -14,8 +18,8 @@ export function TerminalInputLine({ text, prompt }: TerminalInputLineProps) {
     <div className="relative w-full min-w-0">
       <TerminalPrompt prompt={prompt} />
       <div
-        className={cn(LINE_CLASSNAME, "min-w-0")}
-        style={{ textIndent: getPromptWidth(prompt) }}
+        className={cn(LINE_CLASSNAME, PROMPT_INDENT_CLASSNAME, "min-w-0")}
+        style={getPromptIndentStyle(prompt)}
       >
         <CommandHighlight value={text} />
       </div>
