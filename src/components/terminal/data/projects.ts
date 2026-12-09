@@ -8,6 +8,7 @@ export type Project = {
   year: number;
   image: string;
   url?: string;
+  downloadUrl?: string;
 };
 
 export const PROJECTS: Project[] = [
@@ -25,6 +26,7 @@ export const PROJECTS: Project[] = [
     image:
       "https://github.com/rizkyfauziilmi/nida/raw/main/docs/screenshot.png",
     url: "https://github.com/rizkyfauziilmi/nida",
+    downloadUrl: "https://github.com/rizkyfauziilmi/nida/releases/latest",
   },
   {
     id: "portfolio-terminal",
