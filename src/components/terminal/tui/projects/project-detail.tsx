@@ -1,9 +1,9 @@
-import { Copy } from "lucide-react";
+import { Download } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { toast } from "@/components/ui/toast";
+import { GitHub } from "@/components/svgs/github";
 import type { Project } from "../../data";
 import { TuiActions, TuiHints } from "../shared";
 
@@ -13,40 +13,29 @@ interface ProjectDetailProps {
 }
 
 export function ProjectDetail({ project, onBack }: ProjectDetailProps) {
-  const copyUrl = () => {
-    if (!project.url) return;
-    return (
-      toast
-        .promise(navigator.clipboard.writeText(project.url), {
-          loading: { type: "loading", title: "Copying..." },
-          success: {
-            type: "success",
-            title: "Copied to clipboard",
-            description: project.url,
-            timeout: 2500,
+  const actions = [
+    ...(project.url
+      ? [
+          {
+            id: "open",
+            label: "view on GitHub",
+            icon: <GitHub aria-hidden className="size-3.5" />,
+            onSelect: () => window.open(project.url, "_blank", "noreferrer"),
           },
-          error: {
-            type: "error",
-            title: "Copy failed",
-            description: "Select the URL and copy it manually.",
+        ]
+      : []),
+    ...(project.downloadUrl
+      ? [
+          {
+            id: "download",
+            label: "download Nida",
+            icon: <Download aria-hidden />,
+            onSelect: () =>
+              window.open(project.downloadUrl, "_blank", "noreferrer"),
           },
-        })
-        // toast.promise already reports the failure in the toast.
-        .catch(() => {})
-    );
-  };
-
-  const actions = project.url
-    ? [
-        {
-          id: "copy",
-          label: "copy URL",
-          icon: <Copy aria-hidden />,
-          onSelect: copyUrl,
-        },
-        { id: "open", label: "open repository ↗", href: project.url },
-      ]
-    : [];
+        ]
+      : []),
+  ];
 
   return (
     <section

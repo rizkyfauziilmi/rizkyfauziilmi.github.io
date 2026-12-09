@@ -1,12 +1,5 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
-import { Toaster } from "@/components/ui/toast";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import type { Project } from "../../data";
 import { ProjectDetail } from "./project-detail";
@@ -22,28 +15,8 @@ const project: Project = {
   url: "https://example.com",
 };
 
-const writeText = vi.fn(() => Promise.resolve());
-
 const renderDetail = (item: Project, onBack = vi.fn()) =>
-  render(
-    <>
-      <Toaster />
-      <ProjectDetail project={item} onBack={onBack} />
-    </>,
-  );
-
-beforeEach(() => {
-  writeText.mockReset();
-  writeText.mockResolvedValue(undefined);
-  Object.defineProperty(navigator, "clipboard", {
-    configurable: true,
-    value: { writeText },
-  });
-});
-
-afterEach(() => {
-  Reflect.deleteProperty(navigator, "clipboard");
-});
+  render(<ProjectDetail project={item} onBack={onBack} />);
 
 describe("ProjectsList", () => {
   it("marks the selected project, forwards clicks, and exits", () => {
@@ -105,53 +78,47 @@ describe("ProjectsList", () => {
 });
 
 describe("ProjectDetail", () => {
-  it("renders project data and navigates its copy and open actions", async () => {
+  it("renders project data and navigates its repository action", () => {
     const onBack = vi.fn();
     renderDetail(project, onBack);
 
     expect(screen.getByRole("heading", { name: "Demo Project" })).toBeTruthy();
     expect(screen.getByText("A sample description.")).toBeTruthy();
     expect(screen.getByText("React")).toBeTruthy();
-    expect(
-      screen
-        .getByRole("link", { name: /open repository/i })
-        .getAttribute("href"),
-    ).toBe(project.url);
-
-    expect(
-      screen
-        .getByRole("button", { name: /copy url/i })
-        .hasAttribute("data-tui-active"),
-    ).toBe(true);
-    fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(
-      screen
-        .getByRole("link", { name: /open repository/i })
-        .hasAttribute("data-tui-active"),
-    ).toBe(true);
-    fireEvent.keyDown(window, { key: "ArrowLeft" });
-    expect(
-      screen
-        .getByRole("button", { name: /copy url/i })
-        .hasAttribute("data-tui-active"),
-    ).toBe(true);
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /copy url/i }));
+    const openRepository = screen.getByRole("button", {
+      name: /view on GitHub/i,
     });
-    expect(writeText).toHaveBeenCalledWith("https://example.com");
-    await waitFor(() =>
-      expect(screen.getByText("Copied to clipboard")).toBeTruthy(),
-    );
+    expect(openRepository.querySelector("svg")).toBeTruthy();
+
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    fireEvent.click(openRepository);
+    expect(open).toHaveBeenCalledWith(project.url, "_blank", "noreferrer");
+    open.mockRestore();
 
     fireEvent.click(screen.getByRole("button", { name: /back to list/i }));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
+  it("shows a download button that opens the download URL", () => {
+    const downloadUrl =
+      "https://github.com/rizkyfauziilmi/nida/releases/latest";
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    renderDetail({ ...project, downloadUrl });
+
+    const downloadButton = screen.getByRole("button", {
+      name: /download Nida/i,
+    });
+    expect(downloadButton.querySelector("svg")).toBeTruthy();
+    fireEvent.click(downloadButton);
+    expect(open).toHaveBeenCalledWith(downloadUrl, "_blank", "noreferrer");
+    open.mockRestore();
+  });
+
   it("omits actions when the project has no URL", () => {
     renderDetail({ ...project, url: undefined });
 
-    expect(screen.queryByRole("button", { name: /copy url/i })).toBeNull();
-    expect(screen.queryByRole("link", { name: /open repository/i })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /view on GitHub/i }),
+    ).toBeNull();
   });
 });
