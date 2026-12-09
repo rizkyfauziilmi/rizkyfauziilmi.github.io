@@ -22,7 +22,8 @@ export const PROJECTS: Project[] = [
       "It works without accounts, analytics, or tracking.",
     tech: ["Tauri", "Rust", "React", "TypeScript", "Vite"],
     year: 2026,
-    image: "https://opengraph.githubassets.com/1/rizkyfauziilmi/nida",
+    image:
+      "https://github.com/rizkyfauziilmi/nida/raw/main/docs/screenshot.png",
     url: "https://github.com/rizkyfauziilmi/nida",
   },
   {
