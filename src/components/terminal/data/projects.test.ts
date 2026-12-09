@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import { PROJECTS } from "./projects";
 
 describe("PROJECTS", () => {
-  it("contains the six selected repositories exactly once", () => {
+  it("contains the selected repositories exactly once", () => {
     expect(PROJECTS.map((project) => project.id)).toEqual([
+      "nida",
       "portfolio-terminal",
       "gambling-blocker",
       "simba",
