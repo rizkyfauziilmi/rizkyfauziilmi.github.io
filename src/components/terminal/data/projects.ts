@@ -12,6 +12,20 @@ export type Project = {
 
 export const PROJECTS: Project[] = [
   {
+    id: "nida",
+    title: "Nida",
+    description:
+      "A cross-platform desktop prayer reminder for Windows, macOS, and " +
+      "Linux. It calculates prayer times offline, keeps the next prayer " +
+      "visible, and offers tray controls, native notifications, optional " +
+      "Adhan audio, Qibla direction, and configurable calculation settings. " +
+      "It works without accounts, analytics, or tracking.",
+    tech: ["Tauri", "Rust", "React", "TypeScript", "Vite"],
+    year: 2026,
+    image: "https://opengraph.githubassets.com/1/rizkyfauziilmi/nida",
+    url: "https://github.com/rizkyfauziilmi/nida",
+  },
+  {
     id: "portfolio-terminal",
     title: "Portfolio Terminal",
     description:
