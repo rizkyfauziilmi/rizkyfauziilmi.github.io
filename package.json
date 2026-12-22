@@ -11,8 +11,10 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "format:check": "prettier --check \"**/*.{ts,tsx}\"",
+    "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "prepare": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
