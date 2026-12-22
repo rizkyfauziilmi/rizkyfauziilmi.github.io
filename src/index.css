@@ -93,6 +93,7 @@
   --rose: #c94f4f;
   --tile: #e8edeb;
   --inset: #edf1ef;
+  --wallpaper: url("/orb-light.webp");
 }
 
 .dark {
@@ -133,6 +134,7 @@
   --rose: #f07474;
   --tile: #181e23;
   --inset: #0b0f12;
+  --wallpaper: url("/orb-dark.png");
 }
 
 @layer base {

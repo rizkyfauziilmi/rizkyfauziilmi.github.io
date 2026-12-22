@@ -23,7 +23,7 @@ export function App() {
   }
 
   return (
-    <div className="flex h-svh w-full flex-col overflow-hidden bg-background p-2 text-foreground sm:p-3">
+    <div className="flex h-svh w-full flex-col overflow-hidden bg-background bg-[image:var(--wallpaper)] bg-cover bg-center p-2 text-foreground sm:p-3">
       <div className="flex h-full w-full flex-col gap-2">
         <TopBar />
         <Dock />
