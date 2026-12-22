@@ -30,34 +30,54 @@ import { Slider } from "@/components/ui/slider"
 import { Toggle } from "@/components/ui/toggle"
 import { useTheme } from "@/components/theme-provider"
 
+export type QuickSettingKey =
+  "wifi" | "bluetooth" | "airplane" | "nightLight" | "caffeine"
+
+export type QuickSettingState = Record<QuickSettingKey, boolean>
+
 type QuickSetting = {
   icon: LucideIcon
   label: string
+  id?: QuickSettingKey
   defaultPressed?: boolean
   hasSubmenu?: boolean
   themeToggle?: boolean
 }
 
 const quickSettings: QuickSetting[] = [
-  { icon: Wifi, label: "Wi-Fi", defaultPressed: true, hasSubmenu: true },
-  { icon: Bluetooth, label: "Bluetooth", hasSubmenu: true },
-  { icon: Plane, label: "Airplane Mode" },
-  { icon: MoonStar, label: "Night Light" },
+  {
+    id: "wifi",
+    icon: Wifi,
+    label: "Wi-Fi",
+    defaultPressed: true,
+    hasSubmenu: true,
+  },
+  { id: "bluetooth", icon: Bluetooth, label: "Bluetooth", hasSubmenu: true },
+  { id: "airplane", icon: Plane, label: "Airplane Mode" },
+  { id: "nightLight", icon: MoonStar, label: "Night Light" },
   { icon: SunMoon, label: "Dark Mode", themeToggle: true },
-  { icon: Coffee, label: "Caffeine" },
+  { id: "caffeine", icon: Coffee, label: "Caffeine" },
 ]
 
 function QuickToggle({
   icon: Icon,
   label,
+  id,
   defaultPressed,
   hasSubmenu,
-}: QuickSetting) {
+  state,
+  onToggle,
+}: QuickSetting & {
+  state: QuickSettingState
+  onToggle: (key: QuickSettingKey) => void
+}) {
   return (
     <Toggle
       variant="quick"
       size="lg"
-      defaultPressed={defaultPressed}
+      pressed={id ? state[id] : undefined}
+      defaultPressed={id ? undefined : defaultPressed}
+      onPressedChange={id ? () => onToggle(id) : undefined}
       aria-label={label}
     >
       <Icon className="size-4" />
@@ -112,7 +132,13 @@ function SliderRow({
   )
 }
 
-function ControlCenterCard() {
+function ControlCenterCard({
+  quickSettings: state,
+  onToggle,
+}: {
+  quickSettings: QuickSettingState
+  onToggle: (key: QuickSettingKey) => void
+}) {
   return (
     <Card className="w-full gap-3 rounded-3xl py-3 [--card-spacing:--spacing(3)]">
       <CardContent className="flex flex-col gap-3">
@@ -121,7 +147,12 @@ function ControlCenterCard() {
             setting.themeToggle ? (
               <ThemeToggle key={setting.label} />
             ) : (
-              <QuickToggle key={setting.label} {...setting} />
+              <QuickToggle
+                key={setting.label}
+                {...setting}
+                state={state}
+                onToggle={onToggle}
+              />
             )
           )}
         </div>
@@ -192,7 +223,13 @@ function ControlCenterCard() {
   )
 }
 
-export function ControlCenterMenu() {
+export function ControlCenterMenu({
+  quickSettings: state,
+  onToggle,
+}: {
+  quickSettings: QuickSettingState
+  onToggle: (key: QuickSettingKey) => void
+}) {
   return (
     <Popover>
       <PopoverTrigger
@@ -214,7 +251,7 @@ export function ControlCenterMenu() {
         className="w-[360px] max-w-[calc(100vw-1rem)] gap-0 rounded-3xl bg-transparent p-0 shadow-xl ring-0"
       >
         <PopoverTitle className="sr-only">Control center</PopoverTitle>
-        <ControlCenterCard />
+        <ControlCenterCard quickSettings={state} onToggle={onToggle} />
       </PopoverContent>
     </Popover>
   )

@@ -20,4 +20,14 @@ describe("App", () => {
     expect(html).not.toContain("Knee Socks")
     expect(html).not.toContain("Screenshot Tool")
   })
+
+  it("shows slashed icons for off wifi and bluetooth, and hides inactive extras", () => {
+    const html = renderToString(<App />)
+
+    expect(html).toContain('class="lucide lucide-wifi size-3.5"')
+    expect(html).toContain('class="lucide lucide-bluetooth-off size-3.5"')
+    expect(html).not.toContain("lucide-plane")
+    expect(html).not.toContain("lucide-moon-star")
+    expect(html).not.toContain("lucide-coffee")
+  })
 })
