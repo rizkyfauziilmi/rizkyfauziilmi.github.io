@@ -1,5 +1,6 @@
 import { Monitor } from "lucide-react"
 
+import { Dock } from "@/components/dashboard/dock"
 import { TopBar } from "@/components/dashboard/top-bar"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -25,6 +26,7 @@ export function App() {
     <div className="flex h-svh w-full flex-col overflow-hidden bg-background p-2 text-foreground sm:p-3">
       <div className="flex h-full w-full flex-col gap-2">
         <TopBar />
+        <Dock />
       </div>
     </div>
   )

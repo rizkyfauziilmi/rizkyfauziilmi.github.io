@@ -26,7 +26,7 @@ Personal portfolio site: React 19 + TypeScript + Vite 8 + Tailwind CSS 4 + shadc
 ## Architecture
 
 - Single-page app, no router. Entry: `src/main.tsx` wraps `App` in `ThemeProvider`.
-- `App` is desktop-only: below 768px (`useIsMobile`) it renders a "Mobile view is not available yet" alert. Default desktop view renders only `TopBar`.
+- `App` is desktop-only: below 768px (`useIsMobile`) it renders a "Mobile view is not available yet" alert. Default desktop view renders `TopBar` and a bottom `Dock` (`src/components/dashboard/dock.tsx`, animated with `motion/react`).
 - `ThemeProvider` (`src/components/theme-provider.tsx`) toggles `.light`/`.dark` on `<html>`, persists to localStorage key `"theme"`, follows `prefers-color-scheme` in `system` mode, and binds plain `d` key (ignored in editable targets/modifier keys) to toggle theme.
 - `src/components/ui/*` are generated shadcn primitives; put feature UI in `src/components/dashboard/`.
 
