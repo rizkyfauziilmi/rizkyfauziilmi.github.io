@@ -1,0 +1,39 @@
+# AGENTS.md
+
+Personal portfolio site: React 19 + TypeScript + Vite 8 + Tailwind CSS 4 + shadcn/ui (Base UI). Node 22, pnpm 12.
+
+## Commands
+
+- `pnpm check` is the full gate: `format:check && typecheck && lint && test && build`. CI and deploy both run it.
+- `pnpm test -- src/App.test.tsx` runs one test file (or `pnpm vitest run <file>`).
+- `pnpm format` rewrites only `**/*.{ts,tsx}`; `pnpm format:check` fails CI on Prettier drift.
+- Gotcha: `pnpm typecheck` (`tsc --noEmit` against root `tsconfig.json`) checks zero source files because the root config only holds project references. Real type-checking happens in `pnpm build` via `tsc -b`. Treat `pnpm build` as the typecheck; do not assume `pnpm typecheck` covers `src/`.
+- Git `prepare` script sets `core.hooksPath .githooks`; pre-commit runs `pnpm check`.
+
+## Agent Rules
+
+- If a change makes this file stale, update `AGENTS.md` in the same change.
+- If you need library best practices or API docs, use Context7 when available.
+
+## Conventions
+
+- Imports use `@/*` alias to `src/` (configured in both `vite.config.ts` and tsconfig).
+- Formatting: Prettier with no semicolons, double quotes, LF, 80 cols, `prettier-plugin-tailwindcss` (stylesheet `src/index.css`, class sorters `cn`, `cva`).
+- `cn` comes from the `cn` package via `src/lib/utils.ts`; UI components import `cn` from `"cn"`. Do not introduce `clsx`/`tailwind-merge`.
+- shadcn config in `components.json` uses style `base-nova`; primitives wrap `@base-ui/react`, not Radix. Add components with `pnpm dlx shadcn@latest add <component>`.
+- Commit messages follow Conventional Commits (`feat(dashboard): ...`, `chore(ci): ...`).
+
+## Architecture
+
+- Single-page app, no router. Entry: `src/main.tsx` wraps `App` in `ThemeProvider`.
+- `App` is desktop-only: below 768px (`useIsMobile`) it renders a "Mobile view is not available yet" alert. Default desktop view renders only `TopBar`.
+- `ThemeProvider` (`src/components/theme-provider.tsx`) toggles `.light`/`.dark` on `<html>`, persists to localStorage key `"theme"`, follows `prefers-color-scheme` in `system` mode, and binds plain `d` key (ignored in editable targets/modifier keys) to toggle theme.
+- `src/components/ui/*` are generated shadcn primitives; put feature UI in `src/components/dashboard/`.
+
+## Tests
+
+- Vitest with default node environment (no jsdom setup). Tests live in `src/**/*.test.{ts,tsx}`; use `react-dom/server` `renderToString` rather than DOM rendering unless you add an environment.
+
+## Deploy
+
+- GitHub Actions: `.github/workflows/ci.yml` runs `pnpm check` on PRs to `main`; `main.yml` reruns it and deploys `dist/` to GitHub Pages on push to `main` (only that branch), then smoke-tests the deployed URL.
