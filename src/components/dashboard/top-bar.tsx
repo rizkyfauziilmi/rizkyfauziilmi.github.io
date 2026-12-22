@@ -4,13 +4,16 @@ import {
   Coffee,
   MoonStar,
   Plane,
+  Volume1,
+  Volume2,
+  VolumeX,
   Wifi,
   WifiOff,
 } from "lucide-react"
 
 import { Card } from "@/components/ui/card"
 import { useBattery } from "@/hooks/use-battery"
-import { useQuickSettingsStore } from "@/store/quick-settings"
+import { useSettingsStore } from "@/store/settings"
 
 import { BatteryIcon } from "./battery-icon"
 import { CalendarMenu } from "./calendar-menu"
@@ -30,9 +33,14 @@ function BatteryStatusIcon() {
   )
 }
 
+function VolumeStatusIcon({ volume }: { volume: number }) {
+  const Icon = volume === 0 ? VolumeX : volume < 50 ? Volume1 : Volume2
+  return <Icon className="size-3.5" />
+}
+
 function StatusIcons() {
-  const { wifi, bluetooth, airplane, nightLight, caffeine } =
-    useQuickSettingsStore()
+  const { wifi, bluetooth, airplane, nightLight, caffeine, volume } =
+    useSettingsStore()
   return (
     <div className="hidden items-center gap-2.5 text-muted-foreground sm:flex">
       {wifi ? <Wifi className="size-3.5" /> : <WifiOff className="size-3.5" />}
@@ -44,6 +52,7 @@ function StatusIcons() {
       {airplane && <Plane className="size-3.5 rotate-45" />}
       {nightLight && <MoonStar className="size-3.5" />}
       {caffeine && <Coffee className="size-3.5" />}
+      <VolumeStatusIcon volume={volume} />
       <BatteryStatusIcon />
     </div>
   )

@@ -26,6 +26,7 @@ describe("App", () => {
 
     expect(html).toContain('class="lucide lucide-wifi size-3.5"')
     expect(html).toContain('class="lucide lucide-bluetooth-off size-3.5"')
+    expect(html).toContain('class="lucide lucide-volume-2 size-3.5"')
     expect(html).not.toContain("lucide-plane")
     expect(html).not.toContain("lucide-moon-star")
     expect(html).not.toContain("lucide-coffee")

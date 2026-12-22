@@ -38,17 +38,17 @@ import { Toggle } from "@/components/ui/toggle"
 import { useTheme } from "@/components/theme-provider"
 import { useBattery } from "@/hooks/use-battery"
 import {
-  type QuickSettingKey,
-  type QuickSettingState,
-  useQuickSettingsStore,
-} from "@/store/quick-settings"
+  type ToggleKey,
+  type ToggleState,
+  useSettingsStore,
+} from "@/store/settings"
 
 import { BatteryIcon } from "./battery-icon"
 
 type QuickSetting = {
   icon: LucideIcon
   label: string
-  id?: QuickSettingKey
+  id?: ToggleKey
   defaultPressed?: boolean
   hasSubmenu?: boolean
   themeToggle?: boolean
@@ -78,8 +78,8 @@ function QuickToggle({
   state,
   onToggle,
 }: QuickSetting & {
-  state: QuickSettingState
-  onToggle: (key: QuickSettingKey) => void
+  state: ToggleState
+  onToggle: (key: ToggleKey) => void
 }) {
   return (
     <Toggle
@@ -122,19 +122,24 @@ function SliderRow({
   icon: Icon,
   label,
   accent,
-  defaultValue,
+  value,
+  onValueChange,
 }: {
   icon: LucideIcon
   label: string
   accent: "sky" | "mint"
-  defaultValue: number[]
+  value: number
+  onValueChange: (value: number) => void
 }) {
   return (
     <div className="flex items-center gap-3 px-1">
       <Icon className="size-4 shrink-0 text-muted-foreground" />
       <Slider
         variant={accent}
-        defaultValue={defaultValue}
+        value={[value]}
+        onValueChange={(next) =>
+          onValueChange(Array.isArray(next) ? next[0] : next)
+        }
         aria-label={label}
         className="flex-1"
       />
@@ -163,9 +168,17 @@ function BatteryItem() {
 function ControlCenterCard({
   quickSettings: state,
   onToggle,
+  volume,
+  brightness,
+  onVolumeChange,
+  onBrightnessChange,
 }: {
-  quickSettings: QuickSettingState
-  onToggle: (key: QuickSettingKey) => void
+  quickSettings: ToggleState
+  onToggle: (key: ToggleKey) => void
+  volume: number
+  brightness: number
+  onVolumeChange: (value: number) => void
+  onBrightnessChange: (value: number) => void
 }) {
   return (
     <Card className="w-full gap-3 rounded-3xl py-3 [--card-spacing:--spacing(3)]">
@@ -191,13 +204,15 @@ function ControlCenterCard({
             icon={Volume2}
             label="Volume"
             accent="sky"
-            defaultValue={[66]}
+            value={volume}
+            onValueChange={onVolumeChange}
           />
           <SliderRow
             icon={Sun}
             label="Brightness"
             accent="mint"
-            defaultValue={[62]}
+            value={brightness}
+            onValueChange={onBrightnessChange}
           />
         </div>
 
@@ -253,8 +268,7 @@ function ControlCenterCard({
 }
 
 export function ControlCenterMenu() {
-  const quickSettings = useQuickSettingsStore()
-  const toggle = useQuickSettingsStore((state) => state.toggle)
+  const settings = useSettingsStore()
   return (
     <Popover>
       <PopoverTrigger
@@ -276,7 +290,14 @@ export function ControlCenterMenu() {
         className="w-[360px] max-w-[calc(100vw-1rem)] gap-0 rounded-3xl bg-transparent p-0 shadow-xl ring-0"
       >
         <PopoverTitle className="sr-only">Control center</PopoverTitle>
-        <ControlCenterCard quickSettings={quickSettings} onToggle={toggle} />
+        <ControlCenterCard
+          quickSettings={settings}
+          onToggle={settings.toggle}
+          volume={settings.volume}
+          brightness={settings.brightness}
+          onVolumeChange={settings.setVolume}
+          onBrightnessChange={settings.setBrightness}
+        />
       </PopoverContent>
     </Popover>
   )
