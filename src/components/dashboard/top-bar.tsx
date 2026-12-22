@@ -71,9 +71,11 @@ export function TopBar() {
 
   return (
     <header>
-      <Card className="h-11 flex-row items-center justify-between gap-2 rounded-2xl bg-card px-3 py-0 ring-1 ring-foreground/5">
+      <Card className="relative h-11 flex-row items-center justify-between gap-2 rounded-2xl bg-card px-3 py-0 ring-1 ring-foreground/5">
         <CalendarMenu />
-        <WorkspaceSwitcher />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+          <WorkspaceSwitcher />
+        </div>
         <div className="flex items-center gap-2">
           <StatusIcons {...quickSettings} />
           <ControlCenterMenu
