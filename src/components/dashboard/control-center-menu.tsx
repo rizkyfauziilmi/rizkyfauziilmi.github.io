@@ -20,6 +20,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item"
+import {
   Popover,
   PopoverContent,
   PopoverTitle,
@@ -29,6 +36,9 @@ import { Separator } from "@/components/ui/separator"
 import { Slider } from "@/components/ui/slider"
 import { Toggle } from "@/components/ui/toggle"
 import { useTheme } from "@/components/theme-provider"
+import { useBattery } from "@/hooks/use-battery"
+
+import { BatteryIcon } from "./battery-icon"
 
 export type QuickSettingKey =
   "wifi" | "bluetooth" | "airplane" | "nightLight" | "caffeine"
@@ -132,6 +142,24 @@ function SliderRow({
   )
 }
 
+function BatteryItem() {
+  const battery = useBattery()
+  if (!battery) return null
+  return (
+    <Item variant="muted" size="xs">
+      <ItemMedia variant="icon">
+        <BatteryIcon battery={battery} />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>Battery</ItemTitle>
+      </ItemContent>
+      <ItemActions className="text-muted-foreground tabular-nums">
+        {Math.round(battery.level * 100)}%
+      </ItemActions>
+    </Item>
+  )
+}
+
 function ControlCenterCard({
   quickSettings: state,
   onToggle,
@@ -158,6 +186,7 @@ function ControlCenterCard({
         </div>
 
         <div className="flex flex-col gap-2.5">
+          <BatteryItem />
           <SliderRow
             icon={Volume2}
             label="Volume"

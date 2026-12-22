@@ -29,5 +29,6 @@ describe("App", () => {
     expect(html).not.toContain("lucide-plane")
     expect(html).not.toContain("lucide-moon-star")
     expect(html).not.toContain("lucide-coffee")
+    expect(html).not.toContain("lucide-battery")
   })
 })

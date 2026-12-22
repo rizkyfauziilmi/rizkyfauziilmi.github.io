@@ -10,7 +10,9 @@ import {
 } from "lucide-react"
 
 import { Card } from "@/components/ui/card"
+import { useBattery } from "@/hooks/use-battery"
 
+import { BatteryIcon } from "./battery-icon"
 import { CalendarMenu } from "./calendar-menu"
 import {
   ControlCenterMenu,
@@ -18,6 +20,19 @@ import {
   type QuickSettingState,
 } from "./control-center-menu"
 import { WorkspaceSwitcher } from "./workspace-switcher"
+
+function BatteryStatusIcon() {
+  const battery = useBattery()
+  if (!battery) return null
+  return (
+    <span className="flex items-center gap-1">
+      <BatteryIcon battery={battery} className="size-3.5" />
+      <span className="text-xs tabular-nums">
+        {Math.round(battery.level * 100)}%
+      </span>
+    </span>
+  )
+}
 
 function StatusIcons({
   wifi,
@@ -37,6 +52,7 @@ function StatusIcons({
       {airplane && <Plane className="size-3.5 rotate-45" />}
       {nightLight && <MoonStar className="size-3.5" />}
       {caffeine && <Coffee className="size-3.5" />}
+      <BatteryStatusIcon />
     </div>
   )
 }
