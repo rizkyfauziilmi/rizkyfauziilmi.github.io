@@ -1,4 +1,3 @@
-import { useState } from "react"
 import {
   Bluetooth,
   BluetoothOff,
@@ -11,14 +10,11 @@ import {
 
 import { Card } from "@/components/ui/card"
 import { useBattery } from "@/hooks/use-battery"
+import { useQuickSettingsStore } from "@/store/quick-settings"
 
 import { BatteryIcon } from "./battery-icon"
 import { CalendarMenu } from "./calendar-menu"
-import {
-  ControlCenterMenu,
-  type QuickSettingKey,
-  type QuickSettingState,
-} from "./control-center-menu"
+import { ControlCenterMenu } from "./control-center-menu"
 import { WorkspaceSwitcher } from "./workspace-switcher"
 
 function BatteryStatusIcon() {
@@ -34,13 +30,9 @@ function BatteryStatusIcon() {
   )
 }
 
-function StatusIcons({
-  wifi,
-  bluetooth,
-  airplane,
-  nightLight,
-  caffeine,
-}: QuickSettingState) {
+function StatusIcons() {
+  const { wifi, bluetooth, airplane, nightLight, caffeine } =
+    useQuickSettingsStore()
   return (
     <div className="hidden items-center gap-2.5 text-muted-foreground sm:flex">
       {wifi ? <Wifi className="size-3.5" /> : <WifiOff className="size-3.5" />}
@@ -58,17 +50,6 @@ function StatusIcons({
 }
 
 export function TopBar() {
-  const [quickSettings, setQuickSettings] = useState<QuickSettingState>({
-    wifi: true,
-    bluetooth: false,
-    airplane: false,
-    nightLight: false,
-    caffeine: false,
-  })
-
-  const toggleQuickSetting = (key: QuickSettingKey) =>
-    setQuickSettings((current) => ({ ...current, [key]: !current[key] }))
-
   return (
     <header>
       <Card className="relative h-11 flex-row items-center justify-between gap-2 rounded-2xl bg-card px-3 py-0 ring-1 ring-foreground/5">
@@ -77,11 +58,8 @@ export function TopBar() {
           <WorkspaceSwitcher />
         </div>
         <div className="flex items-center gap-2">
-          <StatusIcons {...quickSettings} />
-          <ControlCenterMenu
-            quickSettings={quickSettings}
-            onToggle={toggleQuickSetting}
-          />
+          <StatusIcons />
+          <ControlCenterMenu />
         </div>
       </Card>
     </header>

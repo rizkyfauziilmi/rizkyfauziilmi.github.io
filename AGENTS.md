@@ -31,6 +31,7 @@ Personal portfolio site: React 19 + TypeScript + Vite 8 + Tailwind CSS 4 + shadc
 - `App` is desktop-only: below 768px (`useIsMobile`) it renders a "Mobile view is not available yet" alert. Default desktop view renders `TopBar` and a bottom `Dock` (`src/components/dashboard/dock.tsx`, animated with `motion/react`) over a wallpaper (`--wallpaper` in `src/index.css` swaps `/orb-light.webp` and `/orb-dark.png` via `.light`/`.dark`).
 - `ThemeProvider` (`src/components/theme-provider.tsx`) toggles `.light`/`.dark` on `<html>`, persists to localStorage key `"theme"`, follows `prefers-color-scheme` in `system` mode, and binds plain `d` key (ignored in editable targets/modifier keys) to toggle theme.
 - `src/components/ui/*` are generated shadcn primitives; put feature UI in `src/components/dashboard/`.
+- Shared client state lives in zustand stores under `src/store/` (e.g. `quick-settings.ts` for top-bar status icons and control center toggles).
 
 ## Tests
 

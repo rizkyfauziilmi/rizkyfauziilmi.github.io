@@ -37,13 +37,13 @@ import { Slider } from "@/components/ui/slider"
 import { Toggle } from "@/components/ui/toggle"
 import { useTheme } from "@/components/theme-provider"
 import { useBattery } from "@/hooks/use-battery"
+import {
+  type QuickSettingKey,
+  type QuickSettingState,
+  useQuickSettingsStore,
+} from "@/store/quick-settings"
 
 import { BatteryIcon } from "./battery-icon"
-
-export type QuickSettingKey =
-  "wifi" | "bluetooth" | "airplane" | "nightLight" | "caffeine"
-
-export type QuickSettingState = Record<QuickSettingKey, boolean>
 
 type QuickSetting = {
   icon: LucideIcon
@@ -252,13 +252,9 @@ function ControlCenterCard({
   )
 }
 
-export function ControlCenterMenu({
-  quickSettings: state,
-  onToggle,
-}: {
-  quickSettings: QuickSettingState
-  onToggle: (key: QuickSettingKey) => void
-}) {
+export function ControlCenterMenu() {
+  const quickSettings = useQuickSettingsStore()
+  const toggle = useQuickSettingsStore((state) => state.toggle)
   return (
     <Popover>
       <PopoverTrigger
@@ -280,7 +276,7 @@ export function ControlCenterMenu({
         className="w-[360px] max-w-[calc(100vw-1rem)] gap-0 rounded-3xl bg-transparent p-0 shadow-xl ring-0"
       >
         <PopoverTitle className="sr-only">Control center</PopoverTitle>
-        <ControlCenterCard quickSettings={state} onToggle={onToggle} />
+        <ControlCenterCard quickSettings={quickSettings} onToggle={toggle} />
       </PopoverContent>
     </Popover>
   )
