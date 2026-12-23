@@ -1,6 +1,12 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
-import { AUTO_LOCK_MS, getDeviceName, isAutoLockExpired } from "@/lib/session"
+import {
+  AUTO_LOCK_MS,
+  getDeviceName,
+  isAutoLockExpired,
+  readLastActivity,
+  writeLastActivity,
+} from "@/lib/session"
 
 describe("session helpers", () => {
   it("uses a 15 minute auto-lock timeout", () => {
@@ -14,5 +20,28 @@ describe("session helpers", () => {
 
   it("falls back to a generic device name without browser APIs", () => {
     expect(getDeviceName()).toBe("Web device")
+  })
+
+  it("persists and reads last activity in localStorage", () => {
+    const values = new Map<string, string>()
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => values.set(key, value),
+        removeItem: (key: string) => values.delete(key),
+      },
+    })
+
+    try {
+      expect(readLastActivity()).toBeNull()
+      writeLastActivity(1234)
+      expect(readLastActivity()).toBe(1234)
+      values.set("auto-lock-activity", "not-a-number")
+      expect(readLastActivity()).toBeNull()
+      values.set("auto-lock-activity", "0")
+      expect(readLastActivity()).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

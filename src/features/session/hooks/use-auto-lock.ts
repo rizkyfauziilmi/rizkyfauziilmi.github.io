@@ -1,6 +1,11 @@
 import * as React from "react"
 
-import { AUTO_LOCK_MS, isAutoLockExpired } from "@/lib/session"
+import {
+  AUTO_LOCK_MS,
+  isAutoLockExpired,
+  readLastActivity,
+  writeLastActivity,
+} from "@/lib/session"
 import { useSessionStore } from "@/store/session"
 
 const ACTIVITY_EVENTS = [
@@ -17,11 +22,19 @@ export function useAutoLock() {
   React.useEffect(() => {
     if (screen !== "desktop") return undefined
 
-    let lastActivity = Date.now()
-    let lastArm = lastActivity
+    const now = Date.now()
+    const stored = readLastActivity()
+    let lastActivity = stored !== null && stored <= now ? stored : now
+    if (lastActivity === now) writeLastActivity(now)
+    let lastArm = now
     let timeoutId = 0
 
     const lock = () => useSessionStore.getState().lock()
+
+    if (isAutoLockExpired(lastActivity, now)) {
+      lock()
+      return undefined
+    }
 
     const arm = (delay: number) => {
       window.clearTimeout(timeoutId)
@@ -40,6 +53,7 @@ export function useAutoLock() {
       lastActivity = now
       if (now - lastArm >= 1000) {
         lastArm = now
+        writeLastActivity(now)
         arm(AUTO_LOCK_MS)
       }
     }
@@ -54,7 +68,7 @@ export function useAutoLock() {
       arm(AUTO_LOCK_MS - (now - lastActivity))
     }
 
-    arm(AUTO_LOCK_MS)
+    arm(AUTO_LOCK_MS - (now - lastActivity))
 
     for (const event of ACTIVITY_EVENTS) {
       window.addEventListener(event, handleActivity, {

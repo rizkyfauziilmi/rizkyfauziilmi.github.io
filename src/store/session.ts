@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
-import { USER } from "@/lib/session"
+import { USER, writeLastActivity } from "@/lib/session"
 import { createPersistStorage } from "@/store/storage"
 import { useWindowStore } from "@/store/windows"
 
@@ -32,7 +32,10 @@ export const useSessionStore = create<SessionStore>()(
       },
       chooseUser: () => set({ screen: "logout" }),
       selectUser: (activeUserId) => set({ screen: "lock", activeUserId }),
-      unlock: () => set({ screen: "desktop" }),
+      unlock: () => {
+        writeLastActivity(Date.now())
+        set({ screen: "desktop" })
+      },
       shutdown: () => {
         useWindowStore.getState().resetWindows()
         set({ screen: "shutdown" })
