@@ -23,7 +23,7 @@ type PersistedSession = Pick<SessionStore, "screen" | "activeUserId">
 export const useSessionStore = create<SessionStore>()(
   persist(
     (set) => ({
-      screen: "desktop",
+      screen: "lock",
       activeUserId: USER.id,
       lock: () => set({ screen: "lock" }),
       logout: () => {

@@ -1,9 +1,14 @@
 import { renderToString } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it } from "vitest"
 
 import App from "@/App"
+import { useSessionStore } from "@/store/session"
 
 describe("App", () => {
+  beforeEach(() => {
+    useSessionStore.setState({ screen: "desktop" })
+  })
+
   it("renders the top bar and dock by default", () => {
     const html = renderToString(<App />)
 

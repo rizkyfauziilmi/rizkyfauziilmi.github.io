@@ -19,6 +19,10 @@ describe("useSessionStore", () => {
     })
   })
 
+  it("defaults fresh sessions to the lock screen", () => {
+    expect(useSessionStore.getInitialState().screen).toBe("lock")
+  })
+
   it("moves between desktop, lock, logout, and shutdown", () => {
     useSessionStore.getState().lock()
     expect(useSessionStore.getState().screen).toBe("lock")
