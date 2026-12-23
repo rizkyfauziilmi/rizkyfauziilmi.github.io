@@ -32,7 +32,24 @@ export const useSettingsStore = create<SettingsStore>()(
       volume: 66,
       brightness: 62,
       fingerprintEnabled: false,
-      toggle: (key) => set((state) => ({ [key]: !state[key] })),
+      toggle: (key) =>
+        set((state) => {
+          const enabled = !state[key]
+          if (key === "airplane") {
+            return enabled
+              ? { airplane: true, wifi: false, bluetooth: false }
+              : { airplane: false }
+          }
+          if (key === "wifi") {
+            return enabled ? { wifi: true, airplane: false } : { wifi: false }
+          }
+          if (key === "bluetooth") {
+            return enabled
+              ? { bluetooth: true, airplane: false }
+              : { bluetooth: false }
+          }
+          return { [key]: enabled }
+        }),
       setVolume: (volume) => set({ volume }),
       setBrightness: (brightness) => set({ brightness }),
       setFingerprintEnabled: (fingerprintEnabled) =>

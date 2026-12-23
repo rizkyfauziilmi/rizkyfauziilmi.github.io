@@ -16,15 +16,61 @@ describe("useSettingsStore", () => {
     })
   })
 
-  it("toggles a setting without touching others", () => {
+  it("toggles a setting without touching unrelated settings", () => {
+    useSettingsStore.setState({ bluetooth: true })
     useSettingsStore.getState().toggle("airplane")
 
     expect(useSettingsStore.getState().airplane).toBe(true)
-    expect(useSettingsStore.getState().wifi).toBe(true)
+    expect(useSettingsStore.getState().caffeine).toBe(false)
 
     useSettingsStore.getState().toggle("airplane")
 
     expect(useSettingsStore.getState().airplane).toBe(false)
+    expect(useSettingsStore.getState().bluetooth).toBe(false)
+  })
+
+  it("turns off wifi and bluetooth when airplane mode is enabled", () => {
+    useSettingsStore.setState({
+      wifi: true,
+      bluetooth: true,
+      airplane: false,
+    })
+
+    useSettingsStore.getState().toggle("airplane")
+
+    expect(useSettingsStore.getState()).toMatchObject({
+      airplane: true,
+      wifi: false,
+      bluetooth: false,
+    })
+  })
+
+  it("turns off airplane mode when wifi or bluetooth is enabled", () => {
+    useSettingsStore.setState({
+      wifi: false,
+      bluetooth: false,
+      airplane: true,
+    })
+
+    useSettingsStore.getState().toggle("wifi")
+    expect(useSettingsStore.getState()).toMatchObject({
+      airplane: false,
+      wifi: true,
+      bluetooth: false,
+    })
+
+    useSettingsStore.setState({
+      wifi: false,
+      bluetooth: false,
+      airplane: true,
+    })
+
+    useSettingsStore.getState().toggle("bluetooth")
+    expect(useSettingsStore.getState()).toMatchObject({
+      airplane: false,
+      wifi: false,
+      bluetooth: true,
+    })
   })
 
   it("sets volume and brightness", () => {

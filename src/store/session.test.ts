@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 
 import { USER } from "@/lib/session"
 import { useSessionStore } from "@/store/session"
+import { useSettingsStore } from "@/store/settings"
 import { useWindowStore } from "@/store/windows"
 
 describe("useSessionStore", () => {
@@ -16,6 +17,28 @@ describe("useSessionStore", () => {
       topZ: 0,
       interaction: null,
       snapPreview: null,
+    })
+  })
+
+  it("keeps device settings across lock, logout, and shutdown", () => {
+    useSettingsStore.setState({
+      wifi: false,
+      airplane: true,
+      volume: 20,
+      brightness: 30,
+    })
+
+    useSessionStore.getState().lock()
+    useSessionStore.getState().unlock()
+    useSessionStore.getState().logout()
+    useSessionStore.getState().unlock()
+    useSessionStore.getState().shutdown()
+
+    expect(useSettingsStore.getState()).toMatchObject({
+      wifi: false,
+      airplane: true,
+      volume: 20,
+      brightness: 30,
     })
   })
 
