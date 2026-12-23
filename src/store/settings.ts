@@ -1,6 +1,12 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
+import {
+  DEFAULT_WIFI_NETWORK_ID,
+  WIFI_NETWORKS,
+  canConnectWifi,
+  getWifiNetwork,
+} from "@/lib/network"
 import { createPersistStorage } from "@/store/storage"
 
 export type ToggleKey =
@@ -9,6 +15,10 @@ export type ToggleKey =
 export type ToggleState = Record<ToggleKey, boolean>
 
 export type SettingsData = ToggleState & {
+  wifiNetworkId: string | null
+  unlockedWifiIds: string[]
+  wifiAutoConnect: boolean
+  lastWifiNetworkId: string | null
   volume: number
   brightness: number
   fingerprintEnabled: boolean
@@ -16,9 +26,24 @@ export type SettingsData = ToggleState & {
 
 type SettingsStore = SettingsData & {
   toggle: (key: ToggleKey) => void
+  connectWifi: (id: string) => void
+  disconnectWifi: () => void
+  setWifiAutoConnect: (enabled: boolean) => void
   setVolume: (volume: number) => void
   setBrightness: (brightness: number) => void
   setFingerprintEnabled: (enabled: boolean) => void
+}
+
+function getAutoConnectNetworkId(
+  state: Pick<SettingsData, "lastWifiNetworkId" | "unlockedWifiIds">
+) {
+  const last = getWifiNetwork(state.lastWifiNetworkId)
+  if (last && canConnectWifi(last, state.unlockedWifiIds)) return last.id
+  return (
+    WIFI_NETWORKS.find((network) =>
+      canConnectWifi(network, state.unlockedWifiIds)
+    )?.id ?? null
+  )
 }
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -29,6 +54,10 @@ export const useSettingsStore = create<SettingsStore>()(
       airplane: false,
       nightLight: false,
       caffeine: false,
+      wifiNetworkId: DEFAULT_WIFI_NETWORK_ID,
+      unlockedWifiIds: [],
+      wifiAutoConnect: false,
+      lastWifiNetworkId: null,
       volume: 66,
       brightness: 62,
       fingerprintEnabled: false,
@@ -37,13 +66,43 @@ export const useSettingsStore = create<SettingsStore>()(
           const enabled = !state[key]
           if (key === "airplane") {
             return enabled
-              ? { airplane: true, wifi: false, bluetooth: false }
+              ? {
+                  airplane: true,
+                  wifi: false,
+                  bluetooth: false,
+                  wifiNetworkId: null,
+                }
               : { airplane: false }
           }
-          if (key === "wifi") return { wifi: enabled }
+          if (key === "wifi") {
+            return {
+              wifi: enabled,
+              wifiNetworkId:
+                enabled && state.wifiAutoConnect
+                  ? getAutoConnectNetworkId(state)
+                  : null,
+            }
+          }
           if (key === "bluetooth") return { bluetooth: enabled }
           return { [key]: enabled }
         }),
+      connectWifi: (id) =>
+        set((state) => {
+          const network = getWifiNetwork(id)
+          if (!network) return state
+          const unlockedWifiIds =
+            network.passwordHash && !state.unlockedWifiIds.includes(id)
+              ? [...state.unlockedWifiIds, id]
+              : state.unlockedWifiIds
+          return {
+            wifi: true,
+            wifiNetworkId: id,
+            lastWifiNetworkId: id,
+            unlockedWifiIds,
+          }
+        }),
+      disconnectWifi: () => set({ wifiNetworkId: null }),
+      setWifiAutoConnect: (wifiAutoConnect) => set({ wifiAutoConnect }),
       setVolume: (volume) => set({ volume }),
       setBrightness: (brightness) => set({ brightness }),
       setFingerprintEnabled: (fingerprintEnabled) =>
@@ -58,6 +117,10 @@ export const useSettingsStore = create<SettingsStore>()(
         airplane,
         nightLight,
         caffeine,
+        wifiNetworkId,
+        unlockedWifiIds,
+        wifiAutoConnect,
+        lastWifiNetworkId,
         volume,
         brightness,
         fingerprintEnabled,
@@ -67,6 +130,10 @@ export const useSettingsStore = create<SettingsStore>()(
         airplane,
         nightLight,
         caffeine,
+        wifiNetworkId,
+        unlockedWifiIds,
+        wifiAutoConnect,
+        lastWifiNetworkId,
         volume,
         brightness,
         fingerprintEnabled,
