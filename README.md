@@ -52,7 +52,7 @@
   - [x] Wi-Fi, Bluetooth, airplane, night light, dark mode, caffeine toggles.
   - [x] Volume and brightness sliders.
 - [x] 🎨 **Theme**
-  - [x] Light/dark/system (`d` key).
+  - [x] Light/dark/system.
   - [x] Night light and brightness dimming.
 - [x] 🔔 **OSD** — contextual feedback for setting changes.
 - [x] 💻 **Terminal (easter egg)**
