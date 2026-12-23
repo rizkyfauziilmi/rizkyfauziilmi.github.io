@@ -193,10 +193,10 @@ export function SettingOsd() {
             role="status"
             aria-live="polite"
             aria-atomic="true"
-            initial={{ y: "-125%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "-125%" }}
-            transition={{ duration: 0.22, ease: "easeOut" }}
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
           >
             <Card variant="osd">
               <content.Icon className="size-5" />
