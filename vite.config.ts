@@ -11,6 +11,32 @@ export default defineConfig({
       "@": resolve(import.meta.dirname, "./src"),
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "react-vendor",
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+            },
+            {
+              name: "motion-vendor",
+              test: /node_modules[\\/](motion|framer-motion|motion-dom|motion-utils)[\\/]/,
+            },
+            {
+              name: "base-ui-vendor",
+              test: /node_modules[\\/]@base-ui[\\/]/,
+            },
+            {
+              name: "date-vendor",
+              test: /node_modules[\\/](date-fns|react-day-picker)[\\/]/,
+            },
+          ],
+        },
+      },
+    },
+  },
   test: {
     include: ["src/**/*.test.{ts,tsx}"],
   },
