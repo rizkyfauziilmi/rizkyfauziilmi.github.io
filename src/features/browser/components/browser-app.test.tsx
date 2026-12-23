@@ -1,0 +1,138 @@
+import { renderToString } from "react-dom/server"
+import { describe, expect, it } from "vitest"
+
+import { BrowserWorkspace } from "@/features/browser/components/browser-app"
+import { buildSearchUrl, KSE_HOME_URL } from "@/lib/browser"
+import type { BrowserSession } from "@/store/browser"
+
+const WINDOW_ID = "window-1"
+
+function seedSession(url: string, extraTabs: string[] = []): BrowserSession {
+  const tabs = [
+    {
+      id: "tab-1",
+      url,
+      pinned: false,
+      history: [url],
+      historyIndex: 0,
+    },
+    ...extraTabs.map((tabUrl, index) => ({
+      id: `tab-${index + 2}`,
+      url: tabUrl,
+      pinned: index === 0,
+      history: [tabUrl],
+      historyIndex: 0,
+    })),
+  ]
+  return { tabs, activeTabId: "tab-1" }
+}
+
+function render(session: BrowserSession) {
+  return renderToString(
+    <BrowserWorkspace windowId={WINDOW_ID} session={session} />
+  )
+}
+
+function expectNoExternalDocument(html: string) {
+  expect(html).not.toContain("<iframe")
+  expect(html).not.toContain("<a ")
+}
+
+describe("BrowserWorkspace", () => {
+  it("renders the KSE home page with tabs and toolbar", () => {
+    const html = render(seedSession(KSE_HOME_URL, [buildSearchUrl("nida")]))
+
+    expect(html).toContain("Kyra Search Engine")
+    expect(html).toContain('aria-label="Search KSE"')
+    expect(html).toContain('aria-label="Address bar"')
+    expect(html).toContain('aria-label="New tab"')
+    expect(html).toContain('aria-current="page"')
+    expect(html).toContain("Search Rizky&#x27;s projects...")
+    expect(html).toContain("Search all")
+    expect(html).toContain("I&#x27;m Feeling Lucky")
+    expect(html).toContain("gambling blocker")
+    expect(html).toContain("simba")
+    expect(html).toContain("kyraos")
+    expect(html).toContain("Only pages built for")
+    expectNoExternalDocument(html)
+  })
+
+  it("renders search results for a query", () => {
+    const html = render(seedSession(buildSearchUrl("nida")))
+
+    expect(html).toContain("1 page for “nida”")
+    expect(html).toContain("nida.kse.com")
+    expect(html).toContain("Nida")
+    expect(html).toContain("Prayer times and reminders")
+    expect(html).toContain("Tauri 2")
+    expect(html).toContain("Theme")
+    expect(html).toContain("Stack")
+    expect(html).toContain('data-slot="combobox-chips"')
+    expect(html).toContain('aria-label="Filter by theme"')
+    expect(html).toContain('aria-label="Filter by stack"')
+    expect(html).toContain('data-slot="badge"')
+    expectNoExternalDocument(html)
+  })
+
+  it("renders all projects for an empty search", () => {
+    const html = render(seedSession(buildSearchUrl("")))
+
+    expect(html).toContain("6 pages indexed")
+    expect(html).toContain("nida.kse.com")
+    expect(html).toContain("terasandi.kse.com")
+    expect(html).toContain("gambling-blocker.kse.com")
+    expect(html).toContain("simba.kse.com")
+    expect(html).toContain("quran-api.kse.com")
+    expect(html).toContain("kyraos.kse.com")
+    expect(html).toContain("Theme")
+    expect(html).toContain("Stack")
+    expectNoExternalDocument(html)
+  })
+
+  it("renders an empty state for unmatched queries", () => {
+    const html = render(seedSession(buildSearchUrl("zzzz")))
+
+    expect(html).toContain("No pages for “zzzz”")
+    expect(html).toContain("Nothing indexed for that.")
+    expectNoExternalDocument(html)
+  })
+
+  it("renders the barrel roll empty state", () => {
+    const html = render(seedSession(buildSearchUrl("do a barrel roll")))
+
+    expect(html).toContain("No pages for “do a barrel roll”")
+    expect(html).toContain("Consider it rolled.")
+    expectNoExternalDocument(html)
+  })
+
+  it("renders a project site page loading its README", () => {
+    const html = render(seedSession("https://terasandi.kse.com"))
+
+    expect(html).toContain("Terasandi")
+    expect(html).toContain("Loading Terasandi README")
+    expect(html).toContain('data-slot="spinner"')
+    expect(html).toContain("Open in GitHub")
+    expect(html).not.toContain("What it does")
+    expect(html).toContain("Back to KSE")
+    expectNoExternalDocument(html)
+  })
+
+  it("blocks the removed hidden site address", () => {
+    const html = render(seedSession("https://kyra.kse.com"))
+
+    expect(html).toContain("This address isn&#x27;t on KSE.")
+    expect(html).not.toContain("Kyra&#x27;s Secret Site")
+    expectNoExternalDocument(html)
+  })
+
+  it("renders the blocked page for unknown URLs", () => {
+    const html = render(seedSession("https://example.com/outside"))
+
+    expect(html).toContain("This address isn&#x27;t on KSE.")
+    expect(html).toContain("https://example.com/outside")
+    expect(html).toContain("never renders iframes")
+    expect(html).toContain("blocked?url=")
+    expect(html).not.toContain("secret")
+    expectNoExternalDocument(html)
+  })
+})

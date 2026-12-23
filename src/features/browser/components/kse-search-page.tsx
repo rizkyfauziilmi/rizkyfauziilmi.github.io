@@ -1,0 +1,150 @@
+import * as React from "react"
+import { ShieldOff } from "lucide-react"
+import { motion, useReducedMotion } from "motion/react"
+
+import { Button } from "@/components/ui/button"
+import { KseSearchForm } from "@/features/browser/components/kse-search-form"
+import { KseLogo } from "@/features/browser/components/kse-logo"
+import { ProjectFilters } from "@/features/browser/components/project-filters"
+import { SiteResults } from "@/features/browser/components/site-results"
+import { TrySuggestions } from "@/features/browser/components/try-suggestions"
+import {
+  filterSites,
+  getFilterOptions,
+  isBarrelRollQuery,
+  searchSites,
+  type SiteFilters,
+} from "@/lib/browser"
+
+type KseSearchPageProps = {
+  query: string
+  onHome: () => void
+  onSearch: (query: string) => void
+  onOpenSite: (url: string) => void
+}
+
+export function KseSearchPage({
+  query,
+  onHome,
+  onSearch,
+  onOpenSite,
+}: KseSearchPageProps) {
+  const [draft, setDraft] = React.useState(query)
+  const [filters, setFilters] = React.useState<SiteFilters>({
+    themes: [],
+    stacks: [],
+  })
+  const reduceMotion = useReducedMotion()
+  const barrelRoll = isBarrelRollQuery(query)
+  const spin = barrelRoll && !reduceMotion
+  const baseResults = React.useMemo(() => searchSites(query), [query])
+  const filterOptions = React.useMemo(
+    () => getFilterOptions(baseResults),
+    [baseResults]
+  )
+  const results = React.useMemo(
+    () => filterSites(baseResults, filters),
+    [baseResults, filters]
+  )
+  const activeFilterCount = filters.themes.length + filters.stacks.length
+
+  return (
+    <motion.div
+      className="flex h-full min-h-0 flex-col bg-background"
+      animate={spin ? { rotate: [0, 360] } : undefined}
+      transition={spin ? { duration: 1.1, ease: "easeInOut" } : undefined}
+    >
+      <div className="flex shrink-0 items-center border-b border-border/70 bg-background">
+        <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-5">
+          <KseLogo size="sm" onHome={onHome} />
+          <div className="max-w-xl min-w-0 flex-1">
+            <KseSearchForm
+              value={draft}
+              onChange={setDraft}
+              onSubmit={onSearch}
+              size="compact"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-3xl px-4 py-4 sm:px-5">
+          <p
+            role="status"
+            className="font-mono text-[11px] tracking-wide text-muted-foreground"
+          >
+            {baseResults.length === 0
+              ? `No pages for “${query}”`
+              : query
+                ? activeFilterCount > 0
+                  ? `${results.length} of ${baseResults.length} ${baseResults.length === 1 ? "page" : "pages"} for “${query}”`
+                  : `${results.length} ${results.length === 1 ? "page" : "pages"} for “${query}”`
+                : activeFilterCount > 0
+                  ? `${results.length} of ${baseResults.length} indexed pages`
+                  : `${results.length} ${results.length === 1 ? "page" : "pages"} indexed`}
+          </p>
+
+          {baseResults.length > 0 && (
+            <>
+              <ProjectFilters
+                options={filterOptions}
+                filters={filters}
+                onChange={setFilters}
+              />
+
+              {results.length > 0 ? (
+                <SiteResults
+                  sites={results}
+                  query={query}
+                  onOpenSite={onOpenSite}
+                />
+              ) : (
+                <div className="mt-4 flex flex-col items-center gap-3 rounded-2xl border border-border bg-card px-6 py-8 text-center">
+                  <p className="text-sm text-muted-foreground">
+                    No projects match these filters.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    shape="circle"
+                    onClick={() => setFilters({ themes: [], stacks: [] })}
+                  >
+                    Clear filters
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+
+          {baseResults.length === 0 && (
+            <div className="mt-6 flex flex-col items-center rounded-3xl border border-border bg-card px-6 py-10 text-center">
+              <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-tile text-muted-foreground">
+                <ShieldOff className="size-5" />
+              </span>
+              <h2 className="mt-4 font-heading text-lg font-semibold tracking-tight">
+                {barrelRoll
+                  ? "Consider it rolled."
+                  : "Nothing indexed for that."}
+              </h2>
+              <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
+                {barrelRoll
+                  ? `No page matched “${query}”, but the search page did one full turn for you.`
+                  : "KSE only searches pages built for KyraOS. Try a project name or a technology."}
+              </p>
+              {!barrelRoll && (
+                <div className="mt-4 flex flex-col items-center gap-2">
+                  <span className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+                    Try
+                  </span>
+                  <TrySuggestions onSearch={onSearch} />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </motion.div>
+  )
+}

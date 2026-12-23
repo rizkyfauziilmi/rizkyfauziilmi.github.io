@@ -58,6 +58,12 @@
 - [x] 💻 **Terminal (easter egg)**
   - [x] Lazy-loaded xterm.js shell with fake filesystem, jokes, history, tab completion, profile-driven prompt/system info, and `theme` (light/dark), `open`, `exit` commands.
   - [x] Session survives minimize and reload; prompt and identity commands follow the active session user; cleaned up on window close, quit, and reset.
+- [x] 🌐 **Browser (KSE — Kyra Search Engine)**
+  - [x] Fake search engine at `https://www.kse.com`: home, `/search?q=`, project pages, and blocked page.
+  - [x] Tabs with add/close/pin, per-tab history, reload, and address bar search/navigation; per-window sessions persist across reload.
+  - [x] Declared-only page network: no iframes and no external page documents; unknown addresses land on KSE's blocked page. Try `do a barrel roll`.
+  - [x] Six project pages with svgl tech-stack icons, multi-select theme and stack filter comboboxes, all-project search via empty query or the Search all button, project suggestions, and an "I'm Feeling Lucky" random project.
+  - [x] Project pages fetch and render their GitHub README (react-markdown, GFM, sanitized), show an Open in GitHub button, and fall back to built-in details when a README is unavailable.
 - [x] 🔒 **Session**
   - [x] Lock (profile SHA-256 password hash + hint), logout/user chooser, shutdown.
   - [x] Profile-driven control center identity, avatar, and role.
@@ -104,6 +110,7 @@ Add shadcn components with `pnpm dlx shadcn@latest add <component>`.
 src/
   components/ui/     shadcn/Base UI primitives (presentational, reusable)
   features/          feature UI and hooks
+    browser/         KSE fake browser: tabs, toolbar, search, README project and blocked pages
     dock/            dock rendering, items, visibility
     osd/             setting-change OSD
     session/         lock, logout, shutdown, auto-lock
@@ -113,8 +120,8 @@ src/
     window-manager/  window layer, drag/resize/restore hooks
   hooks/             shared hooks (`use-mobile`)
   layouts/           desktop shell composition
-  lib/               framework-free domain logic (apps, dock, initials, profile, terminal shell, window geometry/layout, session, theme, date)
-  store/             Zustand stores and persistence (`settings`, `windows`, `session`, `terminal`, `storage`)
+  lib/               framework-free domain logic (apps, browser, dock, initials, profile, projects, readme, terminal shell, window geometry/layout, session, theme, date)
+  store/             Zustand stores and persistence (`settings`, `windows`, `session`, `browser`, `terminal`, `storage`)
   App.tsx            desktop/mobile gate
   main.tsx           entry, wraps `App` in `ThemeProvider`
   index.css          Tailwind v4 styles, theme tokens, wallpaper variable

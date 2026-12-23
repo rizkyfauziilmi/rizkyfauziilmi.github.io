@@ -18,22 +18,38 @@ const TerminalApp = React.lazy(() =>
   }))
 )
 
+const BrowserApp = React.lazy(() =>
+  import("@/features/browser/components/browser-app").then((module) => ({
+    default: module.BrowserApp,
+  }))
+)
+
+function appFallback(label: string) {
+  return (
+    <div className="flex h-full items-center justify-center bg-inset font-mono text-xs text-muted-foreground">
+      Loading {label}...
+    </div>
+  )
+}
+
 function renderAppContent(win: AppWindow, focused: boolean) {
-  if (win.appId !== "terminal") {
-    return null
+  if (win.appId === "terminal") {
+    return (
+      <React.Suspense fallback={appFallback("terminal")}>
+        <TerminalApp windowId={win.id} focused={focused} />
+      </React.Suspense>
+    )
   }
 
-  return (
-    <React.Suspense
-      fallback={
-        <div className="flex h-full items-center justify-center bg-inset font-mono text-xs text-muted-foreground">
-          Loading terminal...
-        </div>
-      }
-    >
-      <TerminalApp windowId={win.id} focused={focused} />
-    </React.Suspense>
-  )
+  if (win.appId === "browser") {
+    return (
+      <React.Suspense fallback={appFallback("browser")}>
+        <BrowserApp windowId={win.id} />
+      </React.Suspense>
+    )
+  }
+
+  return null
 }
 
 export function DesktopLayout() {
