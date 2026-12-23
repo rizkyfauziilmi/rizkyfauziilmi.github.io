@@ -12,7 +12,7 @@ import {
   ACCENT_TILE,
   SiteMark,
 } from "@/features/browser/components/site-mark"
-import { getSiteAddress } from "@/lib/browser"
+import { buildSearchUrl, getSiteAddress } from "@/lib/browser"
 import type { SiteEntry } from "@/lib/projects"
 import { fetchProjectReadme } from "@/lib/readme"
 import { cn } from "@/lib/utils"
@@ -52,7 +52,46 @@ function useProjectReadme(repo: string | undefined) {
   return { status: "ready" as const, markdown: result.markdown }
 }
 
-function ProjectMetaStrip({ site }: { site: SiteEntry }) {
+function getThemeFilterUrl(theme: string): string {
+  return buildSearchUrl("", { themes: [theme], stacks: [] })
+}
+
+function getStackFilterUrl(stack: string): string {
+  return buildSearchUrl("", { themes: [], stacks: [stack] })
+}
+
+function ThemeFilterBadge({
+  theme,
+  onNavigate,
+}: {
+  theme: string
+  onNavigate: (url: string) => void
+}) {
+  return (
+    <Badge
+      variant="outline"
+      interactive
+      render={
+        <button
+          type="button"
+          aria-label={`Filter by theme ${theme}`}
+          title={`Filter by theme ${theme}`}
+        />
+      }
+      onClick={() => onNavigate(getThemeFilterUrl(theme))}
+    >
+      {theme}
+    </Badge>
+  )
+}
+
+function ProjectMetaStrip({
+  site,
+  onNavigate,
+}: {
+  site: SiteEntry
+  onNavigate: (url: string) => void
+}) {
   return (
     <div className="border-b border-border/70 bg-card/30">
       <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-5 gap-y-2 px-6 py-3">
@@ -61,9 +100,11 @@ function ProjectMetaStrip({ site }: { site: SiteEntry }) {
             Theme
           </span>
           {site.themes.map((theme) => (
-            <Badge key={theme} variant="outline">
-              {theme}
-            </Badge>
+            <ThemeFilterBadge
+              key={theme}
+              theme={theme}
+              onNavigate={onNavigate}
+            />
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -71,7 +112,11 @@ function ProjectMetaStrip({ site }: { site: SiteEntry }) {
             Tech stack
           </span>
           {site.stack.map((item) => (
-            <StackBadge key={item} name={item} />
+            <StackBadge
+              key={item}
+              name={item}
+              onClick={() => onNavigate(getStackFilterUrl(item))}
+            />
           ))}
         </div>
       </div>
@@ -121,7 +166,9 @@ export function ProjectSitePage({
         </div>
       </header>
 
-      {readme.status !== "unavailable" && <ProjectMetaStrip site={site} />}
+      {readme.status !== "unavailable" && (
+        <ProjectMetaStrip site={site} onNavigate={onNavigate} />
+      )}
 
       {readme.status === "loading" && (
         <div
@@ -145,7 +192,11 @@ export function ProjectSitePage({
       )}
 
       {readme.status === "unavailable" && (
-        <ProjectSiteDetails site={site} onHome={onHome} />
+        <ProjectSiteDetails
+          site={site}
+          onHome={onHome}
+          onNavigate={onNavigate}
+        />
       )}
     </article>
   )
@@ -154,7 +205,8 @@ export function ProjectSitePage({
 export function ProjectSiteDetails({
   site,
   onHome,
-}: Pick<ProjectSitePageProps, "site" | "onHome">) {
+  onNavigate,
+}: Pick<ProjectSitePageProps, "site" | "onHome" | "onNavigate">) {
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-6 py-8">
       <div
@@ -219,9 +271,11 @@ export function ProjectSiteDetails({
             </h2>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {site.themes.map((theme) => (
-                <Badge key={theme} variant="outline">
-                  {theme}
-                </Badge>
+                <ThemeFilterBadge
+                  key={theme}
+                  theme={theme}
+                  onNavigate={onNavigate}
+                />
               ))}
             </div>
           </div>
@@ -231,7 +285,11 @@ export function ProjectSiteDetails({
             </h2>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {site.stack.map((item) => (
-                <StackBadge key={item} name={item} />
+                <StackBadge
+                  key={item}
+                  name={item}
+                  onClick={() => onNavigate(getStackFilterUrl(item))}
+                />
               ))}
             </div>
           </div>

@@ -80,13 +80,15 @@ describe("ProjectReadme", () => {
 describe("ProjectSiteDetails", () => {
   it("renders the custom fallback details", () => {
     const html = renderToString(
-      <ProjectSiteDetails site={TERASANDI} onHome={noop} />
+      <ProjectSiteDetails site={TERASANDI} onHome={noop} onNavigate={noop} />
     )
 
     expect(html).toContain("Terasandi")
     expect(html).toContain("Your files. Your control.")
     expect(html).toContain("What it does")
     expect(html).toContain("MinIO / S3")
+    expect(html).toContain('aria-label="Filter by theme Self-hosted"')
+    expect(html).toContain('aria-label="Filter by stack MinIO / S3"')
     expect(html).toContain("Theme")
     expect(html).toContain("Self-hosted")
     expect(html).toContain("Tech stack")
@@ -106,6 +108,8 @@ describe("ProjectSitePage", () => {
     expect(html).toContain("Loading Terasandi README")
     expect(html).toContain("Self-hosted")
     expect(html).toContain("MinIO / S3")
+    expect(html).toContain('aria-label="Filter by theme Self-hosted"')
+    expect(html).toContain('aria-label="Filter by stack MinIO / S3"')
     expect(html).toContain('data-slot="spinner"')
     expect(html).toContain("Open in GitHub")
     expect(html).toContain("Back to KSE")

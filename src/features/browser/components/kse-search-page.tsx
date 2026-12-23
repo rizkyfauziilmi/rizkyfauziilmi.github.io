@@ -9,6 +9,7 @@ import { ProjectFilters } from "@/features/browser/components/project-filters"
 import { SiteResults } from "@/features/browser/components/site-results"
 import { TrySuggestions } from "@/features/browser/components/try-suggestions"
 import {
+  EMPTY_SITE_FILTERS,
   filterSites,
   getFilterOptions,
   isBarrelRollQuery,
@@ -18,23 +19,24 @@ import {
 
 type KseSearchPageProps = {
   query: string
+  filters: SiteFilters
   onHome: () => void
-  onSearch: (query: string) => void
+  onSearch: (query: string, filters: SiteFilters) => void
+  onFilterChange: (filters: SiteFilters) => void
   onOpenSite: (url: string) => void
 }
 
 export function KseSearchPage({
   query,
+  filters,
   onHome,
   onSearch,
+  onFilterChange,
   onOpenSite,
 }: KseSearchPageProps) {
   const [draft, setDraft] = React.useState(query)
-  const [filters, setFilters] = React.useState<SiteFilters>({
-    themes: [],
-    stacks: [],
-  })
   const reduceMotion = useReducedMotion()
+
   const barrelRoll = isBarrelRollQuery(query)
   const spin = barrelRoll && !reduceMotion
   const baseResults = React.useMemo(() => searchSites(query), [query])
@@ -61,7 +63,7 @@ export function KseSearchPage({
             <KseSearchForm
               value={draft}
               onChange={setDraft}
-              onSubmit={onSearch}
+              onSubmit={(nextQuery) => onSearch(nextQuery, filters)}
               size="compact"
             />
           </div>
@@ -90,7 +92,7 @@ export function KseSearchPage({
               <ProjectFilters
                 options={filterOptions}
                 filters={filters}
-                onChange={setFilters}
+                onChange={onFilterChange}
               />
 
               {results.length > 0 ? (
@@ -109,7 +111,7 @@ export function KseSearchPage({
                     variant="outline"
                     size="xs"
                     shape="circle"
-                    onClick={() => setFilters({ themes: [], stacks: [] })}
+                    onClick={() => onFilterChange({ themes: [], stacks: [] })}
                   >
                     Clear filters
                   </Button>
@@ -138,7 +140,11 @@ export function KseSearchPage({
                   <span className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
                     Try
                   </span>
-                  <TrySuggestions onSearch={onSearch} />
+                  <TrySuggestions
+                    onSearch={(nextQuery) =>
+                      onSearch(nextQuery, EMPTY_SITE_FILTERS)
+                    }
+                  />
                 </div>
               )}
             </div>

@@ -161,6 +161,28 @@ describe("browser store", () => {
     expect(tab.url).toBe(`${KSE_HOME_URL}/search?q=59`)
   })
 
+  it("replaces the current history entry without adding one", () => {
+    const windowId = openBrowser()
+    const store = useBrowserStore.getState()
+    const first = buildSearchUrl("", { themes: ["Web"], stacks: [] })
+    const second = buildSearchUrl("", { themes: ["Web"], stacks: ["Docker"] })
+
+    store.navigate(windowId, first)
+    store.replace(windowId, second)
+
+    expect(session(windowId).tabs[0]).toMatchObject({
+      url: second,
+      history: [KSE_HOME_URL, second],
+      historyIndex: 1,
+    })
+
+    store.goBack(windowId)
+    expect(session(windowId).tabs[0]).toMatchObject({
+      url: KSE_HOME_URL,
+      historyIndex: 0,
+    })
+  })
+
   it("removes sessions when a window closes, the app quits, or windows reset", () => {
     const first = openBrowser()
     const second = openBrowser()

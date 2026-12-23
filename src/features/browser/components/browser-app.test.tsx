@@ -75,6 +75,23 @@ describe("BrowserWorkspace", () => {
     expectNoExternalDocument(html)
   })
 
+  it("renders URL theme and stack filters in the comboboxes", () => {
+    const html = render(
+      seedSession(
+        "https://www.kse.com/search?theme=web&stack=docker&theme=hacked"
+      )
+    )
+
+    expect(html).toContain("2 of 6 indexed pages")
+    expect(html).toContain("Terasandi")
+    expect(html).toContain("SIMBA")
+    expect(html).toContain("Web")
+    expect(html).toContain("Docker")
+    expect(html).not.toContain("Hacked")
+    expect(html).not.toContain("Nida")
+    expectNoExternalDocument(html)
+  })
+
   it("renders all projects for an empty search", () => {
     const html = render(seedSession(buildSearchUrl("")))
 

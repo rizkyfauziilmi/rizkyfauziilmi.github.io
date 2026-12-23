@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   buildSearchUrl,
+  EMPTY_SITE_FILTERS,
   filterSites,
   getFilterOptions,
   getPageTitle,
@@ -11,11 +12,18 @@ import {
   isBarrelRollQuery,
   KSE_HOME_URL,
   normalizeQuery,
+  normalizeSiteFilters,
   resolveBrowserInput,
   resolveBrowserUrl,
   searchSites,
 } from "@/lib/browser"
-import { PROJECT_SITES, SITES, SUGGESTED_QUERIES } from "@/lib/projects"
+import {
+  PROJECT_SITES,
+  SITES,
+  STACK_SLUGS,
+  SUGGESTED_QUERIES,
+  THEME_SLUGS,
+} from "@/lib/projects"
 
 describe("KSE URLs", () => {
   it("normalizes queries and encodes search URLs", () => {
@@ -51,7 +59,11 @@ describe("KSE URLs", () => {
     ]) {
       expect(resolveBrowserUrl(url)).toEqual({
         url: "https://www.kse.com/search",
-        page: { kind: "search", query: "" },
+        page: {
+          kind: "search",
+          query: "",
+          filters: EMPTY_SITE_FILTERS,
+        },
       })
     }
   })
@@ -61,7 +73,81 @@ describe("KSE URLs", () => {
       resolveBrowserUrl("https://kse.com/search/?q=%20quran+api%20")
     ).toEqual({
       url: "https://www.kse.com/search?q=quran%20api",
-      page: { kind: "search", query: "quran api" },
+      page: {
+        kind: "search",
+        query: "quran api",
+        filters: EMPTY_SITE_FILTERS,
+      },
+    })
+  })
+
+  it("encodes and resolves comma-separated slug filters canonically", () => {
+    const filters = {
+      themes: ["Web", "Desktop"],
+      stacks: ["Rust", "Tailwind CSS 4"],
+    }
+    expect(buildSearchUrl("  nida  app ", filters)).toBe(
+      "https://www.kse.com/search?q=nida%20app&theme=desktop,web&stack=rust,tailwind-css-4"
+    )
+    expect(buildSearchUrl("", { themes: ["web"], stacks: [] })).toBe(
+      "https://www.kse.com/search?theme=web"
+    )
+    expect(buildSearchUrl("", { themes: [], stacks: ["tauri 2"] })).toBe(
+      "https://www.kse.com/search?stack=tauri-2"
+    )
+
+    const target = resolveBrowserUrl(
+      "https://kse.com/search?q=nida&theme=web,desktop,web,hacked&stack=rust,unknown"
+    )
+    expect(target).toEqual({
+      url: "https://www.kse.com/search?q=nida&theme=desktop,web&stack=rust",
+      page: {
+        kind: "search",
+        query: "nida",
+        filters: { themes: ["Desktop", "Web"], stacks: ["Rust"] },
+      },
+    })
+  })
+
+  it("merges repeated filter params into compact slug lists", () => {
+    expect(
+      resolveBrowserUrl(
+        "https://www.kse.com/search?theme=web&theme=desktop&stack=drizzle-orm,redis"
+      )
+    ).toEqual({
+      url: "https://www.kse.com/search?theme=desktop,web&stack=drizzle-orm,redis",
+      page: {
+        kind: "search",
+        query: "",
+        filters: {
+          themes: ["Desktop", "Web"],
+          stacks: ["Drizzle ORM", "Redis"],
+        },
+      },
+    })
+  })
+
+  it("drops invalid filters from manual search URLs", () => {
+    expect(
+      resolveBrowserUrl(
+        "https://www.kse.com/search?theme=Nope&stack=Imaginary&other=1"
+      )
+    ).toEqual({
+      url: "https://www.kse.com/search",
+      page: {
+        kind: "search",
+        query: "",
+        filters: EMPTY_SITE_FILTERS,
+      },
+    })
+    expect(
+      normalizeSiteFilters({
+        themes: [" desktop ", "DESKTOP", "nope"],
+        stacks: ["React 19", "react  19", ""],
+      })
+    ).toEqual({
+      themes: ["Desktop"],
+      stacks: ["React 19"],
     })
   })
 
@@ -125,7 +211,11 @@ describe("KSE URLs", () => {
     })
     expect(resolveBrowserInput("  nida   prayer ")).toEqual({
       url: "https://www.kse.com/search?q=nida%20prayer",
-      page: { kind: "search", query: "nida prayer" },
+      page: {
+        kind: "search",
+        query: "nida prayer",
+        filters: EMPTY_SITE_FILTERS,
+      },
     })
     expect(resolveBrowserInput("kse.com")).toEqual({
       url: KSE_HOME_URL,
@@ -139,10 +229,20 @@ describe("KSE URLs", () => {
 
   it("builds page titles and addresses", () => {
     expect(getPageTitle({ kind: "home" })).toBe("KSE — Kyra Search Engine")
-    expect(getPageTitle({ kind: "search", query: "nida" })).toBe("nida — KSE")
-    expect(getPageTitle({ kind: "search", query: "" })).toBe(
-      "All projects — KSE"
-    )
+    expect(
+      getPageTitle({
+        kind: "search",
+        query: "nida",
+        filters: EMPTY_SITE_FILTERS,
+      })
+    ).toBe("nida — KSE")
+    expect(
+      getPageTitle({
+        kind: "search",
+        query: "",
+        filters: EMPTY_SITE_FILTERS,
+      })
+    ).toBe("All projects — KSE")
     expect(getPageTitle({ kind: "blocked", attemptedUrl: "" })).toBe(
       "Blocked — KSE"
     )
@@ -223,6 +323,25 @@ describe("KSE search", () => {
 })
 
 describe("KSE filters", () => {
+  it("maps every theme and stack to a unique kebab-case slug", () => {
+    const themes = new Set(PROJECT_SITES.flatMap((site) => site.themes))
+    const stacks = new Set(PROJECT_SITES.flatMap((site) => site.stack))
+    const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+    for (const theme of themes) {
+      expect(THEME_SLUGS[theme]).toMatch(slugPattern)
+    }
+    for (const stack of stacks) {
+      expect(STACK_SLUGS[stack]).toMatch(slugPattern)
+    }
+    expect(new Set(Object.values(THEME_SLUGS)).size).toBe(
+      Object.keys(THEME_SLUGS).length
+    )
+    expect(new Set(Object.values(STACK_SLUGS)).size).toBe(
+      Object.keys(STACK_SLUGS).length
+    )
+  })
+
   it("lists unique theme and stack options", () => {
     const options = getFilterOptions(PROJECT_SITES)
     expect(options.themes).toContain("Islamic")

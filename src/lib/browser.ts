@@ -1,4 +1,10 @@
-import { PROJECT_SITES, SITES, type SiteEntry } from "@/lib/projects"
+import {
+  PROJECT_SITES,
+  SITES,
+  STACK_SLUGS,
+  THEME_SLUGS,
+  type SiteEntry,
+} from "@/lib/projects"
 
 export const KSE_ORIGIN = "https://www.kse.com"
 export const KSE_HOME_URL = KSE_ORIGIN
@@ -18,7 +24,7 @@ const TRAILING_PUNCTUATION = /[!?.,;:]+$/
 
 export type BrowserPage =
   | { kind: "home" }
-  | { kind: "search"; query: string }
+  | { kind: "search"; query: string; filters: SiteFilters }
   | { kind: "site"; site: SiteEntry }
   | { kind: "blocked"; attemptedUrl: string }
 
@@ -36,10 +42,33 @@ export function normalizeQuery(value: string): string {
   return value.trim().replace(/\s+/g, " ")
 }
 
-export function buildSearchUrl(query: string): string {
+export function buildSearchUrl(
+  query: string,
+  filters: SiteFilters = EMPTY_SITE_FILTERS
+): string {
   const normalized = normalizeQuery(query)
-  return normalized
-    ? `${KSE_ORIGIN}${KSE_SEARCH_PATH}?q=${encodeURIComponent(normalized)}`
+  const canonical = normalizeSiteFilters(filters)
+  const params: string[] = []
+  if (normalized) {
+    params.push(`q=${encodeURIComponent(normalized)}`)
+  }
+  const themeSlugs = canonical.themes
+    .map((theme) => THEME_SLUGS[theme])
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b))
+  const stackSlugs = canonical.stacks
+    .map((stack) => STACK_SLUGS[stack])
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b))
+  // Slugs contain no commas, so comma-separated values stay unambiguous.
+  if (themeSlugs.length > 0) {
+    params.push(`theme=${themeSlugs.join(",")}`)
+  }
+  if (stackSlugs.length > 0) {
+    params.push(`stack=${stackSlugs.join(",")}`)
+  }
+  return params.length > 0
+    ? `${KSE_ORIGIN}${KSE_SEARCH_PATH}?${params.join("&")}`
     : `${KSE_ORIGIN}${KSE_SEARCH_PATH}`
 }
 
@@ -51,11 +80,15 @@ function buildBlockedTarget(attemptedUrl: string): BrowserTarget {
   }
 }
 
-function searchTarget(query: string): BrowserTarget {
+function searchTarget(
+  query: string,
+  filters: SiteFilters = EMPTY_SITE_FILTERS
+): BrowserTarget {
   const normalized = normalizeQuery(query)
+  const canonical = normalizeSiteFilters(filters)
   return {
-    url: buildSearchUrl(normalized),
-    page: { kind: "search", query: normalized },
+    url: buildSearchUrl(normalized, canonical),
+    page: { kind: "search", query: normalized, filters: canonical },
   }
 }
 
@@ -85,8 +118,10 @@ export function resolveBrowserUrl(rawUrl: string): BrowserTarget {
       return { url: KSE_HOME_URL, page: { kind: "home" } }
     }
     if (path === KSE_SEARCH_PATH) {
-      const query = normalizeQuery(parsed.searchParams.get("q") ?? "")
-      return searchTarget(query)
+      return searchTarget(
+        parsed.searchParams.get("q") ?? "",
+        parseSiteFilterParams(parsed.searchParams)
+      )
     }
     if (path === KSE_BLOCKED_PATH) {
       return buildBlockedTarget(parsed.searchParams.get("url") ?? "")
@@ -266,6 +301,72 @@ export const EMPTY_SITE_FILTERS: SiteFilters = { themes: [], stacks: [] }
 
 function sortedUnique(values: string[]): string[] {
   return [...new Set(values)].sort((a, b) => a.localeCompare(b))
+}
+
+const THEME_LOOKUP = new Map(
+  sortedUnique(PROJECT_SITES.flatMap((site) => site.themes)).map((value) => [
+    value.toLowerCase(),
+    value,
+  ])
+)
+
+const STACK_LOOKUP = new Map(
+  sortedUnique(PROJECT_SITES.flatMap((site) => site.stack)).map((value) => [
+    value.toLowerCase(),
+    value,
+  ])
+)
+
+function canonicalizeFilterValues(
+  values: string[],
+  lookup: Map<string, string>
+): string[] {
+  const canonical = new Set<string>()
+  for (const value of values) {
+    const key = value.trim().replace(/\s+/g, " ").toLowerCase()
+    const match = lookup.get(key)
+    if (match) {
+      canonical.add(match)
+    }
+  }
+  return [...canonical].sort((a, b) => a.localeCompare(b))
+}
+
+export function normalizeSiteFilters(filters: SiteFilters): SiteFilters {
+  return {
+    themes: canonicalizeFilterValues(filters.themes, THEME_LOOKUP),
+    stacks: canonicalizeFilterValues(filters.stacks, STACK_LOOKUP),
+  }
+}
+
+const THEME_LABEL_BY_SLUG = new Map(
+  Object.entries(THEME_SLUGS).map(([label, slug]) => [slug, label])
+)
+const STACK_LABEL_BY_SLUG = new Map(
+  Object.entries(STACK_SLUGS).map(([label, slug]) => [slug, label])
+)
+
+function parseSlugList(
+  values: string[],
+  labelsBySlug: Map<string, string>
+): string[] {
+  const labels = new Set<string>()
+  for (const value of values) {
+    for (const part of value.split(",")) {
+      const label = labelsBySlug.get(part.trim().toLowerCase())
+      if (label) {
+        labels.add(label)
+      }
+    }
+  }
+  return [...labels].sort((a, b) => a.localeCompare(b))
+}
+
+export function parseSiteFilterParams(params: URLSearchParams): SiteFilters {
+  return {
+    themes: parseSlugList(params.getAll("theme"), THEME_LABEL_BY_SLUG),
+    stacks: parseSlugList(params.getAll("stack"), STACK_LABEL_BY_SLUG),
+  }
 }
 
 export function getFilterOptions(

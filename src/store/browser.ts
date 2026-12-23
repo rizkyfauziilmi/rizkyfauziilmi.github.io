@@ -27,6 +27,7 @@ type BrowserStore = {
   selectTab: (windowId: string, tabId: string) => void
   togglePin: (windowId: string, tabId: string) => void
   navigate: (windowId: string, url: string) => void
+  replace: (windowId: string, url: string) => void
   goBack: (windowId: string) => void
   goForward: (windowId: string) => void
   removeSessions: (windowIds: string[]) => void
@@ -187,6 +188,20 @@ export const useBrowserStore = create<BrowserStore>()(
             history,
             historyIndex: history.length - 1,
           })
+          return {
+            sessions: { ...state.sessions, [windowId]: next },
+          }
+        }),
+
+      replace: (windowId, url) =>
+        set((state) => {
+          const session = state.sessions[windowId]
+          if (!session) return state
+          const current = getActiveTab(session)
+          if (!current || current.url === url) return state
+          const history = [...current.history]
+          history[current.historyIndex] = url
+          const next = replaceTab(session, { ...current, url, history })
           return {
             sessions: { ...state.sessions, [windowId]: next },
           }

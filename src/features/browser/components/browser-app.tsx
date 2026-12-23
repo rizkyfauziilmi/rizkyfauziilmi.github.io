@@ -6,7 +6,13 @@ import { BrowserToolbar } from "@/features/browser/components/browser-toolbar"
 import { KseHomePage } from "@/features/browser/components/kse-home-page"
 import { KseSearchPage } from "@/features/browser/components/kse-search-page"
 import { ProjectSitePage } from "@/features/browser/components/project-site-page"
-import { buildSearchUrl, KSE_HOME_URL, resolveBrowserUrl } from "@/lib/browser"
+import {
+  buildSearchUrl,
+  EMPTY_SITE_FILTERS,
+  KSE_HOME_URL,
+  resolveBrowserUrl,
+  type SiteFilters,
+} from "@/lib/browser"
 import { PROJECT_SITES } from "@/lib/projects"
 import { useBrowserStore, type BrowserSession } from "@/store/browser"
 
@@ -21,6 +27,7 @@ type BrowserWorkspaceProps = {
 
 export function BrowserWorkspace({ windowId, session }: BrowserWorkspaceProps) {
   const navigate = useBrowserStore((state) => state.navigate)
+  const replace = useBrowserStore((state) => state.replace)
   const [reloadNonce, setReloadNonce] = React.useState(0)
 
   const activeTab =
@@ -31,8 +38,10 @@ export function BrowserWorkspace({ windowId, session }: BrowserWorkspaceProps) {
   }
 
   const target = resolveBrowserUrl(activeTab.url)
+  const searchPage = target.page.kind === "search" ? target.page : null
   const goHome = () => navigate(windowId, KSE_HOME_URL)
-  const search = (query: string) => navigate(windowId, buildSearchUrl(query))
+  const search = (query: string, filters: SiteFilters = EMPTY_SITE_FILTERS) =>
+    navigate(windowId, buildSearchUrl(query, filters))
   const openSite = (url: string) => navigate(windowId, url)
   const openLucky = () => {
     const site = PROJECT_SITES[Math.floor(Math.random() * PROJECT_SITES.length)]
@@ -51,7 +60,7 @@ export function BrowserWorkspace({ windowId, session }: BrowserWorkspaceProps) {
         onReload={() => setReloadNonce((nonce) => nonce + 1)}
       />
       <div
-        key={`${activeTab.id}:${target.url}:${reloadNonce}`}
+        key={`${activeTab.id}:${reloadNonce}`}
         className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
       >
         {target.page.kind === "home" && (
@@ -61,11 +70,16 @@ export function BrowserWorkspace({ windowId, session }: BrowserWorkspaceProps) {
             onLucky={openLucky}
           />
         )}
-        {target.page.kind === "search" && (
+        {searchPage && (
           <KseSearchPage
-            query={target.page.query}
+            key={searchPage.query}
+            query={searchPage.query}
+            filters={searchPage.filters}
             onHome={goHome}
             onSearch={search}
+            onFilterChange={(filters) =>
+              replace(windowId, buildSearchUrl(searchPage.query, filters))
+            }
             onOpenSite={openSite}
           />
         )}
