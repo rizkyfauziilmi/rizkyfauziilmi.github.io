@@ -40,39 +40,14 @@
 
 ## Features
 
-- [x] 🖥️ **Desktop shell**
-  - [x] Wallpaper, top bar, dock, window layer.
-  - [x] Desktop-only; unavailable notice below 768px.
-- [x] 🪟 **Window management**
-  - [x] Drag, resize, minimize, maximize, close.
-  - [x] Snap to halves/quarters; resizing snapped windows moves neighbours.
-- [x] 🧲 **Dock** — reflects open windows, hides when overlapping.
-- [x] 🎛️ **Control center**
-  - [x] Calendar, workspace buttons, battery status.
-  - [x] Wi-Fi, Bluetooth, airplane, night light, dark mode, caffeine toggles.
-  - [x] Volume and brightness sliders.
-- [x] 🎨 **Theme**
-  - [x] Light/dark/system.
-  - [x] Night light and brightness dimming.
-- [x] 🔔 **OSD** — contextual feedback for setting changes.
-- [x] 💻 **Terminal (easter egg)**
-  - [x] Lazy-loaded xterm.js shell with fake filesystem, jokes, history, tab completion, profile-driven prompt/system info, and `theme` (light/dark), `open`, `exit` commands.
-  - [x] Session survives minimize and reload; prompt and identity commands follow the active session user; cleaned up on window close, quit, and reset.
-- [x] 🌐 **Browser (KSE — Kyra Search Engine)**
-  - [x] Fake search engine at `https://www.kse.com`: home, `/search?q=&theme=&stack=` (comma-separated slug filters), project pages, and blocked page.
-  - [x] Tabs with add/close/pin, per-tab history, reload, and address bar search/navigation; per-window sessions persist across reload.
-  - [x] Declared-only page network: no iframes and no external page documents; unknown addresses land on KSE's blocked page. Try `do a barrel roll`.
-  - [x] Six project pages with svgl tech-stack icons and the custom KSE logo mark, multi-select theme and stack filter comboboxes synced with comma-separated slug URL params, all-project search via empty query or the Search all button, project suggestions, and an "I'm Feeling Lucky" random project.
-  - [x] Project pages fetch and render their GitHub README (react-markdown, GFM, sanitized), show clickable theme and tech-stack badges plus an Open in GitHub button, and fall back to built-in details when a README is unavailable.
-  - [x] Search `snake` unlocks a simple KSE Snake game: wall wrap-around, self collision, growing food, score/best score, keyboard/WASD/on-screen controls, pause, and restart; stays playable while offline.
-  - [x] Wi-Fi off shows KSE's offline error page (`ERR_INTERNET_DISCONNECTED`) while tabs and toolbar stay mounted; Wi-Fi auto-connects to the static `KyraNet` network when on. Wi-Fi changes apply on that tab's next reload or URL navigation, not live; each tab keeps its own loaded page across tab switches.
-- [x] 🔒 **Session**
-  - [x] Lock (profile SHA-256 password hash + hint), logout/user chooser, shutdown.
-  - [x] Profile-driven control center identity, avatar, and role.
-  - [x] 15-minute auto-lock; settings, theme, and session persist.
-- [ ] 🚧 **Pending**
-  - [ ] Workspace isolation, settings app, real app content.
-  - [ ] Wi-Fi/Bluetooth submenus, fingerprint unlock, real device control, mobile layout.
+- **Desktop shell** — wallpaper, top bar, dock, draggable/resizable windows, edge snap, and desktop-only layout.
+- **Control center** — Wi-Fi with signal strengths, synthetic latency, password challenges, click-to-disconnect, inline auto-connect toggle, and remembered unlocked networks; Bluetooth, airplane mode, night light, dark mode, caffeine, volume, brightness, calendar, workspace switcher, and battery.
+- **Theme & OSD** — light/dark/system theme, night light, brightness dimming, and contextual setting OSD.
+- **Browser (KSE)** — fake search engine with tabs, per-tab history, address bar, project pages with sanitized GitHub READMEs, theme/stack filters, blocked page, and offline page.
+- **Browser extras** — Wi-Fi latency page spinner, per-window page cache, `snake` game, `do a barrel roll`, and "I'm Feeling Lucky".
+- **Terminal** — lazy xterm.js shell with fake filesystem, history, tab completion, persistent sessions, and `theme`/`open`/`exit` commands.
+- **Session** — lock screen with SHA-256 password, user chooser, logout, shutdown, 15-minute auto-lock, and persisted settings/theme/session.
+- **Pending** — workspace isolation, settings app, real app content, Bluetooth submenu, fingerprint unlock, mobile layout.
 
 ## Getting started
 
@@ -122,7 +97,7 @@ src/
     window-manager/  window layer, drag/resize/restore hooks
   hooks/             shared hooks (`use-mobile`)
   layouts/           desktop shell composition
-  lib/               framework-free domain logic (apps, browser, dock, initials, network, profile, projects, readme, snake, terminal shell, window geometry/layout, session, theme, date)
+  lib/               framework-free domain logic (apps, browser, dock, initials, network, password, profile, projects, readme, snake, terminal shell, window geometry/layout, session, theme, date)
   store/             Zustand stores and persistence (`settings`, `windows`, `session`, `browser`, `terminal`, `storage`)
   App.tsx            desktop/mobile gate
   main.tsx           entry, wraps `App` in `ThemeProvider`
