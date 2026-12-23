@@ -1,6 +1,7 @@
 import * as React from "react"
-import { AnimatePresence } from "motion/react"
+import { AnimatePresence, motion } from "motion/react"
 
+import { snapRect } from "@/lib/window-geometry"
 import { cn } from "@/lib/utils"
 import { useWindowStore } from "@/store/windows"
 
@@ -12,6 +13,7 @@ export function WindowLayer() {
   const focusedId = useWindowStore((state) => state.focusedId)
   const bounds = useWindowStore((state) => state.bounds)
   const interaction = useWindowStore((state) => state.interaction)
+  const snapPreview = useWindowStore((state) => state.snapPreview)
 
   React.useEffect(() => {
     const layer = layerRef.current
@@ -48,6 +50,7 @@ export function WindowLayer() {
   }, [interaction])
 
   const visible = Object.values(windows).filter((win) => !win.minimized)
+  const previewRect = snapPreview ? snapRect(snapPreview.zone, bounds) : null
 
   return (
     <div
@@ -71,6 +74,22 @@ export function WindowLayer() {
           />
         ))}
       </AnimatePresence>
+      {previewRect && (
+        <motion.div
+          aria-hidden="true"
+          data-snap-preview
+          initial={false}
+          animate={{
+            x: previewRect.x,
+            y: previewRect.y,
+            width: previewRect.width,
+            height: previewRect.height,
+          }}
+          transition={{ duration: 0.12, ease: "easeOut" }}
+          style={{ zIndex: 9999 }}
+          className="pointer-events-none absolute top-0 left-0 rounded-lg border-2 border-primary/60 bg-primary/15"
+        />
+      )}
     </div>
   )
 }

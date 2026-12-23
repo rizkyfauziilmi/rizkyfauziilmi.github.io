@@ -7,7 +7,9 @@ import { APPS } from "@/components/dashboard/apps"
 import {
   MIN_VISIBLE_WIDTH,
   TITLE_BAR_HEIGHT,
+  clampMoveRect,
   clampRect,
+  detectSnapZone,
   resizeRect,
   type Bounds,
   type Rect,
@@ -81,6 +83,7 @@ export function AppWindow({
   const height = useMotionValue(win.height)
 
   const dragRaf = React.useRef(0)
+  const dragPoint = React.useRef<{ x: number; y: number } | null>(null)
   const cleanupPointer = React.useRef<(() => void) | null>(null)
   const lastTitlePress = React.useRef<{
     time: number
@@ -96,6 +99,7 @@ export function AppWindow({
   const closeWindow = useWindowStore((state) => state.closeWindow)
   const minimizeWindow = useWindowStore((state) => state.minimizeWindow)
   const toggleMaximize = useWindowStore((state) => state.toggleMaximize)
+  const unsnapWindow = useWindowStore((state) => state.unsnapWindow)
 
   // Stop drag inertia animations so programmatic moves (maximize, clamp) stick.
   React.useEffect(() => {
@@ -129,7 +133,9 @@ export function AppWindow({
   }, [win.id])
 
   const beginRestoreGesture = (
-    pointerEvent: React.PointerEvent<HTMLDivElement>
+    pointerEvent: React.PointerEvent<HTMLDivElement>,
+    mode: "maximize" | "snap",
+    restoreOnClick = false
   ) => {
     pendingRestoreCleanup.current?.()
     const origin = pointerEvent.nativeEvent
@@ -149,8 +155,8 @@ export function AppWindow({
 
     const restorePlain = () => {
       cleanup()
-      if (moved) return
-      flushSync(() => toggleMaximize(winId))
+      if (moved || !restoreOnClick) return
+      if (mode === "maximize") flushSync(() => toggleMaximize(winId))
     }
 
     const onPointerMove = (moveEvent: PointerEvent) => {
@@ -164,7 +170,8 @@ export function AppWindow({
       cleanup()
       const state = useWindowStore.getState()
       const target = state.windows[winId]
-      if (!target?.maximized) return
+      if (!target) return
+      if (mode === "maximize" ? !target.maximized : !target.snapped) return
       const base: Rect = target.restore ?? {
         x: target.x,
         y: target.y,
@@ -175,19 +182,23 @@ export function AppWindow({
       const startLayerX = startX - bounds.left
       const startLayerY = startY - bounds.top
       const fractionX =
-        bounds.width > 0
-          ? Math.min(1, Math.max(0, startLayerX / bounds.width))
+        target.width > 0
+          ? Math.min(1, Math.max(0, (startLayerX - target.x) / target.width))
           : 0.5
-      const grabY = Math.min(TITLE_BAR_HEIGHT, Math.max(0, startLayerY))
-      const anchored = clampRect(
-        {
-          x: moveEvent.clientX - bounds.left - fractionX * base.width,
-          y: moveEvent.clientY - bounds.top - grabY,
-          width: base.width,
-          height: base.height,
-        },
-        bounds
+      const grabY = Math.min(
+        TITLE_BAR_HEIGHT,
+        Math.max(0, startLayerY - target.y)
       )
+      const anchoredRect = {
+        x: moveEvent.clientX - bounds.left - fractionX * base.width,
+        y: moveEvent.clientY - bounds.top - grabY,
+        width: base.width,
+        height: base.height,
+      }
+      const anchored =
+        mode === "maximize"
+          ? clampRect(anchoredRect, bounds)
+          : clampMoveRect(anchoredRect, bounds)
       x.stop()
       y.stop()
       width.stop()
@@ -196,7 +207,10 @@ export function AppWindow({
       y.set(anchored.y)
       width.set(anchored.width)
       height.set(anchored.height)
-      flushSync(() => toggleMaximize(winId, anchored))
+      flushSync(() => {
+        if (mode === "maximize") toggleMaximize(winId, anchored)
+        else unsnapWindow(winId, anchored)
+      })
       dragControls.start(moveEvent)
     }
 
@@ -228,13 +242,23 @@ export function AppWindow({
       Math.abs(event.clientY - last.y) < 6
     lastTitlePress.current = { time: now, x: event.clientX, y: event.clientY }
     if (win.maximized) {
-      if (!isDoublePress) return
-      suppressTitleDoubleClick.current = true
-      window.clearTimeout(suppressTimer.current)
-      suppressTimer.current = window.setTimeout(() => {
-        suppressTitleDoubleClick.current = false
-      }, 500)
-      beginRestoreGesture(event)
+      if (isDoublePress) {
+        suppressTitleDoubleClick.current = true
+        window.clearTimeout(suppressTimer.current)
+        suppressTimer.current = window.setTimeout(() => {
+          suppressTitleDoubleClick.current = false
+        }, 500)
+      } else {
+        titleDragMoved.current = false
+      }
+      focusWindow(win.id)
+      beginRestoreGesture(event, "maximize", isDoublePress)
+      return
+    }
+    if (win.snapped) {
+      if (!isDoublePress) titleDragMoved.current = false
+      focusWindow(win.id)
+      beginRestoreGesture(event, "snap")
       return
     }
     if (!isDoublePress) titleDragMoved.current = false
@@ -261,22 +285,36 @@ export function AppWindow({
     useWindowStore.getState().beginInteraction(win.id, "grabbing")
   }
 
-  const handleDrag = () => {
+  const handleDrag = (point: { x: number; y: number }) => {
+    dragPoint.current = point
     if (dragRaf.current) return
     dragRaf.current = requestAnimationFrame(() => {
       dragRaf.current = 0
       const state = useWindowStore.getState()
       state.moveWindow(win.id, x.get(), y.get())
+      const current = dragPoint.current
+      if (!current) return
+      const zone = detectSnapZone(current.x, current.y, state.bounds)
+      state.setSnapPreview(zone ? { id: win.id, zone } : null)
     })
   }
 
-  const handleDragEnd = () => {
+  const handleDragEnd = (point: { x: number; y: number }) => {
     if (dragRaf.current) {
       cancelAnimationFrame(dragRaf.current)
       dragRaf.current = 0
     }
+    dragPoint.current = null
     const state = useWindowStore.getState()
-    state.moveWindow(win.id, x.get(), y.get())
+    const target = detectSnapZone(point.x, point.y, state.bounds)
+    state.setSnapPreview(null)
+    if (target === "maximize") {
+      state.toggleMaximize(win.id)
+    } else if (target) {
+      state.snapWindow(win.id, target)
+    } else {
+      state.moveWindow(win.id, x.get(), y.get())
+    }
     state.endInteraction(win.id)
   }
 
@@ -326,11 +364,12 @@ export function AppWindow({
           moveEvent.clientY - startClientY,
           state.bounds
         )
-        x.set(rect.x)
-        y.set(rect.y)
-        width.set(rect.width)
-        height.set(rect.height)
-        state.resizeWindow(win.id, rect)
+        state.resizeWindow(win.id, rect, direction)
+        const applied = useWindowStore.getState().windows[win.id] ?? rect
+        x.set(applied.x)
+        y.set(applied.y)
+        width.set(applied.width)
+        height.set(applied.height)
       }
 
       cleanupPointer.current = finish
@@ -369,8 +408,8 @@ export function AppWindow({
         ),
       }}
       onDragStart={handleDragStart}
-      onDrag={handleDrag}
-      onDragEnd={handleDragEnd}
+      onDrag={(_event, info) => handleDrag(info.point)}
+      onDragEnd={(_event, info) => handleDragEnd(info.point)}
       onPointerDownCapture={() => focusWindow(win.id)}
       style={{ x, y, width, height, zIndex: win.zIndex }}
       className={cn(

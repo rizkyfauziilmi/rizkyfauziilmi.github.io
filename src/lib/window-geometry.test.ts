@@ -7,11 +7,14 @@ import {
   MIN_HEIGHT,
   MIN_VISIBLE_WIDTH,
   MIN_WIDTH,
+  SNAP_GAP,
   TITLE_BAR_HEIGHT,
   clampMoveRect,
   clampRect,
+  detectSnapZone,
   rectsOverlap,
   resizeRect,
+  snapRect,
   spawnRect,
   type Bounds,
 } from "./window-geometry"
@@ -61,6 +64,49 @@ describe("clampMoveRect", () => {
       width: rect.width,
       height: rect.height,
     })
+  })
+})
+
+describe("snapRect", () => {
+  it("computes halves, quarters, and maximize rects with a gap", () => {
+    const left = snapRect("left", bounds)
+    const right = snapRect("right", bounds)
+    expect(left).toEqual({ x: 4, y: 4, width: 492, height: 792 })
+    expect(right).toEqual({ x: 504, y: 4, width: 492, height: 792 })
+    expect(right.x - (left.x + left.width)).toBe(SNAP_GAP)
+    expect(snapRect("top-left", bounds)).toEqual({
+      x: 4,
+      y: 4,
+      width: 492,
+      height: 392,
+    })
+    expect(snapRect("bottom-right", bounds)).toEqual({
+      x: 504,
+      y: 404,
+      width: 492,
+      height: 392,
+    })
+    expect(snapRect("maximize", bounds)).toEqual({
+      x: 0,
+      y: 0,
+      width: 1000,
+      height: 800,
+    })
+  })
+})
+
+describe("detectSnapZone", () => {
+  const offsetBounds: Bounds = { left: 12, top: 12, width: 1000, height: 800 }
+
+  it("detects edges and corners including outside the layer bounds", () => {
+    expect(detectSnapZone(12, 412, offsetBounds)).toBe("left")
+    expect(detectSnapZone(0, 412, offsetBounds)).toBe("left")
+    expect(detectSnapZone(1012, 412, offsetBounds)).toBe("right")
+    expect(detectSnapZone(12, 12, offsetBounds)).toBe("top-left")
+    expect(detectSnapZone(1012, 812, offsetBounds)).toBe("bottom-right")
+    expect(detectSnapZone(512, 0, offsetBounds)).toBe("maximize")
+    expect(detectSnapZone(512, 812, offsetBounds)).toBeNull()
+    expect(detectSnapZone(512, 412, offsetBounds)).toBeNull()
   })
 })
 

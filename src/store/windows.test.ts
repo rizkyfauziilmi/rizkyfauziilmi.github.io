@@ -11,6 +11,7 @@ function resetStore() {
     topZ: 0,
     bounds: { left: 0, top: 0, width: 1280, height: 720 },
     interaction: null,
+    snapPreview: null,
   })
 }
 
@@ -102,6 +103,205 @@ describe("window store", () => {
     const restored = useWindowStore.getState().windows[win.id]
     expect(restored.maximized).toBe(false)
     expect(restored).toMatchObject({ x: 420, y: 40, width: 700, height: 460 })
+  })
+
+  it("snaps, keeps the original restore rect, and unsnaps", () => {
+    const win = open("notes")
+    const original = {
+      x: win.x,
+      y: win.y,
+      width: win.width,
+      height: win.height,
+    }
+    useWindowStore.getState().snapWindow(win.id, "left")
+    const snapped = useWindowStore.getState().windows[win.id]
+    expect(snapped).toMatchObject({
+      x: 4,
+      y: 4,
+      width: 632,
+      height: 712,
+      snapped: "left",
+      restore: original,
+    })
+
+    useWindowStore.getState().snapWindow(win.id, "right")
+    const resnapped = useWindowStore.getState().windows[win.id]
+    expect(resnapped).toMatchObject({
+      x: 644,
+      y: 4,
+      width: 632,
+      height: 712,
+      snapped: "right",
+      restore: original,
+    })
+
+    useWindowStore.getState().unsnapWindow(win.id)
+    const restored = useWindowStore.getState().windows[win.id]
+    expect(restored).toMatchObject({
+      ...original,
+      snapped: null,
+      restore: null,
+    })
+  })
+
+  it("recomputes snapped windows when bounds change", () => {
+    const win = open("notes")
+    useWindowStore.getState().snapWindow(win.id, "top-left")
+    useWindowStore.getState().setBounds({
+      left: 0,
+      top: 0,
+      width: 500,
+      height: 400,
+    })
+    expect(useWindowStore.getState().windows[win.id]).toMatchObject({
+      x: 4,
+      y: 4,
+      width: 242,
+      height: 192,
+      snapped: "top-left",
+    })
+  })
+
+  it("maximizes a snapped window and restores to the snapped rect", () => {
+    const win = open("notes")
+    useWindowStore.getState().snapWindow(win.id, "left")
+    useWindowStore.getState().toggleMaximize(win.id)
+    expect(useWindowStore.getState().windows[win.id]).toMatchObject({
+      x: 0,
+      y: 0,
+      width: 1280,
+      height: 720,
+      maximized: true,
+      snapped: null,
+    })
+    useWindowStore.getState().toggleMaximize(win.id)
+    expect(useWindowStore.getState().windows[win.id]).toMatchObject({
+      x: 4,
+      y: 4,
+      width: 632,
+      height: 712,
+      maximized: false,
+      snapped: null,
+    })
+  })
+
+  it("clears snapped state when resized", () => {
+    const win = open("notes")
+    useWindowStore.getState().snapWindow(win.id, "left")
+    useWindowStore.getState().resizeWindow(win.id, {
+      x: 0,
+      y: 0,
+      width: 500,
+      height: 600,
+    })
+    expect(useWindowStore.getState().windows[win.id]).toMatchObject({
+      width: 500,
+      height: 600,
+      snapped: null,
+    })
+  })
+
+  it("resizes adjacent snapped windows on the dragged edge", () => {
+    const left = open("notes")
+    const right = open("browser")
+    useWindowStore.getState().snapWindow(left.id, "left")
+    useWindowStore.getState().snapWindow(right.id, "right")
+    useWindowStore
+      .getState()
+      .resizeWindow(left.id, { x: 4, y: 4, width: 732, height: 712 }, "e")
+    const state = useWindowStore.getState()
+    expect(state.windows[left.id]).toMatchObject({
+      x: 4,
+      width: 732,
+      snapped: "left",
+    })
+    expect(state.windows[right.id]).toMatchObject({
+      x: 744,
+      y: 4,
+      width: 532,
+      height: 712,
+      snapped: "right",
+    })
+    expect(
+      state.windows[right.id].x -
+        (state.windows[left.id].x + state.windows[left.id].width)
+    ).toBe(8)
+  })
+
+  it("resizes stacked and three-window snap layouts together", () => {
+    const left = open("notes")
+    const topRight = open("browser")
+    const bottomRight = open("terminal")
+    useWindowStore.getState().snapWindow(left.id, "left")
+    useWindowStore.getState().snapWindow(topRight.id, "top-right")
+    useWindowStore.getState().snapWindow(bottomRight.id, "bottom-right")
+    useWindowStore
+      .getState()
+      .resizeWindow(left.id, { x: 4, y: 4, width: 732, height: 712 }, "e")
+    const state = useWindowStore.getState()
+    expect(state.windows[topRight.id]).toMatchObject({
+      x: 744,
+      width: 532,
+    })
+    expect(state.windows[bottomRight.id]).toMatchObject({
+      x: 744,
+      width: 532,
+    })
+
+    useWindowStore
+      .getState()
+      .resizeWindow(topRight.id, { x: 744, y: 4, width: 532, height: 402 }, "s")
+    const vertical = useWindowStore.getState()
+    expect(vertical.windows[topRight.id]).toMatchObject({ height: 402 })
+    expect(vertical.windows[bottomRight.id]).toMatchObject({
+      y: 414,
+      height: 302,
+    })
+  })
+
+  it("moves every snapped window along a shared boundary line", () => {
+    const topLeft = open("finder")
+    const bottomLeft = open("browser")
+    const right = open("terminal")
+    useWindowStore.getState().snapWindow(topLeft.id, "top-left")
+    useWindowStore.getState().snapWindow(bottomLeft.id, "bottom-left")
+    useWindowStore.getState().snapWindow(right.id, "right")
+    useWindowStore
+      .getState()
+      .resizeWindow(topLeft.id, { x: 4, y: 4, width: 732, height: 352 }, "e")
+    const state = useWindowStore.getState()
+    expect(state.windows[topLeft.id]).toMatchObject({
+      x: 4,
+      width: 732,
+      snapped: "top-left",
+    })
+    expect(state.windows[bottomLeft.id]).toMatchObject({
+      x: 4,
+      width: 732,
+      snapped: "bottom-left",
+    })
+    expect(state.windows[right.id]).toMatchObject({
+      x: 744,
+      width: 532,
+      snapped: "right",
+    })
+    expect(
+      state.windows[right.id].x -
+        (state.windows[bottomLeft.id].x + state.windows[bottomLeft.id].width)
+    ).toBe(8)
+  })
+
+  it("stops coupled resize at the neighbor minimum size", () => {
+    const left = open("notes")
+    const right = open("browser")
+    useWindowStore.getState().snapWindow(left.id, "left")
+    useWindowStore.getState().snapWindow(right.id, "right")
+    useWindowStore
+      .getState()
+      .resizeWindow(left.id, { x: 4, y: 4, width: 1200, height: 712 }, "e")
+    const state = useWindowStore.getState()
+    expect(state.windows[left.id].width).toBe(944)
+    expect(state.windows[right.id]).toMatchObject({ x: 956, width: 320 })
   })
 
   it("clamps normal and maximized windows when bounds shrink", () => {

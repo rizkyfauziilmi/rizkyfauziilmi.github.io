@@ -6,6 +6,14 @@ export const CASCADE_OFFSET = 24
 export const CASCADE_STEPS = 8
 export const TITLE_BAR_HEIGHT = 40
 export const MIN_VISIBLE_WIDTH = 80
+export const SNAP_EDGE_THRESHOLD = 8
+export const SNAP_CORNER_RATIO = 0.25
+export const SNAP_GAP = 8
+
+export type SnapZone =
+  "left" | "right" | "top-left" | "top-right" | "bottom-left" | "bottom-right"
+
+export type SnapTarget = SnapZone | "maximize"
 
 export type Rect = {
   x: number
@@ -68,6 +76,85 @@ export function clampMoveRect(rect: Rect, bounds: Bounds): Rect {
     ),
     y: clamp(rect.y, 0, Math.max(0, bounds.height - visibleY)),
   }
+}
+
+export function snapRect(target: SnapTarget, bounds: Bounds): Rect {
+  const halfWidth = bounds.width / 2
+  const halfHeight = bounds.height / 2
+  let rect: Rect
+  switch (target) {
+    case "left":
+      rect = { x: 0, y: 0, width: halfWidth, height: bounds.height }
+      break
+    case "right":
+      rect = {
+        x: halfWidth,
+        y: 0,
+        width: bounds.width - halfWidth,
+        height: bounds.height,
+      }
+      break
+    case "top-left":
+      rect = { x: 0, y: 0, width: halfWidth, height: halfHeight }
+      break
+    case "top-right":
+      rect = {
+        x: halfWidth,
+        y: 0,
+        width: bounds.width - halfWidth,
+        height: halfHeight,
+      }
+      break
+    case "bottom-left":
+      rect = {
+        x: 0,
+        y: halfHeight,
+        width: halfWidth,
+        height: bounds.height - halfHeight,
+      }
+      break
+    case "bottom-right":
+      rect = {
+        x: halfWidth,
+        y: halfHeight,
+        width: bounds.width - halfWidth,
+        height: bounds.height - halfHeight,
+      }
+      break
+    case "maximize":
+      return { x: 0, y: 0, width: bounds.width, height: bounds.height }
+  }
+  const inset = SNAP_GAP / 2
+  return {
+    x: rect.x + inset,
+    y: rect.y + inset,
+    width: Math.max(0, rect.width - SNAP_GAP),
+    height: Math.max(0, rect.height - SNAP_GAP),
+  }
+}
+
+export function detectSnapZone(
+  clientX: number,
+  clientY: number,
+  bounds: Bounds
+): SnapTarget | null {
+  const relX = clientX - bounds.left
+  const relY = clientY - bounds.top
+  const nearLeft = relX <= SNAP_EDGE_THRESHOLD
+  const nearRight = relX >= bounds.width - SNAP_EDGE_THRESHOLD
+  const nearTop = relY <= SNAP_EDGE_THRESHOLD
+  const corner = Math.min(bounds.width, bounds.height) * SNAP_CORNER_RATIO
+  const topCorner = relY <= corner
+  const bottomCorner = relY >= bounds.height - corner
+
+  if (nearLeft) {
+    return topCorner ? "top-left" : bottomCorner ? "bottom-left" : "left"
+  }
+  if (nearRight) {
+    return topCorner ? "top-right" : bottomCorner ? "bottom-right" : "right"
+  }
+  if (nearTop) return "maximize"
+  return null
 }
 
 export function resizeRect(

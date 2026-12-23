@@ -16,6 +16,7 @@ function makeWindow(id: string, overrides: Partial<AppWindow> = {}): AppWindow {
     restore: null,
     minimized: false,
     maximized: false,
+    snapped: null,
     zIndex: 1,
     ...overrides,
   }
