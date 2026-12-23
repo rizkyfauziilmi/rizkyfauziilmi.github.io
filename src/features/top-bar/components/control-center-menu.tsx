@@ -9,8 +9,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { ControlCenterCard } from "@/features/top-bar/components/control-center-card"
-import { LogoutDialog } from "@/features/session/components/logout-dialog"
-import { ShutdownDialog } from "@/features/session/components/shutdown-dialog"
+import { SessionActionsOverlay } from "@/features/session/components/session-actions-overlay"
 import { useSessionStore } from "@/store/session"
 import { useSettingsStore } from "@/store/settings"
 
@@ -22,9 +21,10 @@ export function ControlCenterMenu() {
 function ControlCenterPopover() {
   const settings = useSettingsStore()
   const lock = useSessionStore((state) => state.lock)
+  const logout = useSessionStore((state) => state.logout)
+  const shutdown = useSessionStore((state) => state.shutdown)
   const [open, setOpen] = React.useState(false)
-  const [logoutOpen, setLogoutOpen] = React.useState(false)
-  const [shutdownOpen, setShutdownOpen] = React.useState(false)
+  const [sessionOpen, setSessionOpen] = React.useState(false)
 
   return (
     <>
@@ -56,23 +56,29 @@ function ControlCenterPopover() {
             brightness={settings.brightness}
             onVolumeChange={settings.setVolume}
             onBrightnessChange={settings.setBrightness}
-            onLock={() => {
+            onSessionOpen={() => {
               setOpen(false)
-              lock()
-            }}
-            onLogout={() => {
-              setOpen(false)
-              setLogoutOpen(true)
-            }}
-            onShutdown={() => {
-              setOpen(false)
-              setShutdownOpen(true)
+              setSessionOpen(true)
             }}
           />
         </PopoverContent>
       </Popover>
-      <LogoutDialog open={logoutOpen} onOpenChange={setLogoutOpen} />
-      <ShutdownDialog open={shutdownOpen} onOpenChange={setShutdownOpen} />
+      <SessionActionsOverlay
+        open={sessionOpen}
+        onOpenChange={setSessionOpen}
+        onLock={() => {
+          setSessionOpen(false)
+          lock()
+        }}
+        onLogout={() => {
+          setSessionOpen(false)
+          logout()
+        }}
+        onShutdown={() => {
+          setSessionOpen(false)
+          shutdown()
+        }}
+      />
     </>
   )
 }

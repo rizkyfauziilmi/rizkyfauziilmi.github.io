@@ -1,12 +1,4 @@
-import {
-  Lock,
-  LogOut,
-  Power,
-  Settings,
-  Sun,
-  Volume2,
-  type LucideIcon,
-} from "lucide-react"
+import { Power, Settings, Sun, Volume2, type LucideIcon } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -80,9 +72,7 @@ export function ControlCenterCard({
   brightness,
   onVolumeChange,
   onBrightnessChange,
-  onLock,
-  onLogout,
-  onShutdown,
+  onSessionOpen,
 }: {
   quickSettings: ToggleState
   onToggle: (key: ToggleKey) => void
@@ -90,9 +80,7 @@ export function ControlCenterCard({
   brightness: number
   onVolumeChange: (value: number) => void
   onBrightnessChange: (value: number) => void
-  onLock: () => void
-  onLogout: () => void
-  onShutdown: () => void
+  onSessionOpen: () => void
 }) {
   return (
     <Card variant="panel" className="w-full">
@@ -136,29 +124,12 @@ export function ControlCenterCard({
             <Settings />
           </Button>
           <Button
-            variant="tile"
-            size="icon-lg"
-            shape="circle"
-            aria-label="Lock"
-            onClick={onLock}
-          >
-            <Lock />
-          </Button>
-          <Button
-            variant="tile"
-            size="icon-lg"
-            shape="circle"
-            aria-label="Log out"
-            onClick={onLogout}
-          >
-            <LogOut />
-          </Button>
-          <Button
             variant="tileDanger"
             size="icon-lg"
             shape="circle"
-            aria-label="Power"
-            onClick={onShutdown}
+            aria-label="Session options"
+            aria-haspopup="dialog"
+            onClick={onSessionOpen}
           >
             <Power />
           </Button>
