@@ -12,14 +12,17 @@ import {
   Volume1,
   Volume2,
   VolumeX,
-  Wifi,
   WifiOff,
   type LucideIcon,
 } from "lucide-react"
 
 import { Card } from "@/components/ui/card"
 import { ThemeProviderContext } from "@/features/theme/theme-context"
-import { WIFI_NETWORK_NAME } from "@/lib/network"
+import {
+  getWifiNetwork,
+  getWifiSignalIcon,
+  type WifiStrength,
+} from "@/lib/network"
 import { getSystemTheme, type Theme } from "@/lib/theme"
 import { useSettingsStore, type SettingsData } from "@/store/settings"
 
@@ -28,7 +31,6 @@ const OSD_DURATION_MS = 1800
 export type SettingOsdEvent =
   | {
       type:
-        | "wifi"
         | "bluetooth"
         | "airplane"
         | "nightLight"
@@ -36,6 +38,12 @@ export type SettingOsdEvent =
         | "fingerprint"
         | "theme"
       enabled: boolean
+    }
+  | {
+      type: "wifi"
+      enabled: boolean
+      networkName?: string
+      strength?: WifiStrength
     }
   | { type: "volume" | "brightness"; value: number }
 
@@ -46,8 +54,36 @@ export function getSettingOsdEvent(
   if (previous.airplane !== next.airplane) {
     return { type: "airplane", enabled: next.airplane }
   }
-  if (previous.wifi !== next.wifi) {
-    return { type: "wifi", enabled: next.wifi }
+  if (
+    previous.wifi !== next.wifi ||
+    previous.wifiNetworkId !== next.wifiNetworkId
+  ) {
+    const previousNetwork = getWifiNetwork(previous.wifiNetworkId)
+    const nextNetwork = getWifiNetwork(next.wifiNetworkId)
+    const previousConnected = previous.wifi && Boolean(previousNetwork)
+    const nextConnected = next.wifi && Boolean(nextNetwork)
+    if (
+      previousConnected !== nextConnected ||
+      (nextConnected && previous.wifiNetworkId !== next.wifiNetworkId)
+    ) {
+      if (nextConnected && nextNetwork) {
+        return {
+          type: "wifi",
+          enabled: true,
+          networkName: nextNetwork.name,
+          strength: nextNetwork.strength,
+        }
+      }
+      return {
+        type: "wifi",
+        enabled: false,
+        networkName: previousNetwork?.name,
+        strength: previousNetwork?.strength,
+      }
+    }
+    if (previous.wifi !== next.wifi) {
+      return { type: "wifi", enabled: next.wifi }
+    }
   }
   if (previous.bluetooth !== next.bluetooth) {
     return { type: "bluetooth", enabled: next.bluetooth }
@@ -82,11 +118,15 @@ export function getSettingOsdContent(event: SettingOsdEvent): {
   switch (event.type) {
     case "wifi":
       return {
-        Icon: event.enabled ? Wifi : WifiOff,
+        Icon: event.enabled ? getWifiSignalIcon(event.strength) : WifiOff,
         title: "Wi-Fi",
         detail: event.enabled
-          ? `Connected to ${WIFI_NETWORK_NAME}`
-          : toggleDetail(event.enabled),
+          ? event.networkName
+            ? `Connected to ${event.networkName}`
+            : "Turned on"
+          : event.networkName
+            ? `Disconnected from ${event.networkName}`
+            : "Turned off",
       }
     case "bluetooth":
       return {
@@ -192,7 +232,7 @@ export function SettingOsd() {
       <AnimatePresence mode="wait">
         {event && content ? (
           <motion.div
-            key={event.type}
+            key={`${event.type}:${content.title}:${content.detail}`}
             role="status"
             aria-live="polite"
             aria-atomic="true"

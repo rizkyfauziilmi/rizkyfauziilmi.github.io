@@ -68,7 +68,13 @@ function BatteryItem() {
 
 export function ControlCenterCard({
   quickSettings: state,
+  wifiNetworkId,
+  unlockedWifiIds,
+  wifiAutoConnect,
   onToggle,
+  onConnectWifi,
+  onDisconnectWifi,
+  onWifiAutoConnectChange,
   volume,
   brightness,
   onVolumeChange,
@@ -76,7 +82,13 @@ export function ControlCenterCard({
   onSessionOpen,
 }: {
   quickSettings: ToggleState
+  wifiNetworkId: string | null
+  unlockedWifiIds: string[]
+  wifiAutoConnect: boolean
   onToggle: (key: ToggleKey) => void
+  onConnectWifi: (id: string) => void
+  onDisconnectWifi: () => void
+  onWifiAutoConnectChange: (enabled: boolean) => void
   volume: number
   brightness: number
   onVolumeChange: (value: number) => void
@@ -86,7 +98,16 @@ export function ControlCenterCard({
   return (
     <Card variant="panel" className="w-full">
       <CardContent className="flex flex-col gap-3">
-        <QuickSettingsGrid state={state} onToggle={onToggle} />
+        <QuickSettingsGrid
+          state={state}
+          wifiNetworkId={wifiNetworkId}
+          unlockedWifiIds={unlockedWifiIds}
+          wifiAutoConnect={wifiAutoConnect}
+          onToggle={onToggle}
+          onConnectWifi={onConnectWifi}
+          onDisconnectWifi={onDisconnectWifi}
+          onWifiAutoConnectChange={onWifiAutoConnectChange}
+        />
 
         <div className="flex flex-col gap-2.5">
           <BatteryItem />

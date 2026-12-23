@@ -51,7 +51,13 @@ function ControlCenterPopover() {
           <PopoverTitle className="sr-only">Control center</PopoverTitle>
           <ControlCenterCard
             quickSettings={settings}
+            wifiNetworkId={settings.wifiNetworkId}
+            unlockedWifiIds={settings.unlockedWifiIds}
+            wifiAutoConnect={settings.wifiAutoConnect}
             onToggle={settings.toggle}
+            onConnectWifi={settings.connectWifi}
+            onDisconnectWifi={settings.disconnectWifi}
+            onWifiAutoConnectChange={settings.setWifiAutoConnect}
             volume={settings.volume}
             brightness={settings.brightness}
             onVolumeChange={settings.setVolume}

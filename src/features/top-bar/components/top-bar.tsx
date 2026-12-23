@@ -8,10 +8,13 @@ import {
   Volume2,
   VolumeX,
   Wifi,
+  WifiHigh,
+  WifiLow,
   WifiOff,
 } from "lucide-react"
 
 import { Card } from "@/components/ui/card"
+import { getWifiNetwork, type WifiNetwork } from "@/lib/network"
 import { BatteryIcon } from "@/features/top-bar/components/status/battery-icon"
 import { CalendarMenu } from "@/features/top-bar/components/status/calendar-menu"
 import { ControlCenterMenu } from "@/features/top-bar/components/control-center/control-center-menu"
@@ -37,12 +40,28 @@ function VolumeStatusIcon({ volume }: { volume: number }) {
   return <Icon className="size-3.5" />
 }
 
+function WifiStatusIcon({ network }: { network: WifiNetwork | undefined }) {
+  if (!network) return <WifiOff className="size-3.5" />
+  if (network.strength === 3) return <Wifi className="size-3.5" />
+  if (network.strength === 2) return <WifiHigh className="size-3.5" />
+  return <WifiLow className="size-3.5" />
+}
+
 function StatusIcons() {
-  const { wifi, bluetooth, airplane, nightLight, caffeine, volume } =
-    useSettingsStore()
+  const {
+    wifi,
+    wifiNetworkId,
+    bluetooth,
+    airplane,
+    nightLight,
+    caffeine,
+    volume,
+  } = useSettingsStore()
+  const connectedNetwork = wifi ? getWifiNetwork(wifiNetworkId) : undefined
+
   return (
     <div className="hidden items-center gap-2.5 text-muted-foreground sm:flex">
-      {wifi ? <Wifi className="size-3.5" /> : <WifiOff className="size-3.5" />}
+      <WifiStatusIcon network={connectedNetwork} />
       {bluetooth ? (
         <Bluetooth className="size-3.5" />
       ) : (
