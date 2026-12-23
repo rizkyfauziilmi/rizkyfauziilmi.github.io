@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest"
 
 import {
   AUTO_LOCK_MS,
-  getDeviceName,
   isAutoLockExpired,
   isLockScreenPassword,
   readLastActivity,
@@ -27,14 +26,13 @@ describe("session helpers", () => {
     expect(resolveAutoLockStart(1000, 5000, true)).toBe(5000)
   })
 
-  it("checks the lock screen password", () => {
-    expect(isLockScreenPassword("rizky0806")).toBe(true)
-    expect(isLockScreenPassword("rizky0806 ")).toBe(false)
-    expect(isLockScreenPassword("")).toBe(false)
-  })
-
-  it("falls back to a generic device name without browser APIs", () => {
-    expect(getDeviceName()).toBe("Web device")
+  it("checks the lock screen password against the configured SHA-256 hash", async () => {
+    expect(await isLockScreenPassword("rizky0806")).toBe(true)
+    expect(await isLockScreenPassword("rizky0806 ")).toBe(false)
+    expect(await isLockScreenPassword("")).toBe(false)
+    expect(
+      await isLockScreenPassword("rizky0806", "REPLACE_WITH_YOUR_SHA256_HASH")
+    ).toBe(false)
   })
 
   it("persists and reads last activity in localStorage", () => {

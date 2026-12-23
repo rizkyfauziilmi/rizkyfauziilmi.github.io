@@ -11,12 +11,9 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 import { ShutdownButton } from "@/features/session/components/shutdown-button"
-import {
-  LOCK_SCREEN_PASSWORD,
-  getDeviceName,
-  isLockScreenPassword,
-  type SessionUser,
-} from "@/lib/session"
+import { getInitials } from "@/lib/initials"
+import { getDeviceName, type SessionUser } from "@/lib/profile"
+import { isLockScreenPassword } from "@/lib/session"
 import { useSessionStore } from "@/store/session"
 import { useSettingsStore } from "@/store/settings"
 
@@ -36,14 +33,15 @@ function LockIdentity({
       <Avatar className="size-32 shadow-2xl ring-4 ring-foreground/15 sm:size-36">
         <AvatarImage src={user.avatarUrl} alt={user.name} />
         <AvatarFallback className="text-4xl font-medium">
-          {user.initials}
+          {getInitials(user.name)}
         </AvatarFallback>
       </Avatar>
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
           {user.name}
         </h1>
-        <p className="text-sm text-muted-foreground">{deviceName}</p>
+        <p className="text-sm text-muted-foreground">{user.role}</p>
+        <p className="text-xs text-muted-foreground">{deviceName}</p>
       </div>
     </div>
   )
@@ -64,8 +62,12 @@ export function LockScreen({ user }: LockScreenProps) {
     inputRef.current?.focus()
   }, [user.id])
 
-  const tryUnlock = () => {
-    if (!isLockScreenPassword(password)) {
+  const tryUnlock = async () => {
+    const valid = await isLockScreenPassword(
+      password,
+      user.lockScreen.passwordHash
+    )
+    if (!valid) {
       setError(true)
       return
     }
@@ -74,7 +76,7 @@ export function LockScreen({ user }: LockScreenProps) {
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    tryUnlock()
+    void tryUnlock()
   }
 
   return (
@@ -118,7 +120,7 @@ export function LockScreen({ user }: LockScreenProps) {
               onKeyDown={(event) => {
                 if (event.key !== "Enter") return
                 event.preventDefault()
-                tryUnlock()
+                void tryUnlock()
               }}
             />
             <InputGroupAddon
@@ -161,7 +163,7 @@ export function LockScreen({ user }: LockScreenProps) {
             </p>
           ) : null}
           <p className="mt-3 text-center text-xs text-muted-foreground">
-            {`Hint: ${LOCK_SCREEN_PASSWORD}`}
+            {`Hint: ${user.lockScreen.hint}`}
           </p>
         </form>
 
