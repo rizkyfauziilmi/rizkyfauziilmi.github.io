@@ -64,6 +64,7 @@
   - [x] Declared-only page network: no iframes and no external page documents; unknown addresses land on KSE's blocked page. Try `do a barrel roll`.
   - [x] Six project pages with svgl tech-stack icons and the custom KSE logo mark, multi-select theme and stack filter comboboxes synced with comma-separated slug URL params, all-project search via empty query or the Search all button, project suggestions, and an "I'm Feeling Lucky" random project.
   - [x] Project pages fetch and render their GitHub README (react-markdown, GFM, sanitized), show clickable theme and tech-stack badges plus an Open in GitHub button, and fall back to built-in details when a README is unavailable.
+  - [x] Search `snake` unlocks a simple KSE Snake game: wall wrap-around, self collision, growing food, score/best score, keyboard/WASD/on-screen controls, pause, and restart.
 - [x] 🔒 **Session**
   - [x] Lock (profile SHA-256 password hash + hint), logout/user chooser, shutdown.
   - [x] Profile-driven control center identity, avatar, and role.
@@ -120,7 +121,7 @@ src/
     window-manager/  window layer, drag/resize/restore hooks
   hooks/             shared hooks (`use-mobile`)
   layouts/           desktop shell composition
-  lib/               framework-free domain logic (apps, browser, dock, initials, profile, projects, readme, terminal shell, window geometry/layout, session, theme, date)
+  lib/               framework-free domain logic (apps, browser, dock, initials, profile, projects, readme, snake, terminal shell, window geometry/layout, session, theme, date)
   store/             Zustand stores and persistence (`settings`, `windows`, `session`, `browser`, `terminal`, `storage`)
   App.tsx            desktop/mobile gate
   main.tsx           entry, wraps `App` in `ThemeProvider`

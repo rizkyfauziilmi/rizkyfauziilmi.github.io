@@ -123,6 +123,23 @@ describe("BrowserWorkspace", () => {
     expectNoExternalDocument(html)
   })
 
+  it("renders the snake game easter egg for a snake query", () => {
+    const html = render(seedSession(buildSearchUrl("snake")))
+
+    expect(html).toContain("Secret page unlocked")
+    expect(html).toContain("KSE Snake")
+    const text = html.replace(/<!-- -->/g, "")
+    expect(text).toContain("Score 0")
+    expect(text).toContain("Best 0")
+    expect(html).toContain("Press Start or Enter to play.")
+    expect(html).toContain("Start")
+    expect(html).toContain("Restart")
+    expect(html).toContain('aria-label="Move up"')
+    expect(html).not.toContain("Nothing indexed for that.")
+    expect(html).not.toContain("No pages for")
+    expectNoExternalDocument(html)
+  })
+
   it("renders a project site page loading its README", () => {
     const html = render(seedSession("https://terasandi.kse.com"))
 

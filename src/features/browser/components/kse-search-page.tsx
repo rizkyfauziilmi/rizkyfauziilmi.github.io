@@ -7,12 +7,14 @@ import { KseSearchForm } from "@/features/browser/components/kse-search-form"
 import { KseLogo } from "@/features/browser/components/kse-logo"
 import { ProjectFilters } from "@/features/browser/components/project-filters"
 import { SiteResults } from "@/features/browser/components/site-results"
+import { SnakeGame } from "@/features/browser/components/snake-game"
 import { TrySuggestions } from "@/features/browser/components/try-suggestions"
 import {
   EMPTY_SITE_FILTERS,
   filterSites,
   getFilterOptions,
   isBarrelRollQuery,
+  isSnakeQuery,
   searchSites,
   type SiteFilters,
 } from "@/lib/browser"
@@ -38,6 +40,7 @@ export function KseSearchPage({
   const reduceMotion = useReducedMotion()
 
   const barrelRoll = isBarrelRollQuery(query)
+  const snake = isSnakeQuery(query)
   const spin = barrelRoll && !reduceMotion
   const baseResults = React.useMemo(() => searchSites(query), [query])
   const filterOptions = React.useMemo(
@@ -76,15 +79,17 @@ export function KseSearchPage({
             role="status"
             className="font-mono text-[11px] tracking-wide text-muted-foreground"
           >
-            {baseResults.length === 0
-              ? `No pages for “${query}”`
-              : query
-                ? activeFilterCount > 0
-                  ? `${results.length} of ${baseResults.length} ${baseResults.length === 1 ? "page" : "pages"} for “${query}”`
-                  : `${results.length} ${results.length === 1 ? "page" : "pages"} for “${query}”`
-                : activeFilterCount > 0
-                  ? `${results.length} of ${baseResults.length} indexed pages`
-                  : `${results.length} ${results.length === 1 ? "page" : "pages"} indexed`}
+            {snake
+              ? "Secret page unlocked"
+              : baseResults.length === 0
+                ? `No pages for “${query}”`
+                : query
+                  ? activeFilterCount > 0
+                    ? `${results.length} of ${baseResults.length} ${baseResults.length === 1 ? "page" : "pages"} for “${query}”`
+                    : `${results.length} ${results.length === 1 ? "page" : "pages"} for “${query}”`
+                  : activeFilterCount > 0
+                    ? `${results.length} of ${baseResults.length} indexed pages`
+                    : `${results.length} ${results.length === 1 ? "page" : "pages"} indexed`}
           </p>
 
           {baseResults.length > 0 && (
@@ -120,7 +125,23 @@ export function KseSearchPage({
             </>
           )}
 
-          {baseResults.length === 0 && (
+          {baseResults.length === 0 && snake && (
+            <>
+              <SnakeGame />
+              <div className="mt-5 flex flex-col items-center gap-2">
+                <span className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+                  Try
+                </span>
+                <TrySuggestions
+                  onSearch={(nextQuery) =>
+                    onSearch(nextQuery, EMPTY_SITE_FILTERS)
+                  }
+                />
+              </div>
+            </>
+          )}
+
+          {baseResults.length === 0 && !snake && (
             <div className="mt-6 flex flex-col items-center rounded-3xl border border-border bg-card px-6 py-10 text-center">
               <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-tile text-muted-foreground">
                 <ShieldOff className="size-5" />
