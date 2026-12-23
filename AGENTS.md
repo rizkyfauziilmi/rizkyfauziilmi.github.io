@@ -13,6 +13,7 @@ Personal portfolio site: React 19 + TypeScript + Vite 8 + Tailwind CSS 4 + shadc
 ## Agent Rules
 
 - If a change makes this file stale, update `AGENTS.md` in the same change.
+- If a change makes `README.md` stale (features, scripts, setup, structure, dependencies), update `README.md` in the same change.
 - If you need library best practices or API docs, use Context7 when available.
 - Bump `version` in `package.json` once per logical change set, not per edit. Keep follow-up fixes and polish to the same feature under the existing bump (for example, all window-management tweaks stay `0.7.0`). Bump again only for a new distinct feature or fix batch. Follow SemVer: PATCH for fixes, chores, and docs; MINOR for backward-compatible features; MAJOR for breaking changes. Before 1.0.0, a breaking change may use MINOR. Use `pnpm pkg set version=<x.y.z>` (works with a dirty tree; `pnpm version` refuses one), then include the bump in the same commit. Do not create tags or publish from this repo.
 - **Do not commit, push, or open a PR unless the user explicitly asks for it.** Leave changes uncommitted and report what changed.
