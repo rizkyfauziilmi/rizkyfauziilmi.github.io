@@ -1,7 +1,6 @@
 import { WifiOff } from "lucide-react"
 
 import { KseLogo } from "@/features/browser/components/shared/kse-logo"
-import { WIFI_NETWORK_NAME } from "@/lib/network"
 
 export function OfflinePage() {
   return (
@@ -18,17 +17,15 @@ export function OfflinePage() {
         No internet connection.
       </h1>
       <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-        Wi-Fi is turned off. Turn it on in Control Center, then reload or open a
-        new URL to reconnect to{" "}
-        <span className="font-medium text-foreground">{WIFI_NETWORK_NAME}</span>
-        .
+        Wi-Fi is turned off or no network is connected. Open Control Center,
+        connect to a network, then reload or open a new URL.
       </p>
 
       <div className="mt-5 w-full max-w-sm rounded-xl border border-border bg-inset px-4 py-3 text-left">
         <p className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
-          Saved network
+          Connection
         </p>
-        <p className="mt-1 text-sm font-medium">{WIFI_NETWORK_NAME}</p>
+        <p className="mt-1 text-sm font-medium">No network connected</p>
         <p className="mt-2 font-mono text-[11px] text-rose">
           ERR_INTERNET_DISCONNECTED
         </p>

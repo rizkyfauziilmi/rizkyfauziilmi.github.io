@@ -29,7 +29,11 @@ function seedSession(url: string, extraTabs: string[] = []): BrowserSession {
 
 function render(session: BrowserSession, wifi = true) {
   return renderToString(
-    <BrowserWorkspace windowId={WINDOW_ID} session={session} wifi={wifi} />
+    <BrowserWorkspace
+      windowId={WINDOW_ID}
+      session={session}
+      networkId={wifi ? "kyranet" : null}
+    />
   )
 }
 
@@ -123,13 +127,13 @@ describe("BrowserWorkspace", () => {
     expectNoExternalDocument(html)
   })
 
-  it("renders the offline page when a page loads while Wi-Fi is off", () => {
+  it("renders the offline page when a page loads while no network is connected", () => {
     const html = render(seedSession(buildSearchUrl("nida")), false)
 
     expect(html).toContain("KSE network offline")
     expect(html).toContain("No internet connection.")
-    expect(html).toContain("Wi-Fi is turned off.")
-    expect(html).toContain("KyraNet")
+    expect(html).toContain("Wi-Fi is turned off or no network is connected.")
+    expect(html).toContain("No network connected")
     expect(html).toContain("ERR_INTERNET_DISCONNECTED")
     expect(html).toContain('aria-label="Address bar"')
     expect(html).not.toContain("1 page for “nida”")

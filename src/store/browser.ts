@@ -6,6 +6,7 @@ import { useSettingsStore } from "@/store/settings"
 import { createPersistStorage } from "@/store/storage"
 
 const HISTORY_LIMIT = 50
+const PAGE_CACHE_LIMIT = 200
 
 export type BrowserTab = {
   id: string
@@ -21,13 +22,14 @@ export type BrowserSession = {
 }
 
 export type TabLoad = {
-  online: boolean
+  networkId: string | null
   revision: number
 }
 
 type BrowserStore = {
   sessions: Record<string, BrowserSession>
   loads: Record<string, Record<string, TabLoad>>
+  visitedPages: Record<string, Record<string, true>>
   ensureSession: (windowId: string) => BrowserSession
   ensureLoads: (windowId: string) => void
   addTab: (windowId: string) => void
@@ -39,6 +41,7 @@ type BrowserStore = {
   goBack: (windowId: string) => void
   goForward: (windowId: string) => void
   reloadActive: (windowId: string) => void
+  markPageVisited: (windowId: string, url: string) => void
   removeSessions: (windowIds: string[]) => void
   reset: () => void
 }
@@ -68,12 +71,16 @@ function nextTabNumber(tabs: BrowserTab[]): number {
   return maxId + 1
 }
 
-function currentOnline(): boolean {
-  return useSettingsStore.getState().wifi
+function currentNetworkId(): string | null {
+  const { wifi, wifiNetworkId } = useSettingsStore.getState()
+  return wifi ? wifiNetworkId : null
 }
 
-function nextLoad(previous: TabLoad | undefined, online: boolean): TabLoad {
-  return { online, revision: (previous?.revision ?? 0) + 1 }
+function nextLoad(
+  previous: TabLoad | undefined,
+  networkId: string | null
+): TabLoad {
+  return { networkId, revision: (previous?.revision ?? 0) + 1 }
 }
 
 function withTabLoad(
@@ -110,7 +117,7 @@ function withHistoryLoad(
     loads,
     windowId,
     tab.id,
-    nextLoad(previous, currentOnline())
+    nextLoad(previous, currentNetworkId())
   )
 }
 
@@ -149,12 +156,13 @@ export const useBrowserStore = create<BrowserStore>()(
     (set, get) => ({
       sessions: {},
       loads: {},
+      visitedPages: {},
 
       ensureSession: (windowId) => {
         const existing = get().sessions[windowId]
         if (existing) return existing
         const session = createSession()
-        const load = { online: currentOnline(), revision: 0 }
+        const load = { networkId: currentNetworkId(), revision: 0 }
         set((state) => ({
           sessions: { ...state.sessions, [windowId]: session },
           loads: {
@@ -170,12 +178,12 @@ export const useBrowserStore = create<BrowserStore>()(
           const session = state.sessions[windowId]
           if (!session) return state
           const existing = state.loads[windowId] ?? {}
-          const online = currentOnline()
+          const networkId = currentNetworkId()
           let changed = false
           const next = { ...existing }
           for (const tab of session.tabs) {
             if (!next[tab.id]) {
-              next[tab.id] = { online, revision: 0 }
+              next[tab.id] = { networkId, revision: 0 }
               changed = true
             }
           }
@@ -186,7 +194,7 @@ export const useBrowserStore = create<BrowserStore>()(
       addTab: (windowId) => {
         const session = get().ensureSession(windowId)
         const tab = createTab(`tab-${nextTabNumber(session.tabs)}`)
-        const load = { online: currentOnline(), revision: 0 }
+        const load = { networkId: currentNetworkId(), revision: 0 }
         set((state) => ({
           sessions: {
             ...state.sessions,
@@ -298,7 +306,7 @@ export const useBrowserStore = create<BrowserStore>()(
               state.loads,
               windowId,
               current.id,
-              nextLoad(previous, currentOnline())
+              nextLoad(previous, currentNetworkId())
             ),
           }
         }),
@@ -338,8 +346,25 @@ export const useBrowserStore = create<BrowserStore>()(
               state.loads,
               windowId,
               tab.id,
-              nextLoad(previous, currentOnline())
+              nextLoad(previous, currentNetworkId())
             ),
+          }
+        }),
+
+      markPageVisited: (windowId, url) =>
+        set((state) => {
+          const pages = state.visitedPages[windowId] ?? {}
+          if (pages[url]) return state
+          const recentUrls = [...Object.keys(pages), url].slice(
+            -PAGE_CACHE_LIMIT
+          )
+          return {
+            visitedPages: {
+              ...state.visitedPages,
+              [windowId]: Object.fromEntries(
+                recentUrls.map((visitedUrl) => [visitedUrl, true as const])
+              ),
+            },
           }
         }),
 
@@ -348,6 +373,7 @@ export const useBrowserStore = create<BrowserStore>()(
           if (windowIds.length === 0) return state
           const sessions = { ...state.sessions }
           const loads = { ...state.loads }
+          const visitedPages = { ...state.visitedPages }
           let changed = false
           for (const windowId of windowIds) {
             if (windowId in sessions) {
@@ -358,11 +384,15 @@ export const useBrowserStore = create<BrowserStore>()(
               delete loads[windowId]
               changed = true
             }
+            if (windowId in visitedPages) {
+              delete visitedPages[windowId]
+              changed = true
+            }
           }
-          return changed ? { sessions, loads } : state
+          return changed ? { sessions, loads, visitedPages } : state
         }),
 
-      reset: () => set({ sessions: {}, loads: {} }),
+      reset: () => set({ sessions: {}, loads: {}, visitedPages: {} }),
     }),
     {
       name: "browser",

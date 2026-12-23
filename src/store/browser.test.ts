@@ -1,13 +1,18 @@
 import { beforeEach, describe, expect, it } from "vitest"
 
 import { KSE_HOME_URL, buildSearchUrl } from "@/lib/browser"
+import { DEFAULT_WIFI_NETWORK_ID } from "@/lib/network"
 import { useBrowserStore } from "@/store/browser"
 import { useSettingsStore } from "@/store/settings"
 import { useWindowStore } from "@/store/windows"
 
 function resetStores() {
-  useBrowserStore.setState({ sessions: {}, loads: {} })
-  useSettingsStore.setState({ wifi: true })
+  useBrowserStore.setState({ sessions: {}, loads: {}, visitedPages: {} })
+  useSettingsStore.setState({
+    wifi: true,
+    wifiNetworkId: DEFAULT_WIFI_NETWORK_ID,
+    unlockedWifiIds: [],
+  })
   useWindowStore.setState({
     windows: {},
     focusedId: null,
@@ -203,44 +208,94 @@ describe("browser store", () => {
     expect(useBrowserStore.getState().sessions).toEqual({})
   })
 
-  it("snapshots connectivity per tab and refreshes it only on load", () => {
+  it("snapshots the connected network per tab and refreshes it only on load", () => {
     const windowId = openBrowser()
     const store = useBrowserStore.getState()
 
     store.addTab(windowId)
     expect(useBrowserStore.getState().loads[windowId]).toEqual({
-      "tab-1": { online: true, revision: 0 },
-      "tab-2": { online: true, revision: 0 },
+      "tab-1": { networkId: "kyranet", revision: 0 },
+      "tab-2": { networkId: "kyranet", revision: 0 },
     })
 
     useSettingsStore.setState({ wifi: false })
     store.selectTab(windowId, "tab-1")
-    expect(useBrowserStore.getState().loads[windowId]["tab-1"].online).toBe(
-      true
+    expect(useBrowserStore.getState().loads[windowId]["tab-1"].networkId).toBe(
+      "kyranet"
     )
 
     store.selectTab(windowId, "tab-2")
     store.navigate(windowId, buildSearchUrl("nida"))
-    expect(useBrowserStore.getState().loads[windowId]["tab-2"].online).toBe(
-      false
+    expect(useBrowserStore.getState().loads[windowId]["tab-2"].networkId).toBe(
+      null
     )
-    expect(useBrowserStore.getState().loads[windowId]["tab-1"].online).toBe(
-      true
+    expect(useBrowserStore.getState().loads[windowId]["tab-1"].networkId).toBe(
+      "kyranet"
     )
 
     store.selectTab(windowId, "tab-1")
     store.reloadActive(windowId)
     expect(useBrowserStore.getState().loads[windowId]["tab-1"]).toMatchObject({
-      online: false,
+      networkId: null,
       revision: 1,
     })
 
-    useSettingsStore.setState({ wifi: true })
+    useSettingsStore.setState({ wifi: true, wifiNetworkId: "math-lab-5g" })
     store.reloadActive(windowId)
     expect(useBrowserStore.getState().loads[windowId]["tab-1"]).toMatchObject({
-      online: true,
+      networkId: "math-lab-5g",
       revision: 2,
     })
+
+    useSettingsStore.setState({ wifiNetworkId: "wifi-mantan" })
+    store.selectTab(windowId, "tab-2")
+    store.reloadActive(windowId)
+    expect(useBrowserStore.getState().loads[windowId]["tab-2"]).toMatchObject({
+      networkId: "wifi-mantan",
+      revision: 2,
+    })
+  })
+
+  it("caches visited pages per browser window and clears them with the window", () => {
+    const first = openBrowser()
+    const second = openBrowser()
+    const firstUrl = buildSearchUrl("nida")
+    const secondUrl = KSE_HOME_URL
+    const store = useBrowserStore.getState()
+
+    store.markPageVisited(first, firstUrl)
+    store.markPageVisited(second, secondUrl)
+    expect(useBrowserStore.getState().visitedPages).toEqual({
+      [first]: { [firstUrl]: true },
+      [second]: { [secondUrl]: true },
+    })
+
+    useSettingsStore.setState({ wifi: true, wifiNetworkId: "wifi-mantan" })
+    expect(useBrowserStore.getState().visitedPages[first][firstUrl]).toBe(true)
+
+    useBrowserStore.getState().removeSessions([first])
+    expect(useBrowserStore.getState().visitedPages[first]).toBeUndefined()
+    expect(useBrowserStore.getState().visitedPages[second][secondUrl]).toBe(
+      true
+    )
+
+    useBrowserStore.getState().reset()
+    expect(useBrowserStore.getState().visitedPages).toEqual({})
+  })
+
+  it("keeps at most 200 cached pages per browser window", () => {
+    const windowId = openBrowser()
+    const firstUrl = "https://www.kse.com/search?q=0"
+    for (let index = 0; index < 205; index += 1) {
+      useBrowserStore
+        .getState()
+        .markPageVisited(windowId, `https://www.kse.com/search?q=${index}`)
+    }
+
+    const pages = useBrowserStore.getState().visitedPages[windowId]
+    expect(Object.keys(pages)).toHaveLength(200)
+    expect(pages[firstUrl]).toBeUndefined()
+    expect(pages["https://www.kse.com/search?q=204"]).toBe(true)
   })
 
   it("persists only sessions", () => {

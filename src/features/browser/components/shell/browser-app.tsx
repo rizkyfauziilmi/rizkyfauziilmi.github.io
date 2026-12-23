@@ -1,5 +1,6 @@
 import * as React from "react"
 
+import { Spinner } from "@/components/ui/spinner"
 import { BlockedPage } from "@/features/browser/components/pages/blocked-page"
 import { BrowserTabStrip } from "@/features/browser/components/shell/browser-tab-strip"
 import { BrowserToolbar } from "@/features/browser/components/shell/browser-toolbar"
@@ -15,9 +16,39 @@ import {
   resolveBrowserUrl,
   type SiteFilters,
 } from "@/lib/browser"
+import { getWifiLatency } from "@/lib/network"
 import { PROJECT_SITES } from "@/lib/projects"
 import { useBrowserStore, type BrowserSession } from "@/store/browser"
 import { useSettingsStore } from "@/store/settings"
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect
+
+function useSyntheticLoad(
+  key: string,
+  delayMs: number,
+  onLoaded: () => void
+): boolean {
+  const [readyKey, setReadyKey] = React.useState<string | null>(() =>
+    typeof window !== "undefined" && delayMs > 0 ? null : key
+  )
+  const onLoadedRef = React.useRef(onLoaded)
+
+  React.useEffect(() => {
+    onLoadedRef.current = onLoaded
+  })
+
+  useIsomorphicLayoutEffect(() => {
+    if (delayMs <= 0) return
+    const timeout = window.setTimeout(() => {
+      onLoadedRef.current()
+      setReadyKey(key)
+    }, delayMs)
+    return () => window.clearTimeout(timeout)
+  }, [delayMs, key])
+
+  return delayMs > 0 && readyKey !== key
+}
 
 type BrowserAppProps = {
   windowId: string
@@ -26,13 +57,13 @@ type BrowserAppProps = {
 type BrowserWorkspaceProps = {
   windowId: string
   session: BrowserSession
-  wifi: boolean
+  networkId: string | null
 }
 
 export function BrowserWorkspace({
   windowId,
   session,
-  wifi,
+  networkId,
 }: BrowserWorkspaceProps) {
   const navigate = useBrowserStore((state) => state.navigate)
   const replace = useBrowserStore((state) => state.replace)
@@ -42,19 +73,31 @@ export function BrowserWorkspace({
   const activeTab =
     session.tabs.find((tab) => tab.id === session.activeTabId) ??
     session.tabs[0]
+  const target = resolveBrowserUrl(activeTab?.url ?? KSE_HOME_URL)
+  const searchPage = target.page.kind === "search" ? target.page : null
+  const tabLoad = activeTab ? loads?.[activeTab.id] : undefined
+  // Each tab keeps the network captured when its page loaded, so Wi-Fi changes apply only on reload or navigation.
+  // Snake is the one local page allowed to open without a connection.
+  const offlineAllowed =
+    target.page.kind === "search" && isSnakeQuery(target.page.query)
+  const tabNetworkId = tabLoad ? tabLoad.networkId : networkId
+  const online = offlineAllowed || tabNetworkId !== null
+  const revision = tabLoad?.revision ?? 0
+  const pageCached = useBrowserStore((state) =>
+    Boolean(state.visitedPages[windowId]?.[target.url])
+  )
+  const delayMs =
+    !pageCached && online && !offlineAllowed ? getWifiLatency(tabNetworkId) : 0
+  const loading = useSyntheticLoad(
+    `${activeTab?.id ?? ""}:${target.url}:${revision}:${tabNetworkId ?? "offline"}`,
+    delayMs,
+    () => useBrowserStore.getState().markPageVisited(windowId, target.url)
+  )
+
   if (!activeTab) {
     return <div className="h-full bg-background" />
   }
 
-  const target = resolveBrowserUrl(activeTab.url)
-  const searchPage = target.page.kind === "search" ? target.page : null
-  const tabLoad = loads?.[activeTab.id]
-  // Each tab keeps the connectivity captured when its page loaded, so Wi-Fi changes apply only on reload or navigation.
-  // Snake is the one local page allowed to open without a connection.
-  const offlineAllowed =
-    target.page.kind === "search" && isSnakeQuery(target.page.query)
-  const online = offlineAllowed || (tabLoad?.online ?? wifi)
-  const revision = tabLoad?.revision ?? 0
   const goHome = () => navigate(windowId, KSE_HOME_URL)
   const search = (query: string, filters: SiteFilters = EMPTY_SITE_FILTERS) =>
     navigate(windowId, buildSearchUrl(query, filters))
@@ -79,7 +122,11 @@ export function BrowserWorkspace({
         key={`${activeTab.id}:${target.url}:${revision}`}
         className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
       >
-        {online ? (
+        {loading ? (
+          <div className="flex h-full min-h-64 items-center justify-center">
+            <Spinner className="size-5 text-muted-foreground" />
+          </div>
+        ) : online ? (
           <>
             {target.page.kind === "home" && (
               <KseHomePage
@@ -129,6 +176,7 @@ export function BrowserApp({ windowId }: BrowserAppProps) {
   const ensureSession = useBrowserStore((state) => state.ensureSession)
   const ensureLoads = useBrowserStore((state) => state.ensureLoads)
   const wifi = useSettingsStore((state) => state.wifi)
+  const wifiNetworkId = useSettingsStore((state) => state.wifiNetworkId)
 
   React.useEffect(() => {
     if (!session) {
@@ -146,5 +194,11 @@ export function BrowserApp({ windowId }: BrowserAppProps) {
     return <div className="h-full bg-background" />
   }
 
-  return <BrowserWorkspace windowId={windowId} session={session} wifi={wifi} />
+  return (
+    <BrowserWorkspace
+      windowId={windowId}
+      session={session}
+      networkId={wifi ? wifiNetworkId : null}
+    />
+  )
 }
