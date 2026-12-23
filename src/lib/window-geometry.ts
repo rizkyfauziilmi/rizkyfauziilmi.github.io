@@ -1,0 +1,134 @@
+export const MIN_WIDTH = 320
+export const MIN_HEIGHT = 200
+export const DEFAULT_WIDTH = 720
+export const DEFAULT_HEIGHT = 480
+export const CASCADE_OFFSET = 24
+export const CASCADE_STEPS = 8
+export const TITLE_BAR_HEIGHT = 40
+export const MIN_VISIBLE_WIDTH = 80
+
+export type Rect = {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export type Bounds = {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+export type ResizeDirection = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw"
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(Math.max(value, min), max)
+}
+
+export function clampRect(rect: Rect, bounds: Bounds): Rect {
+  const maxWidth = Math.max(0, bounds.width)
+  const maxHeight = Math.max(0, bounds.height)
+  const width = clamp(
+    rect.width,
+    Math.min(MIN_WIDTH, maxWidth),
+    Math.max(Math.min(MIN_WIDTH, maxWidth), maxWidth)
+  )
+  const height = clamp(
+    rect.height,
+    Math.min(MIN_HEIGHT, maxHeight),
+    Math.max(Math.min(MIN_HEIGHT, maxHeight), maxHeight)
+  )
+  return {
+    x: clamp(rect.x, 0, Math.max(0, maxWidth - width)),
+    y: clamp(rect.y, 0, Math.max(0, maxHeight - height)),
+    width,
+    height,
+  }
+}
+
+export function clampMoveRect(rect: Rect, bounds: Bounds): Rect {
+  const visibleX = Math.min(
+    MIN_VISIBLE_WIDTH,
+    rect.width,
+    Math.max(0, bounds.width)
+  )
+  const visibleY = Math.min(
+    TITLE_BAR_HEIGHT,
+    rect.height,
+    Math.max(0, bounds.height)
+  )
+  return {
+    ...rect,
+    x: clamp(
+      rect.x,
+      visibleX - rect.width,
+      Math.max(visibleX - rect.width, bounds.width - visibleX)
+    ),
+    y: clamp(rect.y, 0, Math.max(0, bounds.height - visibleY)),
+  }
+}
+
+export function resizeRect(
+  start: Rect,
+  direction: ResizeDirection,
+  dx: number,
+  dy: number,
+  bounds: Bounds
+): Rect {
+  const minWidth = Math.min(MIN_WIDTH, bounds.width)
+  const minHeight = Math.min(MIN_HEIGHT, bounds.height)
+  const rightEdge = start.x + start.width
+  const bottomEdge = start.y + start.height
+  let left = start.x
+  let top = start.y
+  let right = rightEdge
+  let bottom = bottomEdge
+
+  if (direction.includes("w")) {
+    left = clamp(start.x + dx, 0, Math.max(0, rightEdge - minWidth))
+  } else if (direction.includes("e")) {
+    right = clamp(
+      rightEdge + dx,
+      Math.min(start.x + minWidth, bounds.width),
+      bounds.width
+    )
+  }
+
+  if (direction.includes("n")) {
+    top = clamp(start.y + dy, 0, Math.max(0, bottomEdge - minHeight))
+  } else if (direction.includes("s")) {
+    bottom = clamp(
+      bottomEdge + dy,
+      Math.min(start.y + minHeight, bounds.height),
+      bounds.height
+    )
+  }
+
+  return { x: left, y: top, width: right - left, height: bottom - top }
+}
+
+export function rectsOverlap(a: Rect, b: Rect) {
+  return (
+    a.x < b.x + b.width &&
+    a.x + a.width > b.x &&
+    a.y < b.y + b.height &&
+    a.y + a.height > b.y
+  )
+}
+
+export function spawnRect(bounds: Bounds, index: number): Rect {
+  const width = Math.min(DEFAULT_WIDTH, Math.max(1, bounds.width))
+  const height = Math.min(DEFAULT_HEIGHT, Math.max(1, bounds.height))
+  const offset = (index % CASCADE_STEPS) * CASCADE_OFFSET
+  return clampRect(
+    {
+      x: (bounds.width - width) / 2 + offset,
+      y: (bounds.height - height) / 2 + offset,
+      width,
+      height,
+    },
+    bounds
+  )
+}
