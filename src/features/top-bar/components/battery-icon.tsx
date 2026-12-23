@@ -6,7 +6,7 @@ import {
   BatteryMedium,
 } from "lucide-react"
 
-import type { BatteryState } from "@/hooks/use-battery"
+import type { BatteryState } from "@/features/top-bar/hooks/use-battery"
 
 export function BatteryIcon({
   battery,

@@ -1,11 +1,10 @@
 import * as React from "react"
 import { AnimatePresence, motion } from "motion/react"
 
+import { AppWindow } from "@/features/window-manager/components/app-window"
 import { snapRect } from "@/lib/window-geometry"
 import { cn } from "@/lib/utils"
 import { useWindowStore } from "@/store/windows"
-
-import { AppWindow } from "./app-window"
 
 export function WindowLayer() {
   const layerRef = React.useRef<HTMLDivElement>(null)

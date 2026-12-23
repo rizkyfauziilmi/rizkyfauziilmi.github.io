@@ -1,10 +1,7 @@
 import { create } from "zustand"
 
-import { APPS, type AppId } from "@/components/dashboard/apps"
+import { APPS, type AppId } from "@/lib/apps"
 import {
-  MIN_HEIGHT,
-  MIN_WIDTH,
-  SNAP_GAP,
   clampMoveRect,
   clampRect,
   snapRect,
@@ -15,6 +12,7 @@ import {
   type SnapTarget,
   type SnapZone,
 } from "@/lib/window-geometry"
+import { resizeSnappedWindows } from "@/lib/window-layout"
 
 export type AppWindow = Rect & {
   id: string
@@ -350,115 +348,14 @@ export const useWindowStore = create<WindowStore>()((set, get) => ({
         }
       }
 
-      const oldLeft = target.x
-      const oldRight = target.x + target.width
-      const oldTop = target.y
-      const oldBottom = target.y + target.height
-      const others = Object.entries(state.windows).filter(
-        ([otherId, win]) =>
-          otherId !== id && win.snapped !== null && !win.minimized
+      const result = resizeSnappedWindows(
+        target,
+        next,
+        direction,
+        state.windows
       )
-      const near = (a: number, b: number) => Math.abs(a - b) < 1
-
-      // Across: neighbor sharing the dragged edge across the gap.
-      // Aligned: window on the same boundary line, which moves with the
-      // boundary when that boundary has a neighbor across the gap.
-      const rightAcross = direction.includes("e")
-        ? others.filter(([, win]) => near(win.x, oldRight + SNAP_GAP))
-        : []
-      const rightAligned =
-        rightAcross.length > 0
-          ? others.filter(([, win]) => near(win.x + win.width, oldRight))
-          : []
-      const leftAcross = direction.includes("w")
-        ? others.filter(([, win]) =>
-            near(win.x + win.width, oldLeft - SNAP_GAP)
-          )
-        : []
-      const leftAligned =
-        leftAcross.length > 0
-          ? others.filter(([, win]) => near(win.x, oldLeft))
-          : []
-      const belowAcross = direction.includes("s")
-        ? others.filter(([, win]) => near(win.y, oldBottom + SNAP_GAP))
-        : []
-      const belowAligned =
-        belowAcross.length > 0
-          ? others.filter(([, win]) => near(win.y + win.height, oldBottom))
-          : []
-      const aboveAcross = direction.includes("n")
-        ? others.filter(([, win]) =>
-            near(win.y + win.height, oldTop - SNAP_GAP)
-          )
-        : []
-      const aboveAligned =
-        aboveAcross.length > 0
-          ? others.filter(([, win]) => near(win.y, oldTop))
-          : []
-
-      const minWidthDelta = (wins: [string, AppWindow][]) =>
-        Math.min(...wins.map(([, win]) => Math.max(0, win.width - MIN_WIDTH)))
-      const minHeightDelta = (wins: [string, AppWindow][]) =>
-        Math.min(...wins.map(([, win]) => Math.max(0, win.height - MIN_HEIGHT)))
-
-      const deltas = { e: 0, w: 0, s: 0, n: 0 }
-      if (direction.includes("e")) {
-        let delta = next.x + next.width - oldRight
-        if (delta > 0 && rightAcross.length > 0) {
-          delta = Math.min(delta, minWidthDelta(rightAcross))
-        } else if (delta < 0 && rightAligned.length > 0) {
-          delta = Math.max(delta, -minWidthDelta(rightAligned))
-        }
-        if (delta !== next.x + next.width - oldRight) {
-          next = {
-            ...next,
-            width: Math.max(0, oldRight + delta - next.x),
-          }
-        }
-        deltas.e = delta
-      }
-      if (direction.includes("w")) {
-        let delta = next.x - oldLeft
-        if (delta < 0 && leftAcross.length > 0) {
-          delta = Math.max(delta, -minWidthDelta(leftAcross))
-        } else if (delta > 0 && leftAligned.length > 0) {
-          delta = Math.min(delta, minWidthDelta(leftAligned))
-        }
-        if (delta !== next.x - oldLeft) {
-          const newX = oldLeft + delta
-          next = { ...next, x: newX, width: Math.max(0, oldRight - newX) }
-        }
-        deltas.w = delta
-      }
-      if (direction.includes("s")) {
-        let delta = next.y + next.height - oldBottom
-        if (delta > 0 && belowAcross.length > 0) {
-          delta = Math.min(delta, minHeightDelta(belowAcross))
-        } else if (delta < 0 && belowAligned.length > 0) {
-          delta = Math.max(delta, -minHeightDelta(belowAligned))
-        }
-        if (delta !== next.y + next.height - oldBottom) {
-          next = {
-            ...next,
-            height: Math.max(0, oldBottom + delta - next.y),
-          }
-        }
-        deltas.s = delta
-      }
-      if (direction.includes("n")) {
-        let delta = next.y - oldTop
-        if (delta < 0 && aboveAcross.length > 0) {
-          delta = Math.max(delta, -minHeightDelta(aboveAcross))
-        } else if (delta > 0 && aboveAligned.length > 0) {
-          delta = Math.min(delta, minHeightDelta(aboveAligned))
-        }
-        if (delta !== next.y - oldTop) {
-          const newY = oldTop + delta
-          next = { ...next, y: newY, height: Math.max(0, oldBottom - newY) }
-        }
-        deltas.n = delta
-      }
-
+      next = result.rect
+      const neighborIds = Object.keys(result.updates)
       if (
         next.x === target.x &&
         next.y === target.y &&
@@ -469,66 +366,14 @@ export const useWindowStore = create<WindowStore>()((set, get) => ({
       }
 
       const windows = { ...state.windows }
-      const affected = new Set<string>()
-      if (deltas.e !== 0) {
-        for (const [neighborId, win] of rightAcross) {
-          affected.add(neighborId)
-          windows[neighborId] = {
-            ...win,
-            x: win.x + deltas.e,
-            width: win.width - deltas.e,
-          }
-        }
-        for (const [neighborId, win] of rightAligned) {
-          affected.add(neighborId)
-          windows[neighborId] = { ...win, width: win.width + deltas.e }
+      for (const neighborId of neighborIds) {
+        windows[neighborId] = {
+          ...windows[neighborId],
+          ...result.updates[neighborId],
         }
       }
-      if (deltas.w !== 0) {
-        for (const [neighborId, win] of leftAcross) {
-          affected.add(neighborId)
-          windows[neighborId] = { ...win, width: win.width + deltas.w }
-        }
-        for (const [neighborId, win] of leftAligned) {
-          affected.add(neighborId)
-          windows[neighborId] = {
-            ...win,
-            x: win.x + deltas.w,
-            width: win.width - deltas.w,
-          }
-        }
-      }
-      if (deltas.s !== 0) {
-        for (const [neighborId, win] of belowAcross) {
-          affected.add(neighborId)
-          windows[neighborId] = {
-            ...win,
-            y: win.y + deltas.s,
-            height: win.height - deltas.s,
-          }
-        }
-        for (const [neighborId, win] of belowAligned) {
-          affected.add(neighborId)
-          windows[neighborId] = { ...win, height: win.height + deltas.s }
-        }
-      }
-      if (deltas.n !== 0) {
-        for (const [neighborId, win] of aboveAcross) {
-          affected.add(neighborId)
-          windows[neighborId] = { ...win, height: win.height + deltas.n }
-        }
-        for (const [neighborId, win] of aboveAligned) {
-          affected.add(neighborId)
-          windows[neighborId] = {
-            ...win,
-            y: win.y + deltas.n,
-            height: win.height - deltas.n,
-          }
-        }
-      }
-
       windows[id] =
-        affected.size > 0
+        neighborIds.length > 0
           ? { ...target, ...next }
           : { ...target, ...next, snapped: null, restore: null }
       return { windows }

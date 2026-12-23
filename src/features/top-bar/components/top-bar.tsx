@@ -12,13 +12,12 @@ import {
 } from "lucide-react"
 
 import { Card } from "@/components/ui/card"
-import { useBattery } from "@/hooks/use-battery"
+import { BatteryIcon } from "@/features/top-bar/components/battery-icon"
+import { CalendarMenu } from "@/features/top-bar/components/calendar-menu"
+import { ControlCenterMenu } from "@/features/top-bar/components/control-center-menu"
+import { WorkspaceSwitcher } from "@/features/top-bar/components/workspace-switcher"
+import { useBattery } from "@/features/top-bar/hooks/use-battery"
 import { useSettingsStore } from "@/store/settings"
-
-import { BatteryIcon } from "./battery-icon"
-import { CalendarMenu } from "./calendar-menu"
-import { ControlCenterMenu } from "./control-center-menu"
-import { WorkspaceSwitcher } from "./workspace-switcher"
 
 function BatteryStatusIcon() {
   const battery = useBattery()

@@ -1,0 +1,22 @@
+import type { PointerEvent } from "react"
+
+import { RESIZE_HANDLES } from "@/features/window-manager/resize-config"
+import type { ResizeDirection } from "@/lib/window-geometry"
+import { cn } from "@/lib/utils"
+
+export function WindowResizeHandles({
+  onResizeStart,
+}: {
+  onResizeStart: (
+    direction: ResizeDirection
+  ) => (event: PointerEvent<HTMLDivElement>) => void
+}) {
+  return RESIZE_HANDLES.map((handle) => (
+    <div
+      key={handle.direction}
+      aria-hidden="true"
+      onPointerDown={onResizeStart(handle.direction)}
+      className={cn("absolute touch-none", handle.className)}
+    />
+  ))
+}

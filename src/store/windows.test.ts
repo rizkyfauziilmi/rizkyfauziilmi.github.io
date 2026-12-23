@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest"
 
-import type { AppId } from "@/components/dashboard/apps"
+import type { AppId } from "@/lib/apps"
 
-import { useWindowStore, type AppWindow } from "./windows"
+import { useWindowStore, type AppWindow } from "@/store/windows"
 
 function resetStore() {
   useWindowStore.setState({

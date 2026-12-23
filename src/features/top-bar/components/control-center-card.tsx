@@ -1,18 +1,10 @@
 import {
-  Bluetooth,
-  ChevronRight,
-  Coffee,
-  LayoutGrid,
   Lock,
   LogOut,
-  MoonStar,
-  Plane,
   Power,
   Settings,
   Sun,
-  SunMoon,
   Volume2,
-  Wifi,
   type LucideIcon,
 } from "lucide-react"
 
@@ -26,97 +18,12 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
 import { Slider } from "@/components/ui/slider"
-import { Toggle } from "@/components/ui/toggle"
-import { useTheme } from "@/components/theme-provider"
-import { useBattery } from "@/hooks/use-battery"
-import {
-  type ToggleKey,
-  type ToggleState,
-  useSettingsStore,
-} from "@/store/settings"
-
-import { BatteryIcon } from "./battery-icon"
-
-type QuickSetting = {
-  icon: LucideIcon
-  label: string
-  id?: ToggleKey
-  defaultPressed?: boolean
-  hasSubmenu?: boolean
-  themeToggle?: boolean
-}
-
-const quickSettings: QuickSetting[] = [
-  {
-    id: "wifi",
-    icon: Wifi,
-    label: "Wi-Fi",
-    defaultPressed: true,
-    hasSubmenu: true,
-  },
-  { id: "bluetooth", icon: Bluetooth, label: "Bluetooth", hasSubmenu: true },
-  { id: "airplane", icon: Plane, label: "Airplane Mode" },
-  { id: "nightLight", icon: MoonStar, label: "Night Light" },
-  { icon: SunMoon, label: "Dark Mode", themeToggle: true },
-  { id: "caffeine", icon: Coffee, label: "Caffeine" },
-]
-
-function QuickToggle({
-  icon: Icon,
-  label,
-  id,
-  defaultPressed,
-  hasSubmenu,
-  state,
-  onToggle,
-}: QuickSetting & {
-  state: ToggleState
-  onToggle: (key: ToggleKey) => void
-}) {
-  return (
-    <Toggle
-      variant="quick"
-      size="lg"
-      pressed={id ? state[id] : undefined}
-      defaultPressed={id ? undefined : defaultPressed}
-      onPressedChange={id ? () => onToggle(id) : undefined}
-      aria-label={label}
-    >
-      <Icon className="size-4" />
-      <span className="truncate">{label}</span>
-      {hasSubmenu && <ChevronRight className="ml-auto size-3.5 opacity-60" />}
-    </Toggle>
-  )
-}
-
-function ThemeToggle() {
-  const { theme, setTheme } = useTheme()
-  const prefersDark =
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-color-scheme: dark)").matches
-  const isDark = theme === "dark" || (theme === "system" && prefersDark)
-
-  return (
-    <Toggle
-      variant="quick"
-      size="lg"
-      pressed={isDark}
-      onPressedChange={(pressed) => setTheme(pressed ? "dark" : "light")}
-      aria-label="Dark Mode"
-    >
-      <SunMoon className="size-4" />
-      <span className="truncate">Dark Mode</span>
-    </Toggle>
-  )
-}
+import { BatteryIcon } from "@/features/top-bar/components/battery-icon"
+import { QuickSettingsGrid } from "@/features/top-bar/components/quick-settings"
+import { useBattery } from "@/features/top-bar/hooks/use-battery"
+import type { ToggleKey, ToggleState } from "@/store/settings"
 
 function SliderRow({
   icon: Icon,
@@ -165,7 +72,7 @@ function BatteryItem() {
   )
 }
 
-function ControlCenterCard({
+export function ControlCenterCard({
   quickSettings: state,
   onToggle,
   volume,
@@ -183,20 +90,7 @@ function ControlCenterCard({
   return (
     <Card className="w-full gap-3 rounded-3xl py-3 [--card-spacing:--spacing(3)]">
       <CardContent className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-2">
-          {quickSettings.map((setting) =>
-            setting.themeToggle ? (
-              <ThemeToggle key={setting.label} />
-            ) : (
-              <QuickToggle
-                key={setting.label}
-                {...setting}
-                state={state}
-                onToggle={onToggle}
-              />
-            )
-          )}
-        </div>
+        <QuickSettingsGrid state={state} onToggle={onToggle} />
 
         <div className="flex flex-col gap-2.5">
           <BatteryItem />
@@ -264,41 +158,5 @@ function ControlCenterCard({
         </div>
       </CardContent>
     </Card>
-  )
-}
-
-export function ControlCenterMenu() {
-  const settings = useSettingsStore()
-  return (
-    <Popover>
-      <PopoverTrigger
-        render={
-          <Button
-            variant="tile"
-            size="icon-sm"
-            aria-label="Open control center"
-            className="rounded-lg"
-          />
-        }
-      >
-        <LayoutGrid />
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        alignOffset={-12}
-        sideOffset={16}
-        className="w-[360px] max-w-[calc(100vw-1rem)] gap-0 rounded-3xl bg-transparent p-0 shadow-xl ring-0"
-      >
-        <PopoverTitle className="sr-only">Control center</PopoverTitle>
-        <ControlCenterCard
-          quickSettings={settings}
-          onToggle={settings.toggle}
-          volume={settings.volume}
-          brightness={settings.brightness}
-          onVolumeChange={settings.setVolume}
-          onBrightnessChange={settings.setBrightness}
-        />
-      </PopoverContent>
-    </Popover>
   )
 }

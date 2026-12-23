@@ -1,0 +1,135 @@
+import * as React from "react"
+import { useDragControls } from "motion/react"
+
+import type { WindowMotion } from "@/features/window-manager/hooks/use-window-motion"
+import { useWindowRestore } from "@/features/window-manager/hooks/use-window-restore"
+import { detectSnapZone } from "@/lib/window-geometry"
+import { useWindowStore, type AppWindow } from "@/store/windows"
+
+export function useWindowDrag(win: AppWindow, motion: WindowMotion) {
+  const dragControls = useDragControls()
+  const { beginRestoreGesture } = useWindowRestore(win.id, motion, (event) =>
+    dragControls.start(event)
+  )
+  const dragRaf = React.useRef(0)
+  const dragPoint = React.useRef<{ x: number; y: number } | null>(null)
+  const lastTitlePress = React.useRef<{
+    time: number
+    x: number
+    y: number
+  } | null>(null)
+  const suppressTitleDoubleClick = React.useRef(false)
+  const suppressTimer = React.useRef(0)
+  const titleDragMoved = React.useRef(false)
+
+  const focusWindow = useWindowStore((state) => state.focusWindow)
+  const toggleMaximize = useWindowStore((state) => state.toggleMaximize)
+
+  React.useEffect(() => {
+    return () => {
+      if (dragRaf.current) cancelAnimationFrame(dragRaf.current)
+      window.clearTimeout(suppressTimer.current)
+      const state = useWindowStore.getState()
+      if (state.interaction?.id === win.id) state.endInteraction(win.id)
+    }
+  }, [win.id])
+
+  const handleTitlePointerDown = (
+    event: React.PointerEvent<HTMLDivElement>
+  ) => {
+    if (event.button !== 0) return
+    if ((event.target as HTMLElement).closest("[data-window-control]")) return
+    const now = Date.now()
+    const last = lastTitlePress.current
+    const isDoublePress =
+      last !== null &&
+      now - last.time < 400 &&
+      Math.abs(event.clientX - last.x) < 6 &&
+      Math.abs(event.clientY - last.y) < 6
+    lastTitlePress.current = { time: now, x: event.clientX, y: event.clientY }
+    if (win.maximized) {
+      if (isDoublePress) {
+        suppressTitleDoubleClick.current = true
+        window.clearTimeout(suppressTimer.current)
+        suppressTimer.current = window.setTimeout(() => {
+          suppressTitleDoubleClick.current = false
+        }, 500)
+      } else {
+        titleDragMoved.current = false
+      }
+      focusWindow(win.id)
+      beginRestoreGesture(event, "maximize", isDoublePress)
+      return
+    }
+    if (win.snapped) {
+      if (!isDoublePress) titleDragMoved.current = false
+      focusWindow(win.id)
+      beginRestoreGesture(event, "snap")
+      return
+    }
+    if (!isDoublePress) titleDragMoved.current = false
+    focusWindow(win.id)
+    dragControls.start(event)
+  }
+
+  const handleTitleDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest("[data-window-control]")) return
+    if (suppressTitleDoubleClick.current) {
+      suppressTitleDoubleClick.current = false
+      titleDragMoved.current = false
+      return
+    }
+    if (titleDragMoved.current) {
+      titleDragMoved.current = false
+      return
+    }
+    toggleMaximize(win.id)
+  }
+
+  const handleDragStart = () => {
+    titleDragMoved.current = true
+    useWindowStore.getState().beginInteraction(win.id, "grabbing")
+  }
+
+  const handleDrag = (point: { x: number; y: number }) => {
+    dragPoint.current = point
+    if (dragRaf.current) return
+    dragRaf.current = requestAnimationFrame(() => {
+      dragRaf.current = 0
+      const state = useWindowStore.getState()
+      state.moveWindow(win.id, motion.x.get(), motion.y.get())
+      const current = dragPoint.current
+      if (!current) return
+      const zone = detectSnapZone(current.x, current.y, state.bounds)
+      state.setSnapPreview(zone ? { id: win.id, zone } : null)
+    })
+  }
+
+  const handleDragEnd = (point: { x: number; y: number }) => {
+    if (dragRaf.current) {
+      cancelAnimationFrame(dragRaf.current)
+      dragRaf.current = 0
+    }
+    dragPoint.current = null
+    const state = useWindowStore.getState()
+    const target = detectSnapZone(point.x, point.y, state.bounds)
+    state.setSnapPreview(null)
+    if (target === "maximize") {
+      state.toggleMaximize(win.id)
+    } else if (target) {
+      state.snapWindow(win.id, target)
+    } else {
+      state.moveWindow(win.id, motion.x.get(), motion.y.get())
+    }
+    state.endInteraction(win.id)
+  }
+
+  return {
+    dragControls,
+    handleTitlePointerDown,
+    handleTitleDoubleClick,
+    handleDragStart,
+    handleDrag,
+    handleDragEnd,
+  }
+}

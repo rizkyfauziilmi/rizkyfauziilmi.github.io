@@ -1,10 +1,8 @@
 import { Monitor } from "lucide-react"
 
-import { Dock } from "@/components/dashboard/dock"
-import { TopBar } from "@/components/dashboard/top-bar"
-import { WindowLayer } from "@/components/dashboard/windows/window-layer"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { DesktopLayout } from "@/layouts/desktop-layout"
 
 export function App() {
   const isMobile = useIsMobile()
@@ -23,17 +21,7 @@ export function App() {
     )
   }
 
-  return (
-    <div className="flex h-svh w-full flex-col overflow-hidden bg-background bg-[image:var(--wallpaper)] bg-cover bg-center p-2 text-foreground sm:p-3">
-      <div className="flex h-full w-full flex-col gap-2">
-        <TopBar />
-        <main className="relative min-h-0 flex-1 overflow-hidden">
-          <WindowLayer />
-        </main>
-        <Dock />
-      </div>
-    </div>
-  )
+  return <DesktopLayout />
 }
 
 export default App
