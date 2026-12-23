@@ -2,6 +2,7 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
 import { KSE_HOME_URL } from "@/lib/browser"
+import { useSettingsStore } from "@/store/settings"
 import { createPersistStorage } from "@/store/storage"
 
 const HISTORY_LIMIT = 50
@@ -19,9 +20,16 @@ export type BrowserSession = {
   activeTabId: string
 }
 
+export type TabLoad = {
+  online: boolean
+  revision: number
+}
+
 type BrowserStore = {
   sessions: Record<string, BrowserSession>
+  loads: Record<string, Record<string, TabLoad>>
   ensureSession: (windowId: string) => BrowserSession
+  ensureLoads: (windowId: string) => void
   addTab: (windowId: string) => void
   closeTab: (windowId: string, tabId: string) => void
   selectTab: (windowId: string, tabId: string) => void
@@ -30,6 +38,7 @@ type BrowserStore = {
   replace: (windowId: string, url: string) => void
   goBack: (windowId: string) => void
   goForward: (windowId: string) => void
+  reloadActive: (windowId: string) => void
   removeSessions: (windowIds: string[]) => void
   reset: () => void
 }
@@ -57,6 +66,52 @@ function nextTabNumber(tabs: BrowserTab[]): number {
     return match ? Math.max(max, Number(match[1])) : max
   }, 0)
   return maxId + 1
+}
+
+function currentOnline(): boolean {
+  return useSettingsStore.getState().wifi
+}
+
+function nextLoad(previous: TabLoad | undefined, online: boolean): TabLoad {
+  return { online, revision: (previous?.revision ?? 0) + 1 }
+}
+
+function withTabLoad(
+  loads: BrowserStore["loads"],
+  windowId: string,
+  tabId: string,
+  load: TabLoad
+): BrowserStore["loads"] {
+  const windowLoads = loads[windowId] ?? {}
+  return { ...loads, [windowId]: { ...windowLoads, [tabId]: load } }
+}
+
+function withTabUnloaded(
+  loads: BrowserStore["loads"],
+  windowId: string,
+  tabId: string
+): BrowserStore["loads"] {
+  const windowLoads = loads[windowId]
+  if (!windowLoads || !(tabId in windowLoads)) return loads
+  const next = { ...windowLoads }
+  delete next[tabId]
+  return { ...loads, [windowId]: next }
+}
+
+function withHistoryLoad(
+  loads: BrowserStore["loads"],
+  windowId: string,
+  session: BrowserSession
+): BrowserStore["loads"] {
+  const tab = getActiveTab(session)
+  if (!tab) return loads
+  const previous = loads[windowId]?.[tab.id]
+  return withTabLoad(
+    loads,
+    windowId,
+    tab.id,
+    nextLoad(previous, currentOnline())
+  )
 }
 
 function getActiveTab(session: BrowserSession): BrowserTab | undefined {
@@ -93,26 +148,58 @@ export const useBrowserStore = create<BrowserStore>()(
   persist(
     (set, get) => ({
       sessions: {},
+      loads: {},
 
       ensureSession: (windowId) => {
         const existing = get().sessions[windowId]
         if (existing) return existing
         const session = createSession()
+        const load = { online: currentOnline(), revision: 0 }
         set((state) => ({
           sessions: { ...state.sessions, [windowId]: session },
+          loads: {
+            ...state.loads,
+            [windowId]: { [session.activeTabId]: load },
+          },
         }))
         return session
       },
 
+      ensureLoads: (windowId) =>
+        set((state) => {
+          const session = state.sessions[windowId]
+          if (!session) return state
+          const existing = state.loads[windowId] ?? {}
+          const online = currentOnline()
+          let changed = false
+          const next = { ...existing }
+          for (const tab of session.tabs) {
+            if (!next[tab.id]) {
+              next[tab.id] = { online, revision: 0 }
+              changed = true
+            }
+          }
+          if (!changed) return state
+          return { loads: { ...state.loads, [windowId]: next } }
+        }),
+
       addTab: (windowId) => {
         const session = get().ensureSession(windowId)
         const tab = createTab(`tab-${nextTabNumber(session.tabs)}`)
+        const load = { online: currentOnline(), revision: 0 }
         set((state) => ({
           sessions: {
             ...state.sessions,
             [windowId]: {
               tabs: [...session.tabs, tab],
               activeTabId: tab.id,
+            },
+          },
+          loads: {
+            ...state.loads,
+            [windowId]: {
+              ...(state.loads[windowId] ?? {}),
+              [tab.id]: load,
             },
           },
         }))
@@ -137,6 +224,7 @@ export const useBrowserStore = create<BrowserStore>()(
               ...state.sessions,
               [windowId]: { tabs, activeTabId },
             },
+            loads: withTabUnloaded(state.loads, windowId, tabId),
           }
         }),
 
@@ -190,6 +278,7 @@ export const useBrowserStore = create<BrowserStore>()(
           })
           return {
             sessions: { ...state.sessions, [windowId]: next },
+            loads: withHistoryLoad(state.loads, windowId, next),
           }
         }),
 
@@ -202,8 +291,15 @@ export const useBrowserStore = create<BrowserStore>()(
           const history = [...current.history]
           history[current.historyIndex] = url
           const next = replaceTab(session, { ...current, url, history })
+          const previous = state.loads[windowId]?.[current.id]
           return {
             sessions: { ...state.sessions, [windowId]: next },
+            loads: withTabLoad(
+              state.loads,
+              windowId,
+              current.id,
+              nextLoad(previous, currentOnline())
+            ),
           }
         }),
 
@@ -215,6 +311,7 @@ export const useBrowserStore = create<BrowserStore>()(
           if (next === session) return state
           return {
             sessions: { ...state.sessions, [windowId]: next },
+            loads: withHistoryLoad(state.loads, windowId, next),
           }
         }),
 
@@ -226,6 +323,23 @@ export const useBrowserStore = create<BrowserStore>()(
           if (next === session) return state
           return {
             sessions: { ...state.sessions, [windowId]: next },
+            loads: withHistoryLoad(state.loads, windowId, next),
+          }
+        }),
+
+      reloadActive: (windowId) =>
+        set((state) => {
+          const session = state.sessions[windowId]
+          const tab = session && getActiveTab(session)
+          if (!tab) return state
+          const previous = state.loads[windowId]?.[tab.id]
+          return {
+            loads: withTabLoad(
+              state.loads,
+              windowId,
+              tab.id,
+              nextLoad(previous, currentOnline())
+            ),
           }
         }),
 
@@ -233,17 +347,22 @@ export const useBrowserStore = create<BrowserStore>()(
         set((state) => {
           if (windowIds.length === 0) return state
           const sessions = { ...state.sessions }
+          const loads = { ...state.loads }
           let changed = false
           for (const windowId of windowIds) {
             if (windowId in sessions) {
               delete sessions[windowId]
               changed = true
             }
+            if (windowId in loads) {
+              delete loads[windowId]
+              changed = true
+            }
           }
-          return changed ? { sessions } : state
+          return changed ? { sessions, loads } : state
         }),
 
-      reset: () => set({ sessions: {} }),
+      reset: () => set({ sessions: {}, loads: {} }),
     }),
     {
       name: "browser",

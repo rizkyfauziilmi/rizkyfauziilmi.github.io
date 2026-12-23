@@ -19,6 +19,7 @@ import {
 
 import { Card } from "@/components/ui/card"
 import { ThemeProviderContext } from "@/features/theme/theme-context"
+import { WIFI_NETWORK_NAME } from "@/lib/network"
 import { getSystemTheme, type Theme } from "@/lib/theme"
 import { useSettingsStore, type SettingsData } from "@/store/settings"
 
@@ -83,7 +84,9 @@ export function getSettingOsdContent(event: SettingOsdEvent): {
       return {
         Icon: event.enabled ? Wifi : WifiOff,
         title: "Wi-Fi",
-        detail: toggleDetail(event.enabled),
+        detail: event.enabled
+          ? `Connected to ${WIFI_NETWORK_NAME}`
+          : toggleDetail(event.enabled),
       }
     case "bluetooth":
       return {

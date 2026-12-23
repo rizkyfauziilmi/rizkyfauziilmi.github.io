@@ -27,9 +27,9 @@ function seedSession(url: string, extraTabs: string[] = []): BrowserSession {
   return { tabs, activeTabId: "tab-1" }
 }
 
-function render(session: BrowserSession) {
+function render(session: BrowserSession, wifi = true) {
   return renderToString(
-    <BrowserWorkspace windowId={WINDOW_ID} session={session} />
+    <BrowserWorkspace windowId={WINDOW_ID} session={session} wifi={wifi} />
   )
 }
 
@@ -120,6 +120,30 @@ describe("BrowserWorkspace", () => {
 
     expect(html).toContain("No pages for “do a barrel roll”")
     expect(html).toContain("Consider it rolled.")
+    expectNoExternalDocument(html)
+  })
+
+  it("renders the offline page when a page loads while Wi-Fi is off", () => {
+    const html = render(seedSession(buildSearchUrl("nida")), false)
+
+    expect(html).toContain("KSE network offline")
+    expect(html).toContain("No internet connection.")
+    expect(html).toContain("Wi-Fi is turned off.")
+    expect(html).toContain("KyraNet")
+    expect(html).toContain("ERR_INTERNET_DISCONNECTED")
+    expect(html).toContain('aria-label="Address bar"')
+    expect(html).not.toContain("1 page for “nida”")
+    expect(html).not.toContain("Prayer times and reminders")
+    expectNoExternalDocument(html)
+  })
+
+  it("keeps the snake game playable while offline", () => {
+    const html = render(seedSession(buildSearchUrl("snake")), false)
+
+    expect(html).toContain("Secret page unlocked")
+    expect(html).toContain("KSE Snake")
+    expect(html).not.toContain("KSE network offline")
+    expect(html).not.toContain("ERR_INTERNET_DISCONNECTED")
     expectNoExternalDocument(html)
   })
 

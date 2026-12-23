@@ -72,8 +72,12 @@ describe("SettingOsd events", () => {
       title: "Wi-Fi",
       detail: "Turned off",
     })
-    expect(getSettingOsdContent({ type: "wifi", enabled: true }).Icon).toBe(
-      Wifi
+    expect(getSettingOsdContent({ type: "wifi", enabled: true })).toMatchObject(
+      {
+        Icon: Wifi,
+        title: "Wi-Fi",
+        detail: "Connected to KyraNet",
+      }
     )
     expect(getSettingOsdContent({ type: "airplane", enabled: true }).Icon).toBe(
       Plane
