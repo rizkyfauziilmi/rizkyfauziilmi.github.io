@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge"
-import { TechIcon } from "@/features/browser/components/tech-icon"
+import { TechIcon } from "@/features/browser/components/project/tech-icon"
 
 type StackBadgeProps = {
   name: string

@@ -1,6 +1,6 @@
-import { LockScreen } from "@/features/session/components/lock-screen"
-import { LogoutScreen } from "@/features/session/components/logout-screen"
-import { ShutdownScreen } from "@/features/session/components/shutdown-screen"
+import { LockScreen } from "@/features/session/components/screens/lock-screen"
+import { LogoutScreen } from "@/features/session/components/screens/logout-screen"
+import { ShutdownScreen } from "@/features/session/components/screens/shutdown-screen"
 import { getUser } from "@/lib/session"
 import { useSessionStore } from "@/store/session"
 

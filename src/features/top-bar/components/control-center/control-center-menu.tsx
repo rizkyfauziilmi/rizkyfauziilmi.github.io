@@ -8,8 +8,8 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import { ControlCenterCard } from "@/features/top-bar/components/control-center-card"
-import { SessionActionsOverlay } from "@/features/session/components/session-actions-overlay"
+import { ControlCenterCard } from "@/features/top-bar/components/control-center/control-center-card"
+import { SessionActionsOverlay } from "@/features/session/components/actions/session-actions-overlay"
 import { useSessionStore } from "@/store/session"
 import { useSettingsStore } from "@/store/settings"
 

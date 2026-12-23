@@ -111,13 +111,13 @@ Add shadcn components with `pnpm dlx shadcn@latest add <component>`.
 src/
   components/ui/     shadcn/Base UI primitives (presentational, reusable)
   features/          feature UI and hooks
-    browser/         KSE fake browser: tabs, toolbar, search, README project and blocked pages
+    browser/         KSE fake browser: shell, pages, search, project, shared components
     dock/            dock rendering, items, visibility
     osd/             setting-change OSD
-    session/         lock, logout, shutdown, auto-lock
+    session/         lock, logout, shutdown, auto-lock (screens, actions components)
     terminal/        lazy xterm.js easter egg
     theme/           theme provider, night light, brightness
-    top-bar/         calendar, workspace switcher, control center, battery
+    top-bar/         top bar with status and control-center components
     window-manager/  window layer, drag/resize/restore hooks
   hooks/             shared hooks (`use-mobile`)
   layouts/           desktop shell composition

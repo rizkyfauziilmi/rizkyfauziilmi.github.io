@@ -13,7 +13,7 @@ import {
   ComboboxValue,
   useComboboxAnchor,
 } from "@/components/ui/combobox"
-import { TechIcon } from "@/features/browser/components/tech-icon"
+import { TechIcon } from "@/features/browser/components/project/tech-icon"
 import type { SiteFilterOptions, SiteFilters } from "@/lib/browser"
 
 type ProjectFiltersProps = {

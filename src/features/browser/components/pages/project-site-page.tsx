@@ -4,14 +4,14 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
-import { ProjectReadme } from "@/features/browser/components/project-readme"
-import { StackBadge } from "@/features/browser/components/stack-badge"
-import { GitHubIcon } from "@/features/browser/components/tech-icon"
+import { ProjectReadme } from "@/features/browser/components/project/project-readme"
+import { StackBadge } from "@/features/browser/components/project/stack-badge"
+import { GitHubIcon } from "@/features/browser/components/project/tech-icon"
 import {
   ACCENT_PANEL,
   ACCENT_TILE,
   SiteMark,
-} from "@/features/browser/components/site-mark"
+} from "@/features/browser/components/shared/site-mark"
 import { buildSearchUrl, getSiteAddress } from "@/lib/browser"
 import type { SiteEntry } from "@/lib/projects"
 import { fetchProjectReadme } from "@/lib/readme"

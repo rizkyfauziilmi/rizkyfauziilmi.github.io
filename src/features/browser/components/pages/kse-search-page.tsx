@@ -3,12 +3,12 @@ import { ShieldOff } from "lucide-react"
 import { motion, useReducedMotion } from "motion/react"
 
 import { Button } from "@/components/ui/button"
-import { KseSearchForm } from "@/features/browser/components/kse-search-form"
-import { KseLogo } from "@/features/browser/components/kse-logo"
-import { ProjectFilters } from "@/features/browser/components/project-filters"
-import { SiteResults } from "@/features/browser/components/site-results"
-import { SnakeGame } from "@/features/browser/components/snake-game"
-import { TrySuggestions } from "@/features/browser/components/try-suggestions"
+import { KseSearchForm } from "@/features/browser/components/search/kse-search-form"
+import { KseLogo } from "@/features/browser/components/shared/kse-logo"
+import { ProjectFilters } from "@/features/browser/components/search/project-filters"
+import { SiteResults } from "@/features/browser/components/search/site-results"
+import { SnakeGame } from "@/features/browser/components/search/snake-game"
+import { TrySuggestions } from "@/features/browser/components/search/try-suggestions"
 import {
   EMPTY_SITE_FILTERS,
   filterSites,

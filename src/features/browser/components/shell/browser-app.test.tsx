@@ -1,7 +1,7 @@
 import { renderToString } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
-import { BrowserWorkspace } from "@/features/browser/components/browser-app"
+import { BrowserWorkspace } from "@/features/browser/components/shell/browser-app"
 import { buildSearchUrl, KSE_HOME_URL } from "@/lib/browser"
 import type { BrowserSession } from "@/store/browser"
 

@@ -2,7 +2,7 @@ import * as React from "react"
 import { House, Pin, PinOff, Plus, Search, ShieldOff, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { SiteMark } from "@/features/browser/components/site-mark"
+import { SiteMark } from "@/features/browser/components/shared/site-mark"
 import {
   getPageTitle,
   resolveBrowserUrl,

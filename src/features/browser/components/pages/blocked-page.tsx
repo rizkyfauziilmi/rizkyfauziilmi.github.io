@@ -2,9 +2,9 @@ import * as React from "react"
 import { House, ShieldOff } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { KseSearchForm } from "@/features/browser/components/kse-search-form"
-import { KseLogo } from "@/features/browser/components/kse-logo"
-import { TrySuggestions } from "@/features/browser/components/try-suggestions"
+import { KseSearchForm } from "@/features/browser/components/search/kse-search-form"
+import { KseLogo } from "@/features/browser/components/shared/kse-logo"
+import { TrySuggestions } from "@/features/browser/components/search/try-suggestions"
 
 type BlockedPageProps = {
   attemptedUrl: string

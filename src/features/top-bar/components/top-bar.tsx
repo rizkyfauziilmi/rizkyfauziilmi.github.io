@@ -12,10 +12,10 @@ import {
 } from "lucide-react"
 
 import { Card } from "@/components/ui/card"
-import { BatteryIcon } from "@/features/top-bar/components/battery-icon"
-import { CalendarMenu } from "@/features/top-bar/components/calendar-menu"
-import { ControlCenterMenu } from "@/features/top-bar/components/control-center-menu"
-import { WorkspaceSwitcher } from "@/features/top-bar/components/workspace-switcher"
+import { BatteryIcon } from "@/features/top-bar/components/status/battery-icon"
+import { CalendarMenu } from "@/features/top-bar/components/status/calendar-menu"
+import { ControlCenterMenu } from "@/features/top-bar/components/control-center/control-center-menu"
+import { WorkspaceSwitcher } from "@/features/top-bar/components/status/workspace-switcher"
 import { useBattery } from "@/features/top-bar/hooks/use-battery"
 import { useSettingsStore } from "@/store/settings"
 

@@ -2,7 +2,7 @@ import * as React from "react"
 
 import { Dock } from "@/features/dock/components/dock"
 import { SettingOsd } from "@/features/osd/components/setting-osd"
-import { SessionOverlay } from "@/features/session/components/session-overlay"
+import { SessionOverlay } from "@/features/session/components/screens/session-overlay"
 import { useAutoLock } from "@/features/session/hooks/use-auto-lock"
 import { Brightness } from "@/features/theme/components/brightness"
 import { NightLight } from "@/features/theme/components/night-light"
@@ -19,7 +19,7 @@ const TerminalApp = React.lazy(() =>
 )
 
 const BrowserApp = React.lazy(() =>
-  import("@/features/browser/components/browser-app").then((module) => ({
+  import("@/features/browser/components/shell/browser-app").then((module) => ({
     default: module.BrowserApp,
   }))
 )

@@ -2,7 +2,7 @@ import * as React from "react"
 import { Power } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { ShutdownDialog } from "@/features/session/components/shutdown-dialog"
+import { ShutdownDialog } from "@/features/session/components/actions/shutdown-dialog"
 
 export function ShutdownButton() {
   const [open, setOpen] = React.useState(false)

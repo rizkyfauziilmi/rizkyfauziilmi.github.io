@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest"
 import {
   SessionActionsOverlay,
   toggleConfirmation,
-} from "@/features/session/components/session-actions-overlay"
+} from "@/features/session/components/actions/session-actions-overlay"
 import { MACHINE, USER } from "@/lib/profile"
 
 const noop = () => {}

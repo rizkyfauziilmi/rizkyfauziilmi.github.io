@@ -1,11 +1,11 @@
 import { renderToString } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
-import { ProjectReadme } from "@/features/browser/components/project-readme"
+import { ProjectReadme } from "@/features/browser/components/project/project-readme"
 import {
   ProjectSiteDetails,
   ProjectSitePage,
-} from "@/features/browser/components/project-site-page"
+} from "@/features/browser/components/pages/project-site-page"
 import { PROJECT_SITES } from "@/lib/projects"
 
 const NIDA = PROJECT_SITES[0]

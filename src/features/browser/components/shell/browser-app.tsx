@@ -1,11 +1,11 @@
 import * as React from "react"
 
-import { BlockedPage } from "@/features/browser/components/blocked-page"
-import { BrowserTabStrip } from "@/features/browser/components/browser-tab-strip"
-import { BrowserToolbar } from "@/features/browser/components/browser-toolbar"
-import { KseHomePage } from "@/features/browser/components/kse-home-page"
-import { KseSearchPage } from "@/features/browser/components/kse-search-page"
-import { ProjectSitePage } from "@/features/browser/components/project-site-page"
+import { BlockedPage } from "@/features/browser/components/pages/blocked-page"
+import { BrowserTabStrip } from "@/features/browser/components/shell/browser-tab-strip"
+import { BrowserToolbar } from "@/features/browser/components/shell/browser-toolbar"
+import { KseHomePage } from "@/features/browser/components/pages/kse-home-page"
+import { KseSearchPage } from "@/features/browser/components/pages/kse-search-page"
+import { ProjectSitePage } from "@/features/browser/components/pages/project-site-page"
 import {
   buildSearchUrl,
   EMPTY_SITE_FILTERS,
