@@ -190,6 +190,22 @@ describe("BrowserWorkspace", () => {
     expectNoExternalDocument(html)
   })
 
+  it("renders the 404 page for unknown internal paths and internal blocked links", () => {
+    for (const url of [
+      "https://www.kse.com/searsch?q=as",
+      "https://www.kse.com/blocked?url=https%3A%2F%2Fwww.kse.com%2Fsearsch%3Fq%3Das",
+    ]) {
+      const html = render(seedSession(url))
+
+      expect(html).toContain("KSE error 404")
+      expect(html).toContain("Page not found.")
+      expect(html).toContain("https://www.kse.com/searsch?q=as")
+      expect(html).toContain("Back to KSE")
+      expect(html).not.toContain("This address isn&#x27;t on KSE.")
+      expectNoExternalDocument(html)
+    }
+  })
+
   it("renders the blocked page for unknown URLs", () => {
     const html = render(seedSession("https://example.com/outside"))
 
@@ -198,6 +214,19 @@ describe("BrowserWorkspace", () => {
     expect(html).toContain("never renders iframes")
     expect(html).toContain("blocked?url=")
     expect(html).not.toContain("secret")
+    expectNoExternalDocument(html)
+  })
+
+  it("renders the blocked page for an external blocked link", () => {
+    const html = render(
+      seedSession(
+        "https://www.kse.com/blocked?url=https%3A%2F%2Fwww.google.com%2F"
+      )
+    )
+
+    expect(html).toContain("This address isn&#x27;t on KSE.")
+    expect(html).toContain("https://www.google.com/")
+    expect(html).not.toContain("Page not found.")
     expectNoExternalDocument(html)
   })
 })

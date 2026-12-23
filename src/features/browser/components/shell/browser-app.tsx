@@ -1,12 +1,11 @@
 import * as React from "react"
 
 import { Spinner } from "@/components/ui/spinner"
-import { BlockedPage } from "@/features/browser/components/pages/blocked-page"
+import { ErrorPage } from "@/features/browser/components/pages/error-page"
 import { BrowserTabStrip } from "@/features/browser/components/shell/browser-tab-strip"
 import { BrowserToolbar } from "@/features/browser/components/shell/browser-toolbar"
 import { KseHomePage } from "@/features/browser/components/pages/kse-home-page"
 import { KseSearchPage } from "@/features/browser/components/pages/kse-search-page"
-import { OfflinePage } from "@/features/browser/components/pages/offline-page"
 import { ProjectSitePage } from "@/features/browser/components/pages/project-site-page"
 import {
   buildSearchUrl,
@@ -155,8 +154,17 @@ export function BrowserWorkspace({
                 onNavigate={openSite}
               />
             )}
+            {target.page.kind === "not-found" && (
+              <ErrorPage
+                kind="not-found"
+                attemptedUrl={target.page.attemptedUrl}
+                onHome={goHome}
+                onSearch={search}
+              />
+            )}
             {target.page.kind === "blocked" && (
-              <BlockedPage
+              <ErrorPage
+                kind="blocked"
                 attemptedUrl={target.page.attemptedUrl}
                 onHome={goHome}
                 onSearch={search}
@@ -164,7 +172,7 @@ export function BrowserWorkspace({
             )}
           </>
         ) : (
-          <OfflinePage />
+          <ErrorPage kind="offline" />
         )}
       </div>
     </div>

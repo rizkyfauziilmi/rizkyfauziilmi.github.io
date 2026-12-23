@@ -43,7 +43,7 @@
 - **Desktop shell** — wallpaper, top bar, dock, draggable/resizable windows, edge snap, and desktop-only layout.
 - **Control center** — Wi-Fi with signal strengths, synthetic latency, password challenges, click-to-disconnect, inline auto-connect toggle, and remembered unlocked networks; Bluetooth, airplane mode, night light, dark mode, caffeine, volume, brightness, calendar, workspace switcher, and battery.
 - **Theme & OSD** — light/dark/system theme, night light, brightness dimming, and contextual setting OSD.
-- **Browser (KSE)** — fake search engine with tabs, per-tab history, address bar, project pages with sanitized GitHub READMEs, theme/stack filters, blocked page, and offline page.
+- **Browser (KSE)** — fake search engine with tabs, per-tab history, address bar, project pages with sanitized GitHub READMEs, theme/stack filters, and integrated error pages (404, blocked, offline).
 - **Browser extras** — Wi-Fi latency page spinner, per-window page cache, `snake` game, `do a barrel roll`, and "I'm Feeling Lucky".
 - **Terminal** — lazy xterm.js shell with fake filesystem, history, tab completion, persistent sessions, and `theme`/`open`/`exit` commands.
 - **Session** — lock screen with SHA-256 password, user chooser, logout, shutdown, 15-minute auto-lock, and persisted settings/theme/session.
@@ -87,7 +87,7 @@ Add shadcn components with `pnpm dlx shadcn@latest add <component>`.
 src/
   components/ui/     shadcn/Base UI primitives (presentational, reusable)
   features/          feature UI and hooks
-    browser/         KSE fake browser: shell, pages (with offline error), search, project, shared components
+    browser/         KSE fake browser: shell, pages (with integrated error page), search, project, shared components
     dock/            dock rendering, items, visibility
     osd/             setting-change OSD
     session/         lock, logout, shutdown, auto-lock (screens, actions components)

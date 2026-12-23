@@ -167,12 +167,53 @@ describe("KSE URLs", () => {
     expect(resolveBrowserUrl("https://kyra.kse.com").page.kind).toBe("blocked")
   })
 
-  it("blocks external hosts, unknown paths, ports, credentials, and other schemes", () => {
+  it("marks unknown paths on declared KSE hosts as not found", () => {
+    for (const raw of [
+      "https://www.kse.com/searsch?q=as",
+      "https://www.kse.com/unknown",
+      "https://nida.kse.com/docs",
+    ]) {
+      expect(resolveBrowserUrl(raw)).toEqual({
+        url: raw,
+        page: { kind: "not-found", attemptedUrl: raw },
+      })
+    }
+
+    const typo = "https://www.kse.com/searsch?q=as"
+    expect(
+      resolveBrowserUrl(
+        `https://www.kse.com/blocked?url=${encodeURIComponent(typo)}`
+      )
+    ).toEqual({
+      url: typo,
+      page: { kind: "not-found", attemptedUrl: typo },
+    })
+    expect(
+      resolveBrowserUrl(
+        "https://www.kse.com/blocked?url=https%3A%2F%2Fwww.google.com%2F"
+      )
+    ).toEqual({
+      url: "https://www.kse.com/blocked?url=https%3A%2F%2Fwww.google.com%2F",
+      page: { kind: "blocked", attemptedUrl: "https://www.google.com/" },
+    })
+    expect(
+      resolveBrowserUrl(
+        "https://www.kse.com/blocked?url=https%3A%2F%2Fwww.kse.com%2Fsearch%3Fq%3Dnida"
+      )
+    ).toEqual({
+      url: "https://www.kse.com/search?q=nida",
+      page: {
+        kind: "search",
+        query: "nida",
+        filters: EMPTY_SITE_FILTERS,
+      },
+    })
+  })
+
+  it("blocks external hosts, ports, credentials, and other schemes", () => {
     const cases = [
       "https://example.com",
       "http://google.com/search?q=nida",
-      "https://nida.kse.com/docs",
-      "https://www.kse.com/unknown",
       "https://nida.kse.com:8443",
       "https://user:pass@nida.kse.com",
       "ftp://nida.kse.com",
@@ -246,6 +287,9 @@ describe("KSE URLs", () => {
     ).toBe("All projects — KSE")
     expect(getPageTitle({ kind: "blocked", attemptedUrl: "" })).toBe(
       "Blocked — KSE"
+    )
+    expect(getPageTitle({ kind: "not-found", attemptedUrl: "" })).toBe(
+      "Page not found — KSE"
     )
     expect(getPetTitleAfterNavigation()).toBe("Nida")
     expect(getTabTitle(buildSearchUrl("terasandi"))).toBe("terasandi — KSE")

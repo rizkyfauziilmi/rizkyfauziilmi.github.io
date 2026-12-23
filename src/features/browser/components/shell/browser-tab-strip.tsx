@@ -1,5 +1,14 @@
 import * as React from "react"
-import { House, Pin, PinOff, Plus, Search, ShieldOff, X } from "lucide-react"
+import {
+  FileQuestion,
+  House,
+  Pin,
+  PinOff,
+  Plus,
+  Search,
+  ShieldOff,
+  X,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { SiteMark } from "@/features/browser/components/shared/site-mark"
@@ -27,6 +36,9 @@ function TabIcon({ page }: { page: BrowserPage }) {
   }
   if (page.kind === "blocked") {
     return <ShieldOff className="size-3.5 text-rose" />
+  }
+  if (page.kind === "not-found") {
+    return <FileQuestion className="size-3.5 text-muted-foreground" />
   }
   return <House className="size-3.5 text-muted-foreground" />
 }

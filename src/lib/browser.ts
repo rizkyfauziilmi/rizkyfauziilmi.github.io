@@ -27,6 +27,7 @@ export type BrowserPage =
   | { kind: "search"; query: string; filters: SiteFilters }
   | { kind: "site"; site: SiteEntry }
   | { kind: "blocked"; attemptedUrl: string }
+  | { kind: "not-found"; attemptedUrl: string }
 
 export type BrowserTarget = {
   url: string
@@ -80,6 +81,19 @@ function buildBlockedTarget(attemptedUrl: string): BrowserTarget {
   }
 }
 
+function buildNotFoundTarget(attemptedUrl: string): BrowserTarget {
+  return {
+    url: attemptedUrl,
+    page: { kind: "not-found", attemptedUrl },
+  }
+}
+
+function isInternalHost(host: string): boolean {
+  return KSE_HOSTS.has(host) || SITE_BY_HOST.has(host)
+}
+
+const MAX_BLOCKED_NESTING = 5
+
 function searchTarget(
   query: string,
   filters: SiteFilters = EMPTY_SITE_FILTERS
@@ -90,6 +104,70 @@ function searchTarget(
     url: buildSearchUrl(normalized, canonical),
     page: { kind: "search", query: normalized, filters: canonical },
   }
+}
+
+function resolveBlockedParam(rawParam: string, depth: number): BrowserTarget {
+  const attempted = rawParam.trim()
+  if (!attempted) {
+    return buildBlockedTarget("")
+  }
+  if (depth <= MAX_BLOCKED_NESTING) {
+    let parsed: URL
+    try {
+      parsed = new URL(attempted)
+    } catch {
+      return buildBlockedTarget(attempted)
+    }
+    if (
+      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+      !parsed.username &&
+      !parsed.password &&
+      !parsed.port
+    ) {
+      parsed.protocol = "https:"
+      parsed.hash = ""
+      if (isInternalHost(parsed.hostname.toLowerCase())) {
+        return resolveNormalizedUrl(parsed, depth)
+      }
+    }
+  }
+  return buildBlockedTarget(attempted)
+}
+
+function resolveNormalizedUrl(parsed: URL, depth: number): BrowserTarget {
+  const attempted = parsed.href
+  const host = parsed.hostname.toLowerCase()
+  const path = parsed.pathname.replace(/\/+$/, "") || "/"
+
+  if (KSE_HOSTS.has(host)) {
+    if (path === "/") {
+      return { url: KSE_HOME_URL, page: { kind: "home" } }
+    }
+    if (path === KSE_SEARCH_PATH) {
+      return searchTarget(
+        parsed.searchParams.get("q") ?? "",
+        parseSiteFilterParams(parsed.searchParams)
+      )
+    }
+    if (path === KSE_BLOCKED_PATH) {
+      return resolveBlockedParam(
+        parsed.searchParams.get("url") ?? "",
+        depth + 1
+      )
+    }
+    return buildNotFoundTarget(attempted)
+  }
+
+  const site = SITE_BY_HOST.get(host)
+  if (site) {
+    if (path === "/") {
+      return { url: site.url, page: { kind: "site", site } }
+    }
+    return buildNotFoundTarget(attempted)
+  }
+
+  // Only declared hosts and paths exist. Outside hosts land on KSE's own blocked page, so the app never loads an outside URL.
+  return buildBlockedTarget(attempted)
 }
 
 export function resolveBrowserUrl(rawUrl: string): BrowserTarget {
@@ -109,33 +187,7 @@ export function resolveBrowserUrl(rawUrl: string): BrowserTarget {
 
   parsed.protocol = "https:"
   parsed.hash = ""
-  const attempted = parsed.href
-  const host = parsed.hostname.toLowerCase()
-  const path = parsed.pathname.replace(/\/+$/, "") || "/"
-
-  if (KSE_HOSTS.has(host)) {
-    if (path === "/") {
-      return { url: KSE_HOME_URL, page: { kind: "home" } }
-    }
-    if (path === KSE_SEARCH_PATH) {
-      return searchTarget(
-        parsed.searchParams.get("q") ?? "",
-        parseSiteFilterParams(parsed.searchParams)
-      )
-    }
-    if (path === KSE_BLOCKED_PATH) {
-      return buildBlockedTarget(parsed.searchParams.get("url") ?? "")
-    }
-    return buildBlockedTarget(attempted)
-  }
-
-  const site = SITE_BY_HOST.get(host)
-  if (site && path === "/") {
-    return { url: site.url, page: { kind: "site", site } }
-  }
-
-  // Only declared hosts and paths exist. Everything else lands on KSE's own blocked page, so the app never loads an outside URL.
-  return buildBlockedTarget(attempted)
+  return resolveNormalizedUrl(parsed, 0)
 }
 
 function isUrlLike(value: string): boolean {
@@ -165,6 +217,8 @@ export function getPageTitle(page: BrowserPage): string {
       return page.site.name
     case "blocked":
       return "Blocked — KSE"
+    case "not-found":
+      return "Page not found — KSE"
   }
 }
 
