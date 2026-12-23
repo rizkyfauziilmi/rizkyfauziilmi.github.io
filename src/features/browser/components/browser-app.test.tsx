@@ -43,6 +43,7 @@ describe("BrowserWorkspace", () => {
     const html = render(seedSession(KSE_HOME_URL, [buildSearchUrl("nida")]))
 
     expect(html).toContain("Kyra Search Engine")
+    expect(html).toContain('src="/kse-logo.png"')
     expect(html).toContain('aria-label="Search KSE"')
     expect(html).toContain('aria-label="Address bar"')
     expect(html).toContain('aria-label="New tab"')
