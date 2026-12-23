@@ -3,6 +3,7 @@ import * as React from "react"
 import { Dock } from "@/features/dock/components/dock"
 import { SessionOverlay } from "@/features/session/components/session-overlay"
 import { useAutoLock } from "@/features/session/hooks/use-auto-lock"
+import { NightLight } from "@/features/theme/components/night-light"
 import { TopBar } from "@/features/top-bar/components/top-bar"
 import { WindowLayer } from "@/features/window-manager/components/window-layer"
 import { shutdownSite } from "@/lib/session"
@@ -34,6 +35,7 @@ export function DesktopLayout() {
         <Dock />
       </div>
       <SessionOverlay />
+      <NightLight />
     </div>
   )
 }
