@@ -28,6 +28,8 @@ describe("LockScreen", () => {
       /<button[^>]*disabled=""[^>]*aria-label="Fingerprint not active yet"/
     )
     expect(html).toContain("Fingerprint not active yet — press Enter to unlock")
+    expect(html).toContain("Hint: rizky0806")
+    expect(html).not.toContain("Incorrect password")
     expect(html).not.toContain("Touch sensor or press Enter")
     expect(html).not.toContain('aria-label="Unlock"')
     expect(html).toContain("Choose user")

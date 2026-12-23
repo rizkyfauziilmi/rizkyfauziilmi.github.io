@@ -1,5 +1,7 @@
 export const AUTO_LOCK_MS = 15 * 60 * 1000
 
+export const LOCK_SCREEN_PASSWORD = "rizky0806"
+
 const AUTO_LOCK_ACTIVITY_KEY = "auto-lock-activity"
 
 export const USER = {
@@ -64,6 +66,10 @@ export function isAutoLockExpired(
   timeout = AUTO_LOCK_MS
 ) {
   return now - lastActivity >= timeout
+}
+
+export function isLockScreenPassword(value: string) {
+  return value === LOCK_SCREEN_PASSWORD
 }
 
 export function readLastActivity(): number | null {

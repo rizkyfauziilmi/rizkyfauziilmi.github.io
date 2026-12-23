@@ -4,6 +4,7 @@ import {
   AUTO_LOCK_MS,
   getDeviceName,
   isAutoLockExpired,
+  isLockScreenPassword,
   readLastActivity,
   writeLastActivity,
 } from "@/lib/session"
@@ -16,6 +17,12 @@ describe("session helpers", () => {
   it("expires only at or after the timeout boundary", () => {
     expect(isAutoLockExpired(1000, 1000 + AUTO_LOCK_MS - 1)).toBe(false)
     expect(isAutoLockExpired(1000, 1000 + AUTO_LOCK_MS)).toBe(true)
+  })
+
+  it("checks the lock screen password", () => {
+    expect(isLockScreenPassword("rizky0806")).toBe(true)
+    expect(isLockScreenPassword("rizky0806 ")).toBe(false)
+    expect(isLockScreenPassword("")).toBe(false)
   })
 
   it("falls back to a generic device name without browser APIs", () => {

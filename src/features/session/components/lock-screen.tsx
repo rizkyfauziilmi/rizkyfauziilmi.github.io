@@ -11,7 +11,12 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 import { ShutdownButton } from "@/features/session/components/shutdown-button"
-import { getDeviceName, type SessionUser } from "@/lib/session"
+import {
+  LOCK_SCREEN_PASSWORD,
+  getDeviceName,
+  isLockScreenPassword,
+  type SessionUser,
+} from "@/lib/session"
 import { useSessionStore } from "@/store/session"
 import { useSettingsStore } from "@/store/settings"
 
@@ -52,15 +57,24 @@ export function LockScreen({ user }: LockScreenProps) {
   )
   const [password, setPassword] = React.useState("")
   const [showPassword, setShowPassword] = React.useState(false)
+  const [error, setError] = React.useState(false)
   const inputRef = React.useRef<HTMLInputElement>(null)
 
   React.useEffect(() => {
     inputRef.current?.focus()
   }, [user.id])
 
+  const tryUnlock = () => {
+    if (!isLockScreenPassword(password)) {
+      setError(true)
+      return
+    }
+    unlock()
+  }
+
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    unlock()
+    tryUnlock()
   }
 
   return (
@@ -93,14 +107,18 @@ export function LockScreen({ user }: LockScreenProps) {
               type={showPassword ? "text" : "password"}
               name="password"
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={(event) => {
+                setPassword(event.target.value)
+                setError(false)
+              }}
               placeholder="Password"
               aria-label="Password"
+              aria-invalid={error || undefined}
               autoComplete="current-password"
               onKeyDown={(event) => {
                 if (event.key !== "Enter") return
                 event.preventDefault()
-                unlock()
+                tryUnlock()
               }}
             />
             <InputGroupAddon
@@ -134,6 +152,17 @@ export function LockScreen({ user }: LockScreenProps) {
               </InputGroupButton>
             </InputGroupAddon>
           </InputGroup>
+          {error ? (
+            <p
+              role="alert"
+              className="mt-2 text-center text-xs text-destructive"
+            >
+              Incorrect password
+            </p>
+          ) : null}
+          <p className="mt-3 text-center text-xs text-muted-foreground">
+            {`Hint: ${LOCK_SCREEN_PASSWORD}`}
+          </p>
         </form>
 
         <div className="flex flex-col items-center gap-4">
