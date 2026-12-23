@@ -1,4 +1,5 @@
 import { create } from "zustand"
+import { persist } from "zustand/middleware"
 
 import type { ResolvedTheme } from "@/lib/theme"
 import {
@@ -9,6 +10,7 @@ import {
   type TerminalEffect,
   type TerminalShellState,
 } from "@/lib/terminal-shell"
+import { createPersistStorage } from "@/store/storage"
 
 export type TerminalSession = {
   username: string
@@ -43,66 +45,77 @@ type TerminalStore = {
   reset: () => void
 }
 
-export const useTerminalStore = create<TerminalStore>()((set, get) => ({
-  sessions: {},
+type PersistedTerminal = Pick<TerminalStore, "sessions">
 
-  ensureSession: (windowId, username, now = new Date()) => {
-    const existing = get().sessions[windowId]
-    if (existing?.username === username) {
-      return existing
-    }
-    const session: TerminalSession = {
-      username,
-      startedAt: now.getTime(),
-      transcript: createInitialTranscript(username),
-      shell: createInitialShellState(),
-    }
-    set((state) => ({
-      sessions: { ...state.sessions, [windowId]: session },
-    }))
-    return session
-  },
+export const useTerminalStore = create<TerminalStore>()(
+  persist(
+    (set, get) => ({
+      sessions: {},
 
-  processInput: (windowId, data, context) => {
-    const session = get().sessions[windowId]
-    if (!session) {
-      return null
-    }
-    const result = handleTerminalInput(session.shell, data, {
-      now: context.now,
-      username: session.username,
-      theme: context.theme,
-      startedAt: new Date(session.startedAt),
-    })
-    set((state) => ({
-      sessions: {
-        ...state.sessions,
-        [windowId]: {
-          username: session.username,
-          startedAt: session.startedAt,
-          shell: result.state,
-          transcript: appendTranscript(session.transcript, result.output),
-        },
-      },
-    }))
-    return { output: result.output, effects: result.effects }
-  },
-
-  removeSessions: (windowIds) =>
-    set((state) => {
-      if (windowIds.length === 0) {
-        return state
-      }
-      const sessions = { ...state.sessions }
-      let changed = false
-      for (const windowId of windowIds) {
-        if (windowId in sessions) {
-          delete sessions[windowId]
-          changed = true
+      ensureSession: (windowId, username, now = new Date()) => {
+        const existing = get().sessions[windowId]
+        if (existing?.username === username) {
+          return existing
         }
-      }
-      return changed ? { sessions } : state
-    }),
+        const session: TerminalSession = {
+          username,
+          startedAt: now.getTime(),
+          transcript: createInitialTranscript(username),
+          shell: createInitialShellState(),
+        }
+        set((state) => ({
+          sessions: { ...state.sessions, [windowId]: session },
+        }))
+        return session
+      },
 
-  reset: () => set({ sessions: {} }),
-}))
+      processInput: (windowId, data, context) => {
+        const session = get().sessions[windowId]
+        if (!session) {
+          return null
+        }
+        const result = handleTerminalInput(session.shell, data, {
+          now: context.now,
+          username: session.username,
+          theme: context.theme,
+          startedAt: new Date(session.startedAt),
+        })
+        set((state) => ({
+          sessions: {
+            ...state.sessions,
+            [windowId]: {
+              username: session.username,
+              startedAt: session.startedAt,
+              shell: result.state,
+              transcript: appendTranscript(session.transcript, result.output),
+            },
+          },
+        }))
+        return { output: result.output, effects: result.effects }
+      },
+
+      removeSessions: (windowIds) =>
+        set((state) => {
+          if (windowIds.length === 0) {
+            return state
+          }
+          const sessions = { ...state.sessions }
+          let changed = false
+          for (const windowId of windowIds) {
+            if (windowId in sessions) {
+              delete sessions[windowId]
+              changed = true
+            }
+          }
+          return changed ? { sessions } : state
+        }),
+
+      reset: () => set({ sessions: {} }),
+    }),
+    {
+      name: "terminal",
+      storage: createPersistStorage<PersistedTerminal>(),
+      partialize: ({ sessions }): PersistedTerminal => ({ sessions }),
+    }
+  )
+)

@@ -112,4 +112,20 @@ describe("terminal store", () => {
     useWindowStore.getState().quitApp("terminal")
     expect(useTerminalStore.getState().sessions).toEqual({})
   })
+
+  it("persists only sessions and clears them when windows reset", () => {
+    const windowId = openTerminal()
+    useTerminalStore.getState().ensureSession(windowId, USER.username)
+    useTerminalStore
+      .getState()
+      .processInput(windowId, "echo hi\r", { theme: "dark" })
+
+    const partialize = useTerminalStore.persist.getOptions().partialize
+    expect(partialize?.(useTerminalStore.getState())).toEqual({
+      sessions: useTerminalStore.getState().sessions,
+    })
+
+    useWindowStore.getState().resetWindows()
+    expect(useTerminalStore.getState().sessions).toEqual({})
+  })
 })
