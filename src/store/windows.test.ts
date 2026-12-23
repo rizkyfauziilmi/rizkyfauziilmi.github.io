@@ -380,4 +380,47 @@ describe("window store", () => {
     useWindowStore.getState().endInteraction("window-1")
     expect(useWindowStore.getState().interaction).toBeNull()
   })
+
+  it("persists window layout without transient state", () => {
+    const win = open("finder")
+    useWindowStore.getState().beginInteraction(win.id, "grabbing")
+    useWindowStore.getState().setSnapPreview({ id: win.id, zone: "left" })
+    const partialize = useWindowStore.persist.getOptions().partialize
+    const persisted = partialize?.(useWindowStore.getState())
+
+    expect(persisted).toMatchObject({
+      focusedId: win.id,
+      windows: { [win.id]: { id: win.id } },
+    })
+    expect(persisted).not.toHaveProperty("interaction")
+    expect(persisted).not.toHaveProperty("snapPreview")
+  })
+
+  it("creates unique window ids after restoring persisted windows", () => {
+    const existing = open("finder")
+    useWindowStore.setState({
+      windows: {
+        ...useWindowStore.getState().windows,
+        "window-7": { ...existing, id: "window-7" },
+      },
+    })
+
+    expect(open("browser").id).toBe("window-8")
+  })
+
+  it("resets windows and transient state", () => {
+    const win = open("finder")
+    useWindowStore.getState().beginInteraction(win.id, "grabbing")
+    useWindowStore.getState().setSnapPreview({ id: win.id, zone: "left" })
+
+    useWindowStore.getState().resetWindows()
+
+    expect(useWindowStore.getState()).toMatchObject({
+      windows: {},
+      focusedId: null,
+      topZ: 0,
+      interaction: null,
+      snapPreview: null,
+    })
+  })
 })

@@ -16,10 +16,10 @@ export function WorkspaceSwitcher() {
             key={workspace}
             variant="workspace"
             size="icon-xs"
+            shape="circle"
             aria-label={`Workspace ${workspace}`}
             aria-pressed={active}
             onClick={() => setActiveWorkspace(workspace)}
-            className="size-6 rounded-full text-[10px] font-semibold"
           >
             {workspace}
           </Button>

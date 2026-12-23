@@ -18,13 +18,26 @@ const buttonVariants = cva(
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
         trigger:
-          "hover:bg-tile data-popup-open:bg-sky data-popup-open:text-background data-popup-open:hover:bg-sky/90 data-popup-open:hover:text-background",
+          "tracking-tight hover:bg-tile data-popup-open:bg-sky data-popup-open:text-background data-popup-open:hover:bg-sky/90 data-popup-open:hover:text-background",
         tile: "bg-tile text-foreground hover:bg-tile/80 data-popup-open:bg-sky data-popup-open:text-background data-popup-open:hover:bg-sky/90 data-popup-open:hover:text-background",
         tileDanger: "bg-tile text-foreground hover:bg-rose/20 hover:text-rose",
         workspace:
-          "bg-tile text-muted-foreground hover:bg-tile/80 hover:text-foreground aria-pressed:bg-mint aria-pressed:text-primary-foreground aria-pressed:hover:bg-mint/85 aria-pressed:hover:text-primary-foreground",
+          "bg-tile text-[10px] font-semibold text-muted-foreground hover:bg-tile/80 hover:text-foreground aria-pressed:bg-mint aria-pressed:text-primary-foreground aria-pressed:hover:bg-mint/85 aria-pressed:hover:text-primary-foreground",
+        glass:
+          "rounded-full text-muted-foreground hover:bg-transparent hover:text-foreground",
+        windowControl:
+          "cursor-pointer rounded-md text-primary transition-colors hover:bg-primary/10 focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+        sessionLock:
+          "border-sky/35 bg-[linear-gradient(180deg,color-mix(in_oklab,var(--sky)_12%,transparent),color-mix(in_oklab,var(--card)_55%,transparent))] text-foreground shadow-[0_0_40px_-18px_var(--sky)] backdrop-blur-xl hover:border-sky/70 hover:bg-[linear-gradient(180deg,color-mix(in_oklab,var(--sky)_20%,transparent),color-mix(in_oklab,var(--card)_70%,transparent))] hover:shadow-[0_0_48px_-14px_var(--sky)] focus-visible:border-sky/70 focus-visible:ring-sky/25 [&_svg]:text-sky",
+        sessionLogout:
+          "border-violet/35 bg-[linear-gradient(180deg,color-mix(in_oklab,var(--violet)_12%,transparent),color-mix(in_oklab,var(--card)_55%,transparent))] text-foreground shadow-[0_0_40px_-18px_var(--violet)] backdrop-blur-xl hover:border-violet/70 hover:bg-[linear-gradient(180deg,color-mix(in_oklab,var(--violet)_20%,transparent),color-mix(in_oklab,var(--card)_70%,transparent))] hover:shadow-[0_0_48px_-14px_var(--violet)] focus-visible:border-violet/70 focus-visible:ring-violet/25 [&_svg]:text-violet",
+        sessionShutdown:
+          "border-rose/35 bg-[linear-gradient(180deg,color-mix(in_oklab,var(--rose)_12%,transparent),color-mix(in_oklab,var(--card)_55%,transparent))] text-foreground shadow-[0_0_40px_-18px_var(--rose)] backdrop-blur-xl hover:border-rose/70 hover:bg-[linear-gradient(180deg,color-mix(in_oklab,var(--rose)_20%,transparent),color-mix(in_oklab,var(--card)_70%,transparent))] hover:shadow-[0_0_48px_-14px_var(--rose)] focus-visible:border-rose/70 focus-visible:ring-rose/25 [&_svg]:text-rose",
       },
       size: {
+        auto: "h-auto",
+        session:
+          "aspect-square h-auto w-full flex-col gap-2.5 rounded-2xl px-3 py-4 text-center",
         default:
           "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
@@ -36,11 +49,18 @@ const buttonVariants = cva(
         "icon-sm":
           "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-9",
+        dock: "size-11 rounded-[26%] transition-none [&_svg]:size-[46%]",
+      },
+      shape: {
+        default: "",
+        rounded: "rounded-lg",
+        circle: "rounded-full",
       },
     },
     defaultVariants: {
       variant: "default",
       size: "default",
+      shape: "default",
     },
   }
 )
@@ -49,12 +69,13 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  shape = "default",
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(buttonVariants({ variant, size, shape, className }))}
       {...props}
     />
   )

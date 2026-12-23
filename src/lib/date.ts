@@ -12,6 +12,10 @@ export function formatSelectedDate(date: Date) {
   return format(date, "EEEE d MMMM yyyy")
 }
 
+export function formatSessionTime(date: Date) {
+  return format(date, "h:mm a")
+}
+
 export function formatWeekdayName(date: Date) {
   return format(date, "EE")
 }

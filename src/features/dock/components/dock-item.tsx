@@ -73,7 +73,7 @@ export function DockItem({
     >
       <Button
         variant={dangerous ? "tileDanger" : "tile"}
-        size="icon"
+        size="dock"
         aria-label={label}
         aria-pressed={onSelect ? active : undefined}
         onClick={onSelect}
@@ -81,10 +81,7 @@ export function DockItem({
         onMouseLeave={() => setHovered(false)}
         onFocus={() => setHovered(true)}
         onBlur={() => setHovered(false)}
-        className={cn(
-          "size-11 rounded-[26%] transition-none [&_svg]:size-[46%]",
-          allMinimized && "opacity-60"
-        )}
+        className={cn(allMinimized && "opacity-60")}
       >
         <Icon strokeWidth={1.75} />
       </Button>

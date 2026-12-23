@@ -48,20 +48,22 @@ export function CalendarMenu() {
           <Button
             variant="trigger"
             size="xs"
+            shape="rounded"
             aria-label="Open calendar"
-            className="-ml-2 rounded-lg text-xs font-medium tracking-tight"
+            className="-ml-2"
           />
         }
       >
         {triggerLabel}
       </PopoverTrigger>
       <PopoverContent
+        variant="panel"
         align="start"
         sideOffset={16}
-        className="w-[560px] max-w-[calc(100vw-1rem)] gap-0 rounded-3xl bg-transparent p-0 shadow-xl ring-0"
+        className="w-[560px] max-w-[calc(100vw-1rem)]"
       >
         <PopoverTitle className="sr-only">Calendar</PopoverTitle>
-        <Card className="w-full gap-0 rounded-3xl py-3 [--card-spacing:--spacing(3)]">
+        <Card variant="panel" className="w-full gap-0">
           <CardContent className="flex flex-col gap-3">
             <div className="flex items-center gap-3">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tile">

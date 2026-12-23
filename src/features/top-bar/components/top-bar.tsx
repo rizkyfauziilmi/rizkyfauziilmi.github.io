@@ -59,8 +59,8 @@ function StatusIcons() {
 
 export function TopBar() {
   return (
-    <header>
-      <Card className="relative h-11 flex-row items-center justify-between gap-2 rounded-2xl bg-card px-3 py-0 ring-1 ring-foreground/5">
+    <header className="relative z-[95]">
+      <Card variant="bar" className="relative">
         <CalendarMenu />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
           <WorkspaceSwitcher />
