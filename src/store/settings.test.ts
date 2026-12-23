@@ -12,6 +12,7 @@ describe("useSettingsStore", () => {
       caffeine: false,
       volume: 66,
       brightness: 62,
+      fingerprintEnabled: false,
     })
   })
 
@@ -32,5 +33,32 @@ describe("useSettingsStore", () => {
 
     expect(useSettingsStore.getState().volume).toBe(0)
     expect(useSettingsStore.getState().brightness).toBe(100)
+  })
+
+  it("defaults fingerprint to disabled and persists it", () => {
+    expect(useSettingsStore.getInitialState().fingerprintEnabled).toBe(false)
+
+    useSettingsStore.getState().setFingerprintEnabled(true)
+
+    const partialize = useSettingsStore.persist.getOptions().partialize
+
+    expect(partialize?.(useSettingsStore.getState())).toMatchObject({
+      fingerprintEnabled: true,
+    })
+  })
+
+  it("persists only settings data", () => {
+    const partialize = useSettingsStore.persist.getOptions().partialize
+
+    expect(partialize?.(useSettingsStore.getState())).toEqual({
+      wifi: true,
+      bluetooth: false,
+      airplane: false,
+      nightLight: false,
+      caffeine: false,
+      volume: 66,
+      brightness: 62,
+      fingerprintEnabled: false,
+    })
   })
 })

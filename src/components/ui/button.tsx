@@ -23,8 +23,13 @@ const buttonVariants = cva(
         tileDanger: "bg-tile text-foreground hover:bg-rose/20 hover:text-rose",
         workspace:
           "bg-tile text-muted-foreground hover:bg-tile/80 hover:text-foreground aria-pressed:bg-mint aria-pressed:text-primary-foreground aria-pressed:hover:bg-mint/85 aria-pressed:hover:text-primary-foreground",
+        glass:
+          "rounded-full text-muted-foreground hover:bg-transparent hover:text-foreground",
+        windowControl:
+          "cursor-pointer rounded-md text-primary transition-colors hover:bg-primary/10 focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
       },
       size: {
+        auto: "h-auto",
         default:
           "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",

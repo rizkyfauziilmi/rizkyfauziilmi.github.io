@@ -23,6 +23,7 @@ import { Slider } from "@/components/ui/slider"
 import { BatteryIcon } from "@/features/top-bar/components/battery-icon"
 import { QuickSettingsGrid } from "@/features/top-bar/components/quick-settings"
 import { useBattery } from "@/features/top-bar/hooks/use-battery"
+import { USER } from "@/lib/session"
 import type { ToggleKey, ToggleState } from "@/store/settings"
 
 function SliderRow({
@@ -79,6 +80,9 @@ export function ControlCenterCard({
   brightness,
   onVolumeChange,
   onBrightnessChange,
+  onLock,
+  onLogout,
+  onShutdown,
 }: {
   quickSettings: ToggleState
   onToggle: (key: ToggleKey) => void
@@ -86,6 +90,9 @@ export function ControlCenterCard({
   brightness: number
   onVolumeChange: (value: number) => void
   onBrightnessChange: (value: number) => void
+  onLock: () => void
+  onLogout: () => void
+  onShutdown: () => void
 }) {
   return (
     <Card className="w-full gap-3 rounded-3xl py-3 [--card-spacing:--spacing(3)]">
@@ -114,14 +121,11 @@ export function ControlCenterCard({
 
         <div className="flex items-center gap-2.5 px-0.5">
           <Avatar className="size-9">
-            <AvatarImage
-              src="https://avatars.githubusercontent.com/u/104153142?v=4"
-              alt="Rizky Fauzi Ilmi"
-            />
-            <AvatarFallback className="text-xs">RF</AvatarFallback>
+            <AvatarImage src={USER.avatarUrl} alt={USER.name} />
+            <AvatarFallback className="text-xs">{USER.initials}</AvatarFallback>
           </Avatar>
           <span className="min-w-0 flex-1 truncate text-sm font-medium">
-            Rizky Fauzi Ilmi
+            {USER.name}
           </span>
           <Button
             variant="tile"
@@ -136,6 +140,7 @@ export function ControlCenterCard({
             size="icon"
             aria-label="Lock"
             className="size-9 rounded-full"
+            onClick={onLock}
           >
             <Lock />
           </Button>
@@ -144,6 +149,7 @@ export function ControlCenterCard({
             size="icon"
             aria-label="Log out"
             className="size-9 rounded-full"
+            onClick={onLogout}
           >
             <LogOut />
           </Button>
@@ -152,6 +158,7 @@ export function ControlCenterCard({
             size="icon"
             aria-label="Power"
             className="size-9 rounded-full"
+            onClick={onShutdown}
           >
             <Power />
           </Button>

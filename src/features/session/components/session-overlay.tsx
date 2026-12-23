@@ -1,0 +1,16 @@
+import { LockScreen } from "@/features/session/components/lock-screen"
+import { LogoutScreen } from "@/features/session/components/logout-screen"
+import { ShutdownScreen } from "@/features/session/components/shutdown-screen"
+import { getUser } from "@/lib/session"
+import { useSessionStore } from "@/store/session"
+
+export function SessionOverlay() {
+  const screen = useSessionStore((state) => state.screen)
+  const activeUserId = useSessionStore((state) => state.activeUserId)
+
+  if (screen === "desktop") return null
+  if (screen === "shutdown") return <ShutdownScreen />
+  if (screen === "logout") return <LogoutScreen />
+
+  return <LockScreen key={activeUserId} user={getUser(activeUserId)} />
+}
