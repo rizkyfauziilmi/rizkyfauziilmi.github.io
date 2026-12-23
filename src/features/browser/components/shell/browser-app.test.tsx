@@ -141,13 +141,14 @@ describe("BrowserWorkspace", () => {
     expectNoExternalDocument(html)
   })
 
-  it("keeps the snake game playable while offline", () => {
+  it("shows the offline page for snake when offline", () => {
     const html = render(seedSession(buildSearchUrl("snake")), false)
 
-    expect(html).toContain("Secret page unlocked")
-    expect(html).toContain("KSE Snake")
-    expect(html).not.toContain("KSE network offline")
-    expect(html).not.toContain("ERR_INTERNET_DISCONNECTED")
+    expect(html).toContain("KSE network offline")
+    expect(html).toContain("No internet connection.")
+    expect(html).toContain("ERR_INTERNET_DISCONNECTED")
+    expect(html).not.toContain("Secret page unlocked")
+    expect(html).not.toContain("KSE Snake")
     expectNoExternalDocument(html)
   })
 

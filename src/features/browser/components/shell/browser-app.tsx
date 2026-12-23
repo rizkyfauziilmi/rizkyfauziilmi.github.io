@@ -10,7 +10,6 @@ import { ProjectSitePage } from "@/features/browser/components/pages/project-sit
 import {
   buildSearchUrl,
   EMPTY_SITE_FILTERS,
-  isSnakeQuery,
   KSE_HOME_URL,
   resolveBrowserUrl,
   type SiteFilters,
@@ -76,17 +75,13 @@ export function BrowserWorkspace({
   const searchPage = target.page.kind === "search" ? target.page : null
   const tabLoad = activeTab ? loads?.[activeTab.id] : undefined
   // Each tab keeps the network captured when its page loaded, so Wi-Fi changes apply only on reload or navigation.
-  // Snake is the one local page allowed to open without a connection.
-  const offlineAllowed =
-    target.page.kind === "search" && isSnakeQuery(target.page.query)
   const tabNetworkId = tabLoad ? tabLoad.networkId : networkId
-  const online = offlineAllowed || tabNetworkId !== null
+  const online = tabNetworkId !== null
   const revision = tabLoad?.revision ?? 0
   const pageCached = useBrowserStore((state) =>
     Boolean(state.visitedPages[windowId]?.[target.url])
   )
-  const delayMs =
-    !pageCached && online && !offlineAllowed ? getWifiLatency(tabNetworkId) : 0
+  const delayMs = !pageCached && online ? getWifiLatency(tabNetworkId) : 0
   const loading = useSyntheticLoad(
     `${activeTab?.id ?? ""}:${target.url}:${revision}:${tabNetworkId ?? "offline"}`,
     delayMs,
