@@ -111,6 +111,8 @@ describe("BrowserWorkspace", () => {
 
     expect(html).toContain("Terasandi")
     expect(html).toContain("Loading Terasandi README")
+    expect(html).toContain("Self-hosted")
+    expect(html).toContain("MinIO / S3")
     expect(html).toContain('data-slot="spinner"')
     expect(html).toContain("Open in GitHub")
     expect(html).not.toContain("What it does")

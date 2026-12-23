@@ -87,6 +87,9 @@ describe("ProjectSiteDetails", () => {
     expect(html).toContain("Your files. Your control.")
     expect(html).toContain("What it does")
     expect(html).toContain("MinIO / S3")
+    expect(html).toContain("Theme")
+    expect(html).toContain("Self-hosted")
+    expect(html).toContain("Tech stack")
     expect(html).toContain("Back to KSE")
     expect(html).not.toContain("<a ")
     expect(html).not.toContain("<iframe")
@@ -101,6 +104,8 @@ describe("ProjectSitePage", () => {
 
     expect(html).toContain("Terasandi")
     expect(html).toContain("Loading Terasandi README")
+    expect(html).toContain("Self-hosted")
+    expect(html).toContain("MinIO / S3")
     expect(html).toContain('data-slot="spinner"')
     expect(html).toContain("Open in GitHub")
     expect(html).toContain("Back to KSE")

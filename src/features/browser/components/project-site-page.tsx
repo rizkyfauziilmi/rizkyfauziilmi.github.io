@@ -1,6 +1,7 @@
 import * as React from "react"
 import { ArrowLeft, ArrowUpRight } from "lucide-react"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { ProjectReadme } from "@/features/browser/components/project-readme"
@@ -51,6 +52,33 @@ function useProjectReadme(repo: string | undefined) {
   return { status: "ready" as const, markdown: result.markdown }
 }
 
+function ProjectMetaStrip({ site }: { site: SiteEntry }) {
+  return (
+    <div className="border-b border-border/70 bg-card/30">
+      <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-5 gap-y-2 px-6 py-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-0.5 font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+            Theme
+          </span>
+          {site.themes.map((theme) => (
+            <Badge key={theme} variant="outline">
+              {theme}
+            </Badge>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-0.5 font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+            Tech stack
+          </span>
+          {site.stack.map((item) => (
+            <StackBadge key={item} name={item} />
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function ProjectSitePage({
   site,
   onHome,
@@ -92,6 +120,8 @@ export function ProjectSitePage({
           </Button>
         </div>
       </header>
+
+      {readme.status !== "unavailable" && <ProjectMetaStrip site={site} />}
 
       {readme.status === "loading" && (
         <div
@@ -182,14 +212,28 @@ export function ProjectSiteDetails({
           </ul>
         </section>
 
-        <section>
-          <h2 className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
-            Built with
-          </h2>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {site.stack.map((item) => (
-              <StackBadge key={item} name={item} />
-            ))}
+        <section className="space-y-5">
+          <div>
+            <h2 className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
+              Theme
+            </h2>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {site.themes.map((theme) => (
+                <Badge key={theme} variant="outline">
+                  {theme}
+                </Badge>
+              ))}
+            </div>
+          </div>
+          <div>
+            <h2 className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
+              Tech stack
+            </h2>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {site.stack.map((item) => (
+                <StackBadge key={item} name={item} />
+              ))}
+            </div>
           </div>
         </section>
       </div>

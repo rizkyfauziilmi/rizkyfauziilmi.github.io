@@ -63,7 +63,7 @@
   - [x] Tabs with add/close/pin, per-tab history, reload, and address bar search/navigation; per-window sessions persist across reload.
   - [x] Declared-only page network: no iframes and no external page documents; unknown addresses land on KSE's blocked page. Try `do a barrel roll`.
   - [x] Six project pages with svgl tech-stack icons and the custom KSE logo mark, multi-select theme and stack filter comboboxes, all-project search via empty query or the Search all button, project suggestions, and an "I'm Feeling Lucky" random project.
-  - [x] Project pages fetch and render their GitHub README (react-markdown, GFM, sanitized), show an Open in GitHub button, and fall back to built-in details when a README is unavailable.
+  - [x] Project pages fetch and render their GitHub README (react-markdown, GFM, sanitized), show theme and tech-stack metadata plus an Open in GitHub button, and fall back to built-in details when a README is unavailable.
 - [x] 🔒 **Session**
   - [x] Lock (profile SHA-256 password hash + hint), logout/user chooser, shutdown.
   - [x] Profile-driven control center identity, avatar, and role.
