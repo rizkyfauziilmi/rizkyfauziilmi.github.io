@@ -1,7 +1,7 @@
 import { renderToString } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
-import { BatteryIcon } from "@/components/dashboard/battery-icon"
+import { BatteryIcon } from "@/features/top-bar/components/battery-icon"
 
 describe("BatteryIcon", () => {
   it("maps charge level and charging state to icons", () => {

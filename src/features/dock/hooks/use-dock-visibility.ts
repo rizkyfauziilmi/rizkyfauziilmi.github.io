@@ -1,0 +1,76 @@
+import * as React from "react"
+
+import { rectsOverlap, type Bounds } from "@/lib/window-geometry"
+import type { AppWindow } from "@/store/windows"
+
+export const DOCK_WIDTH = 360
+// Matches `bottom-3` on the dock wrapper.
+const DOCK_BOTTOM_OFFSET = 12
+
+export function useDockVisibility(
+  windows: Record<string, AppWindow>,
+  bounds: Bounds
+) {
+  const cardRef = React.useRef<HTMLDivElement>(null)
+  const [cardHeight, setCardHeight] = React.useState(0)
+  const [viewport, setViewport] = React.useState(() => ({
+    width: typeof window === "undefined" ? 1280 : window.innerWidth,
+    height: typeof window === "undefined" ? 720 : window.innerHeight,
+  }))
+
+  React.useEffect(() => {
+    const card = cardRef.current
+    if (!card) return
+    const update = () => setCardHeight(card.offsetHeight)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(card)
+    return () => observer.disconnect()
+  }, [])
+
+  React.useEffect(() => {
+    const update = () =>
+      setViewport({ width: window.innerWidth, height: window.innerHeight })
+    update()
+    window.addEventListener("resize", update)
+    return () => window.removeEventListener("resize", update)
+  }, [])
+
+  const dockRect = {
+    x: (viewport.width - DOCK_WIDTH) / 2,
+    y: viewport.height - DOCK_BOTTOM_OFFSET - cardHeight,
+    width: DOCK_WIDTH,
+    height: cardHeight,
+  }
+  const overlaps =
+    cardHeight > 0 &&
+    Object.values(windows).some(
+      (win) =>
+        !win.minimized &&
+        rectsOverlap(
+          {
+            x: bounds.left + win.x,
+            y: bounds.top + win.y,
+            width: win.width,
+            height: win.height,
+          },
+          dockRect
+        )
+    )
+  const [peek, setPeek] = React.useState(false)
+  const hidden = overlaps && !peek
+
+  React.useEffect(() => {
+    const onPointerMove = (event: PointerEvent) => {
+      const nearDock =
+        event.clientX >= dockRect.x - 24 &&
+        event.clientX <= dockRect.x + dockRect.width + 24 &&
+        event.clientY >= dockRect.y - 8
+      setPeek(nearDock)
+    }
+    window.addEventListener("pointermove", onPointerMove)
+    return () => window.removeEventListener("pointermove", onPointerMove)
+  }, [dockRect.x, dockRect.y, dockRect.width])
+
+  return { cardRef, hidden }
+}

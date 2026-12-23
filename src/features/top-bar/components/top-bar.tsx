@@ -1,25 +1,23 @@
-import { useState } from "react"
 import {
   Bluetooth,
   BluetoothOff,
   Coffee,
   MoonStar,
   Plane,
+  Volume1,
+  Volume2,
+  VolumeX,
   Wifi,
   WifiOff,
 } from "lucide-react"
 
 import { Card } from "@/components/ui/card"
-import { useBattery } from "@/hooks/use-battery"
-
-import { BatteryIcon } from "./battery-icon"
-import { CalendarMenu } from "./calendar-menu"
-import {
-  ControlCenterMenu,
-  type QuickSettingKey,
-  type QuickSettingState,
-} from "./control-center-menu"
-import { WorkspaceSwitcher } from "./workspace-switcher"
+import { BatteryIcon } from "@/features/top-bar/components/battery-icon"
+import { CalendarMenu } from "@/features/top-bar/components/calendar-menu"
+import { ControlCenterMenu } from "@/features/top-bar/components/control-center-menu"
+import { WorkspaceSwitcher } from "@/features/top-bar/components/workspace-switcher"
+import { useBattery } from "@/features/top-bar/hooks/use-battery"
+import { useSettingsStore } from "@/store/settings"
 
 function BatteryStatusIcon() {
   const battery = useBattery()
@@ -34,13 +32,14 @@ function BatteryStatusIcon() {
   )
 }
 
-function StatusIcons({
-  wifi,
-  bluetooth,
-  airplane,
-  nightLight,
-  caffeine,
-}: QuickSettingState) {
+function VolumeStatusIcon({ volume }: { volume: number }) {
+  const Icon = volume === 0 ? VolumeX : volume < 50 ? Volume1 : Volume2
+  return <Icon className="size-3.5" />
+}
+
+function StatusIcons() {
+  const { wifi, bluetooth, airplane, nightLight, caffeine, volume } =
+    useSettingsStore()
   return (
     <div className="hidden items-center gap-2.5 text-muted-foreground sm:flex">
       {wifi ? <Wifi className="size-3.5" /> : <WifiOff className="size-3.5" />}
@@ -52,23 +51,13 @@ function StatusIcons({
       {airplane && <Plane className="size-3.5 rotate-45" />}
       {nightLight && <MoonStar className="size-3.5" />}
       {caffeine && <Coffee className="size-3.5" />}
+      <VolumeStatusIcon volume={volume} />
       <BatteryStatusIcon />
     </div>
   )
 }
 
 export function TopBar() {
-  const [quickSettings, setQuickSettings] = useState<QuickSettingState>({
-    wifi: true,
-    bluetooth: false,
-    airplane: false,
-    nightLight: false,
-    caffeine: false,
-  })
-
-  const toggleQuickSetting = (key: QuickSettingKey) =>
-    setQuickSettings((current) => ({ ...current, [key]: !current[key] }))
-
   return (
     <header>
       <Card className="relative h-11 flex-row items-center justify-between gap-2 rounded-2xl bg-card px-3 py-0 ring-1 ring-foreground/5">
@@ -77,11 +66,8 @@ export function TopBar() {
           <WorkspaceSwitcher />
         </div>
         <div className="flex items-center gap-2">
-          <StatusIcons {...quickSettings} />
-          <ControlCenterMenu
-            quickSettings={quickSettings}
-            onToggle={toggleQuickSetting}
-          />
+          <StatusIcons />
+          <ControlCenterMenu />
         </div>
       </Card>
     </header>

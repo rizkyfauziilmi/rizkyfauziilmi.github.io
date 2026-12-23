@@ -14,23 +14,39 @@ Personal portfolio site: React 19 + TypeScript + Vite 8 + Tailwind CSS 4 + shadc
 
 - If a change makes this file stale, update `AGENTS.md` in the same change.
 - If you need library best practices or API docs, use Context7 when available.
-- Bump `version` in `package.json` in every change, following SemVer: PATCH for fixes, chores, and docs; MINOR for backward-compatible features; MAJOR for breaking changes. Before 1.0.0, a breaking change may use MINOR. Use `pnpm pkg set version=<x.y.z>` (works with a dirty tree; `pnpm version` refuses one), then include the bump in the same commit. Do not create tags or publish from this repo.
+- Bump `version` in `package.json` once per logical change set, not per edit. Keep follow-up fixes and polish to the same feature under the existing bump (for example, all window-management tweaks stay `0.7.0`). Bump again only for a new distinct feature or fix batch. Follow SemVer: PATCH for fixes, chores, and docs; MINOR for backward-compatible features; MAJOR for breaking changes. Before 1.0.0, a breaking change may use MINOR. Use `pnpm pkg set version=<x.y.z>` (works with a dirty tree; `pnpm version` refuses one), then include the bump in the same commit. Do not create tags or publish from this repo.
 - **Do not commit, push, or open a PR unless the user explicitly asks for it.** Leave changes uncommitted and report what changed.
 
 ## Conventions
 
-- Imports use `@/*` alias to `src/` (configured in both `vite.config.ts` and tsconfig).
+- Imports use `@/*` alias to `src/` (configured in both `vite.config.ts` and tsconfig). Use `@/` for all internal imports, including tests.
+- File names use kebab-case; React components export PascalCase named exports (only `App` keeps a default export for `main.tsx`), hooks export `useX`, and helpers export camelCase named functions. Avoid barrel files unless they prevent repeated deep imports without cycles.
+- Keep dependency direction one-way: `lib` -> no app imports; `store` -> `lib`; `features` -> `lib`, `store`, `components/ui`; `layouts` -> `features`; `App` -> `layouts`, `components/ui`, shared hooks. Do not create circular imports between features, stores, or lib helpers.
+- Put pure helpers, formatters, parsers, validators, constants, and domain math in `src/lib/<domain>.ts`. Do not put React or Zustand state in `lib`.
 - Formatting: Prettier with no semicolons, double quotes, LF, 80 cols, `prettier-plugin-tailwindcss` (stylesheet `src/index.css`, class sorters `cn`, `cva`).
 - `cn` comes from the `cn` package via `src/lib/utils.ts`; UI components import `cn` from `"cn"`. Do not introduce `clsx`/`tailwind-merge`.
 - shadcn config in `components.json` uses style `base-nova`; primitives wrap `@base-ui/react`, not Radix. Add components with `pnpm dlx shadcn@latest add <component>`.
 - Commit messages follow Conventional Commits (`feat(dashboard): ...`, `chore(ci): ...`).
 
+## Structure
+
+- `src/lib/`: framework-free helpers and domain logic (`apps.ts`, `date.ts`, `dock.ts`, `theme.ts`, `window-geometry.ts`, `window-layout.ts`, `utils.ts`).
+- `src/components/ui/`: shadcn/Base UI primitives only; keep presentational and reusable.
+- `src/features/<feature>/components/`: feature UI (`top-bar`, `dock`, `window-manager`, `theme`).
+- `src/features/<feature>/hooks/`: feature state/effects and gesture hooks; keep JSX out of hooks.
+- `src/layouts/`: page/desktop shell composition (`desktop-layout.tsx`).
+- `src/hooks/`: small shared hooks used across features (`use-mobile.ts`).
+- `src/store/`: shared client state (Zustand).
+- Keep components under roughly 200-300 lines; split by responsibility before adding another concern. Do not add generic abstractions used by only one caller.
+
 ## Architecture
 
 - Single-page app, no router. Entry: `src/main.tsx` wraps `App` in `ThemeProvider`.
-- `App` is desktop-only: below 768px (`useIsMobile`) it renders a "Mobile view is not available yet" alert. Default desktop view renders `TopBar` and a bottom `Dock` (`src/components/dashboard/dock.tsx`, animated with `motion/react`) over a wallpaper (`--wallpaper` in `src/index.css` swaps `/orb-light.webp` and `/orb-dark.png` via `.light`/`.dark`).
-- `ThemeProvider` (`src/components/theme-provider.tsx`) toggles `.light`/`.dark` on `<html>`, persists to localStorage key `"theme"`, follows `prefers-color-scheme` in `system` mode, and binds plain `d` key (ignored in editable targets/modifier keys) to toggle theme.
-- `src/components/ui/*` are generated shadcn primitives; put feature UI in `src/components/dashboard/`.
+- `App` is desktop-only: below 768px (`useIsMobile`) it renders a "Mobile view is not available yet" alert. Default desktop view renders `DesktopLayout` (`src/layouts/desktop-layout.tsx`): `TopBar` (`src/features/top-bar/`), a `WindowLayer` (`src/features/window-manager/components/window-layer.tsx`, draggable/resizable windows backed by `src/store/windows.ts` with geometry helpers in `src/lib/window-geometry.ts` and tiling math in `src/lib/window-layout.ts`), and a bottom `Dock` (`src/features/dock/components/dock.tsx`, animated with `motion/react`, synced to window state, shows per-window status dots, hidden when it overlaps a window, and revealed when the pointer approaches its area) over a wallpaper (`--wallpaper` in `src/index.css` swaps `/orb-light.webp` and `/orb-dark.png` via `.light`/`.dark`). Dragging a window to a screen edge or corner shows a snap preview and snaps it to a half or quarter; dragging to the top edge maximizes it, and dragging a snapped window restores it under the cursor. Resizing a snapped window moves every snapped window along the dragged boundary line (across the gap and aligned on the same edge).
+- `ThemeProvider` (`src/features/theme/components/theme-provider.tsx`) toggles `.light`/`.dark` on `<html>`, persists to localStorage key `"theme"`, follows `prefers-color-scheme` in `system` mode, and binds plain `d` key (ignored in editable targets/modifier keys) to toggle theme. Theme helpers live in `src/lib/theme.ts`; context and hook are under `src/features/theme/`.
+- `src/components/ui/*` are generated shadcn primitives; feature UI belongs under `src/features/<feature>/components/`.
+- Shared client state lives in zustand stores under `src/store/` (e.g. `settings.ts` for top-bar status icons, control center toggles, volume, and brightness).
+- Keep refactors behavior-preserving: move code in small steps, update all imports/tests, and run `pnpm check` (`format:check`, `typecheck`, `lint`, `test`, `build`). `pnpm build` runs the real `tsc -b` type-check; `pnpm typecheck` is a no-op against the root references config. Do not change UI/API contracts or add features during cleanup unless fixing a clear bug.
 
 ## Tests
 
