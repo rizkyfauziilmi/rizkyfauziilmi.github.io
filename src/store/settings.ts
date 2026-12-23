@@ -8,7 +8,7 @@ export type ToggleKey =
 
 export type ToggleState = Record<ToggleKey, boolean>
 
-type SettingsData = ToggleState & {
+export type SettingsData = ToggleState & {
   volume: number
   brightness: number
   fingerprintEnabled: boolean

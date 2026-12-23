@@ -1,6 +1,7 @@
 import * as React from "react"
 
 import { Dock } from "@/features/dock/components/dock"
+import { SettingOsd } from "@/features/osd/components/setting-osd"
 import { SessionOverlay } from "@/features/session/components/session-overlay"
 import { useAutoLock } from "@/features/session/hooks/use-auto-lock"
 import { Brightness } from "@/features/theme/components/brightness"
@@ -38,6 +39,7 @@ export function DesktopLayout() {
       <SessionOverlay />
       <NightLight />
       <Brightness />
+      <SettingOsd />
     </div>
   )
 }

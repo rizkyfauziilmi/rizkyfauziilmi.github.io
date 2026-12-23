@@ -11,6 +11,7 @@ const cardVariants = cva(
         bar: "h-11 flex-row items-center justify-between gap-2 rounded-2xl bg-card px-3 py-0 ring-1 ring-foreground/5",
         panel: "rounded-3xl [--card-spacing:--spacing(3)]",
         dock: "flex-row items-end justify-center overflow-visible rounded-2xl bg-card/70 px-2 pt-2.5 pb-3 shadow-2xl ring-1 ring-foreground/10 backdrop-blur-xl backdrop-saturate-150",
+        osd: "flex-row items-center gap-3 rounded-2xl bg-card/85 px-4 py-3 shadow-2xl ring-1 ring-foreground/10 backdrop-blur-xl",
       },
     },
     defaultVariants: {

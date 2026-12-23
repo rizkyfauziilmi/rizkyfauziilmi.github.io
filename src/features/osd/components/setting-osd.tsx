@@ -1,0 +1,217 @@
+import * as React from "react"
+import { AnimatePresence, motion } from "motion/react"
+import {
+  Bluetooth,
+  BluetoothOff,
+  Coffee,
+  Fingerprint,
+  MoonStar,
+  Plane,
+  Sun,
+  SunMoon,
+  Volume1,
+  Volume2,
+  VolumeX,
+  Wifi,
+  WifiOff,
+  type LucideIcon,
+} from "lucide-react"
+
+import { Card } from "@/components/ui/card"
+import { ThemeProviderContext } from "@/features/theme/theme-context"
+import { getSystemTheme, type Theme } from "@/lib/theme"
+import { useSettingsStore, type SettingsData } from "@/store/settings"
+
+const OSD_DURATION_MS = 1800
+
+export type SettingOsdEvent =
+  | {
+      type:
+        | "wifi"
+        | "bluetooth"
+        | "airplane"
+        | "nightLight"
+        | "caffeine"
+        | "fingerprint"
+        | "theme"
+      enabled: boolean
+    }
+  | { type: "volume" | "brightness"; value: number }
+
+export function getSettingOsdEvent(
+  previous: SettingsData,
+  next: SettingsData
+): SettingOsdEvent | null {
+  if (previous.airplane !== next.airplane) {
+    return { type: "airplane", enabled: next.airplane }
+  }
+  if (previous.wifi !== next.wifi) {
+    return { type: "wifi", enabled: next.wifi }
+  }
+  if (previous.bluetooth !== next.bluetooth) {
+    return { type: "bluetooth", enabled: next.bluetooth }
+  }
+  if (previous.nightLight !== next.nightLight) {
+    return { type: "nightLight", enabled: next.nightLight }
+  }
+  if (previous.caffeine !== next.caffeine) {
+    return { type: "caffeine", enabled: next.caffeine }
+  }
+  if (previous.fingerprintEnabled !== next.fingerprintEnabled) {
+    return { type: "fingerprint", enabled: next.fingerprintEnabled }
+  }
+  if (previous.volume !== next.volume) {
+    return { type: "volume", value: next.volume }
+  }
+  if (previous.brightness !== next.brightness) {
+    return { type: "brightness", value: next.brightness }
+  }
+  return null
+}
+
+function toggleDetail(enabled: boolean) {
+  return enabled ? "Turned on" : "Turned off"
+}
+
+export function getSettingOsdContent(event: SettingOsdEvent): {
+  Icon: LucideIcon
+  title: string
+  detail: string
+} {
+  switch (event.type) {
+    case "wifi":
+      return {
+        Icon: event.enabled ? Wifi : WifiOff,
+        title: "Wi-Fi",
+        detail: toggleDetail(event.enabled),
+      }
+    case "bluetooth":
+      return {
+        Icon: event.enabled ? Bluetooth : BluetoothOff,
+        title: "Bluetooth",
+        detail: toggleDetail(event.enabled),
+      }
+    case "airplane":
+      return {
+        Icon: Plane,
+        title: "Airplane mode",
+        detail: toggleDetail(event.enabled),
+      }
+    case "nightLight":
+      return {
+        Icon: MoonStar,
+        title: "Night light",
+        detail: toggleDetail(event.enabled),
+      }
+    case "caffeine":
+      return {
+        Icon: Coffee,
+        title: "Caffeine",
+        detail: toggleDetail(event.enabled),
+      }
+    case "fingerprint":
+      return {
+        Icon: Fingerprint,
+        title: "Fingerprint",
+        detail: event.enabled ? "Enabled" : "Disabled",
+      }
+    case "theme":
+      return {
+        Icon: SunMoon,
+        title: "Dark mode",
+        detail: toggleDetail(event.enabled),
+      }
+    case "volume":
+      return {
+        Icon:
+          event.value === 0 ? VolumeX : event.value < 50 ? Volume1 : Volume2,
+        title: "Volume",
+        detail: `${Math.round(event.value)}%`,
+      }
+    case "brightness":
+      return {
+        Icon: Sun,
+        title: "Brightness",
+        detail: `${Math.round(event.value)}%`,
+      }
+  }
+}
+
+function isDarkTheme(theme: Theme) {
+  if (theme === "dark") return true
+  if (theme === "light") return false
+  return getSystemTheme() === "dark"
+}
+
+export function SettingOsd() {
+  const theme = React.useContext(ThemeProviderContext)?.theme
+  const [event, setEvent] = React.useState<SettingOsdEvent | null>(null)
+  const timeoutRef = React.useRef<number | null>(null)
+  const previousThemeRef = React.useRef(theme)
+
+  const showEvent = React.useCallback((nextEvent: SettingOsdEvent) => {
+    setEvent(nextEvent)
+    if (timeoutRef.current !== null) {
+      window.clearTimeout(timeoutRef.current)
+    }
+    timeoutRef.current = window.setTimeout(() => {
+      setEvent(null)
+      timeoutRef.current = null
+    }, OSD_DURATION_MS)
+  }, [])
+
+  React.useEffect(() => {
+    const unsubscribe = useSettingsStore.subscribe((state, previousState) => {
+      const nextEvent = getSettingOsdEvent(previousState, state)
+      if (nextEvent) showEvent(nextEvent)
+    })
+
+    return () => {
+      unsubscribe()
+      if (timeoutRef.current !== null) {
+        window.clearTimeout(timeoutRef.current)
+        timeoutRef.current = null
+      }
+    }
+  }, [showEvent])
+
+  React.useEffect(() => {
+    if (theme === undefined) return
+    if (previousThemeRef.current === theme) return
+    previousThemeRef.current = theme
+    showEvent({ type: "theme", enabled: isDarkTheme(theme) })
+  }, [theme, showEvent])
+
+  const content = event ? getSettingOsdContent(event) : null
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-16 z-[90] flex justify-center px-4">
+      <AnimatePresence mode="wait">
+        {event && content ? (
+          <motion.div
+            key={event.type}
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            initial={{ y: "-125%" }}
+            animate={{ y: 0 }}
+            exit={{ y: "-125%" }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+          >
+            <Card variant="osd">
+              <content.Icon className="size-5" />
+              <span className="flex flex-col">
+                <span className="text-sm leading-tight font-medium">
+                  {content.title}
+                </span>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {content.detail}
+                </span>
+              </span>
+            </Card>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  )
+}
