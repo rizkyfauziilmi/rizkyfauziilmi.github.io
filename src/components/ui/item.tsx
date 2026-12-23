@@ -42,6 +42,8 @@ const itemVariants = cva(
         default: "border-transparent",
         outline: "border-border",
         muted: "border-transparent bg-muted/50",
+        interactive:
+          "cursor-pointer rounded-xl border-transparent hover:bg-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50",
       },
       size: {
         default: "gap-2.5 px-3 py-2.5",

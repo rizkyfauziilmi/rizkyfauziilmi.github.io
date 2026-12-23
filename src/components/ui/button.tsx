@@ -18,11 +18,11 @@ const buttonVariants = cva(
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
         trigger:
-          "hover:bg-tile data-popup-open:bg-sky data-popup-open:text-background data-popup-open:hover:bg-sky/90 data-popup-open:hover:text-background",
+          "tracking-tight hover:bg-tile data-popup-open:bg-sky data-popup-open:text-background data-popup-open:hover:bg-sky/90 data-popup-open:hover:text-background",
         tile: "bg-tile text-foreground hover:bg-tile/80 data-popup-open:bg-sky data-popup-open:text-background data-popup-open:hover:bg-sky/90 data-popup-open:hover:text-background",
         tileDanger: "bg-tile text-foreground hover:bg-rose/20 hover:text-rose",
         workspace:
-          "bg-tile text-muted-foreground hover:bg-tile/80 hover:text-foreground aria-pressed:bg-mint aria-pressed:text-primary-foreground aria-pressed:hover:bg-mint/85 aria-pressed:hover:text-primary-foreground",
+          "bg-tile text-[10px] font-semibold text-muted-foreground hover:bg-tile/80 hover:text-foreground aria-pressed:bg-mint aria-pressed:text-primary-foreground aria-pressed:hover:bg-mint/85 aria-pressed:hover:text-primary-foreground",
         glass:
           "rounded-full text-muted-foreground hover:bg-transparent hover:text-foreground",
         windowControl:
@@ -41,11 +41,18 @@ const buttonVariants = cva(
         "icon-sm":
           "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-9",
+        dock: "size-11 rounded-[26%] transition-none [&_svg]:size-[46%]",
+      },
+      shape: {
+        default: "",
+        rounded: "rounded-lg",
+        circle: "rounded-full",
       },
     },
     defaultVariants: {
       variant: "default",
       size: "default",
+      shape: "default",
     },
   }
 )
@@ -54,12 +61,13 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  shape = "default",
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(buttonVariants({ variant, size, shape, className }))}
       {...props}
     />
   )

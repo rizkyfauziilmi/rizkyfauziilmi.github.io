@@ -44,6 +44,7 @@ export function LogoutScreen() {
           {USERS.map((user) => (
             <Item
               key={user.id}
+              variant="interactive"
               render={
                 <Button
                   type="button"
@@ -53,7 +54,6 @@ export function LogoutScreen() {
                   onClick={() => selectUser(user.id)}
                 />
               }
-              className="cursor-pointer rounded-xl px-3 py-2.5 hover:bg-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <ItemMedia>
                 <Avatar className="size-12">

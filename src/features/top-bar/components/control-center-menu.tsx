@@ -34,18 +34,19 @@ function ControlCenterPopover() {
             <Button
               variant="tile"
               size="icon-sm"
+              shape="rounded"
               aria-label="Open control center"
-              className="rounded-lg"
             />
           }
         >
           <LayoutGrid />
         </PopoverTrigger>
         <PopoverContent
+          variant="panel"
           align="end"
           alignOffset={-12}
           sideOffset={16}
-          className="w-[360px] max-w-[calc(100vw-1rem)] gap-0 rounded-3xl bg-transparent p-0 shadow-xl ring-0"
+          className="w-[360px] max-w-[calc(100vw-1rem)]"
         >
           <PopoverTitle className="sr-only">Control center</PopoverTitle>
           <ControlCenterCard

@@ -33,6 +33,7 @@ export function Dock() {
     >
       <Card
         ref={cardRef}
+        variant="dock"
         style={{ width: DOCK_WIDTH }}
         onMouseMove={(event) => {
           if (!hidden) mouseX.set(event.clientX)
@@ -40,10 +41,7 @@ export function Dock() {
         onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
         aria-hidden={hidden}
         inert={hidden}
-        className={cn(
-          "flex-row items-end justify-center overflow-visible rounded-2xl bg-card/70 px-2 pt-2.5 pb-3 shadow-2xl ring-1 ring-foreground/10 backdrop-blur-xl backdrop-saturate-150",
-          hidden ? "pointer-events-none" : "pointer-events-auto"
-        )}
+        className={cn(hidden ? "pointer-events-none" : "pointer-events-auto")}
       >
         <ul
           aria-label="Dock"

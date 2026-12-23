@@ -95,7 +95,7 @@ export function ControlCenterCard({
   onShutdown: () => void
 }) {
   return (
-    <Card className="w-full gap-3 rounded-3xl py-3 [--card-spacing:--spacing(3)]">
+    <Card variant="panel" className="w-full">
       <CardContent className="flex flex-col gap-3">
         <QuickSettingsGrid state={state} onToggle={onToggle} />
 
@@ -129,35 +129,35 @@ export function ControlCenterCard({
           </span>
           <Button
             variant="tile"
-            size="icon"
+            size="icon-lg"
+            shape="circle"
             aria-label="Settings"
-            className="size-9 rounded-full"
           >
             <Settings />
           </Button>
           <Button
             variant="tile"
-            size="icon"
+            size="icon-lg"
+            shape="circle"
             aria-label="Lock"
-            className="size-9 rounded-full"
             onClick={onLock}
           >
             <Lock />
           </Button>
           <Button
             variant="tile"
-            size="icon"
+            size="icon-lg"
+            shape="circle"
             aria-label="Log out"
-            className="size-9 rounded-full"
             onClick={onLogout}
           >
             <LogOut />
           </Button>
           <Button
             variant="tileDanger"
-            size="icon"
+            size="icon-lg"
+            shape="circle"
             aria-label="Power"
-            className="size-9 rounded-full"
             onClick={onShutdown}
           >
             <Power />
