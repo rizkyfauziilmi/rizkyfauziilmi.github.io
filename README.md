@@ -56,8 +56,12 @@
   - [x] Light/dark/system (`d` key).
   - [x] Night light and brightness dimming.
 - [x] 🔔 **OSD** — contextual feedback for setting changes.
+- [x] 💻 **Terminal (easter egg)**
+  - [x] Lazy-loaded xterm.js shell with fake filesystem, jokes, history, tab completion, profile-driven prompt/system info, and `theme` (light/dark), `open`, `exit` commands.
+  - [x] Session survives minimize; prompt and identity commands follow the active session user; cleaned up on window close, quit, and reset.
 - [x] 🔒 **Session**
-  - [x] Lock (`rizky0806`), logout/user chooser, shutdown.
+  - [x] Lock (profile SHA-256 password hash + hint), logout/user chooser, shutdown.
+  - [x] Profile-driven control center identity, avatar, and role.
   - [x] 15-minute auto-lock; settings, theme, and session persist.
 - [ ] 🚧 **Pending**
   - [ ] Workspace isolation, settings app, real app content.
@@ -104,13 +108,14 @@ src/
     dock/            dock rendering, items, visibility
     osd/             setting-change OSD
     session/         lock, logout, shutdown, auto-lock
+    terminal/        lazy xterm.js easter egg
     theme/           theme provider, night light, brightness
     top-bar/         calendar, workspace switcher, control center, battery
     window-manager/  window layer, drag/resize/restore hooks
   hooks/             shared hooks (`use-mobile`)
   layouts/           desktop shell composition
-  lib/               framework-free domain logic (apps, dock, window geometry/layout, session, theme, date)
-  store/             Zustand stores and persistence (`settings`, `windows`, `session`, `storage`)
+  lib/               framework-free domain logic (apps, dock, initials, profile, terminal shell, window geometry/layout, session, theme, date)
+  store/             Zustand stores and persistence (`settings`, `windows`, `session`, `terminal`, `storage`)
   App.tsx            desktop/mobile gate
   main.tsx           entry, wraps `App` in `ThemeProvider`
   index.css          Tailwind v4 styles, theme tokens, wallpaper variable
@@ -120,6 +125,7 @@ public/              wallpaper images and static assets
 ## Architecture & conventions
 
 - Single-page app, no router. `DesktopLayout` composes `TopBar`, `WindowLayer`, `Dock`, session overlay, theme overlays, and `SettingOsd`.
+- Terminal is a lazy-loaded `xterm.js` easter egg (`@xterm/xterm`, `@xterm/addon-fit`, Geist Mono). The fake shell lives in `src/lib/terminal-shell.ts`; per-window sessions are non-persisted and cleaned up when windows close. `src/lib/profile.ts` is the single source for `USER` and `MACHINE`, used by the terminal prompt/system info, control center identity, session screens, and lock-screen SHA-256 password check. `MACHINE.codename` follows `getDeviceName()`, and `MACHINE.kernel`/`architecture` read browser platform/user-agent hints with made-up fallbacks (`kyra-kernel 1.0`, `x86_64`). Avatar initials are generated from the profile name by `getInitials` in `src/lib/initials.ts`.
 - State lives in Zustand stores under `src/store/` with `persist` to `localStorage` (memory fallback in tests). Theme persists separately under the `theme` key.
 - Dependency direction: `lib` → no app imports; `store` → `lib`; `features` → `lib`, `store`, `components/ui`; `layouts` → `features`; `App` → `layouts`, `components/ui`, shared hooks.
 - Path alias `@/*` maps to `src/` in both Vite and TypeScript.
