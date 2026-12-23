@@ -32,7 +32,6 @@ export const APPS: DockApp[] = [
     id: "terminal",
     label: "Terminal",
     icon: SquareTerminal,
-    // Easter egg xterm shell rendered by DesktopLayout; commands live in lib/terminal-shell.ts.
   },
   {
     id: "notes",
