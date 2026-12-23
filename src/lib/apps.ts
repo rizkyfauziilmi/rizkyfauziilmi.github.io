@@ -32,7 +32,7 @@ export const APPS: DockApp[] = [
     id: "terminal",
     label: "Terminal",
     icon: SquareTerminal,
-    // TODO: interactive CLI for about, skills, projects, and contact commands.
+    // Easter egg xterm shell rendered by DesktopLayout; commands live in lib/terminal-shell.ts.
   },
   {
     id: "notes",

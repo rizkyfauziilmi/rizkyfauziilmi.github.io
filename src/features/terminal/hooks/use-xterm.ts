@@ -1,0 +1,160 @@
+import * as React from "react"
+import { FitAddon } from "@xterm/addon-fit"
+import { Terminal, type ITheme } from "@xterm/xterm"
+
+import type { TerminalEffect } from "@/lib/terminal-shell"
+import { useTerminalStore } from "@/store/terminal"
+
+type UseXtermOptions = {
+  windowId: string
+  username: string
+  focused: boolean
+  onEffect: (effect: TerminalEffect) => void
+}
+
+function readToken(element: HTMLElement, name: string) {
+  const value = getComputedStyle(element).getPropertyValue(name).trim()
+  return value || undefined
+}
+
+function colorWithAlpha(value: string | undefined, alpha: number) {
+  const match = value?.match(/^#([0-9a-f]{6})$/i)
+  if (!match) return undefined
+  const color = Number.parseInt(match[1], 16)
+  return `rgba(${(color >> 16) & 255}, ${(color >> 8) & 255}, ${color & 255}, ${alpha})`
+}
+
+function readTerminalTheme(element: HTMLElement): ITheme {
+  const background = readToken(element, "--inset")
+  const foreground = readToken(element, "--foreground")
+  const primary = readToken(element, "--primary")
+  const primaryForeground = readToken(element, "--primary-foreground")
+  const muted = readToken(element, "--muted-foreground")
+  const rose = readToken(element, "--rose")
+  const mint = readToken(element, "--mint")
+  const sky = readToken(element, "--sky")
+  const violet = readToken(element, "--violet")
+
+  return {
+    background,
+    foreground,
+    cursor: primary,
+    cursorAccent: background,
+    selectionBackground: primary,
+    selectionForeground: primaryForeground,
+    scrollbarSliderBackground: colorWithAlpha(foreground, 0.18),
+    scrollbarSliderHoverBackground: colorWithAlpha(foreground, 0.32),
+    scrollbarSliderActiveBackground: colorWithAlpha(foreground, 0.45),
+    black: muted,
+    red: rose,
+    green: mint,
+    yellow: primary,
+    blue: sky,
+    magenta: violet,
+    cyan: sky,
+    white: foreground,
+    brightBlack: muted,
+    brightRed: rose,
+    brightGreen: mint,
+    brightYellow: primary,
+    brightBlue: sky,
+    brightMagenta: violet,
+    brightCyan: sky,
+    brightWhite: foreground,
+  }
+}
+
+export function useXterm({
+  windowId,
+  username,
+  focused,
+  onEffect,
+}: UseXtermOptions) {
+  const containerRef = React.useRef<HTMLDivElement>(null)
+  const terminalRef = React.useRef<Terminal | null>(null)
+  const onEffectRef = React.useRef(onEffect)
+
+  React.useEffect(() => {
+    onEffectRef.current = onEffect
+  }, [onEffect])
+
+  React.useEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+
+    const session = useTerminalStore
+      .getState()
+      .ensureSession(windowId, username)
+    const terminal = new Terminal({
+      cursorBlink: true,
+      cursorStyle: "bar",
+      cursorWidth: 2,
+      fontFamily: '"Geist Mono Variable", ui-monospace, monospace',
+      fontSize: 13,
+      lineHeight: 1.35,
+      overviewRuler: { width: 8 },
+      scrollback: 500,
+      theme: readTerminalTheme(container),
+    })
+    const fitAddon = new FitAddon()
+    terminal.loadAddon(fitAddon)
+    terminal.open(container)
+    terminalRef.current = terminal
+
+    const fit = () => {
+      try {
+        fitAddon.fit()
+      } catch {
+        // The container can be unmeasurable while the window is animating.
+      }
+    }
+
+    fit()
+    terminal.write(session.transcript)
+
+    const dataDisposable = terminal.onData((data) => {
+      const result = useTerminalStore.getState().processInput(windowId, data)
+      if (!result) return
+      if (result.output) {
+        terminal.write(result.output)
+      }
+      for (const effect of result.effects) {
+        onEffectRef.current(effect)
+      }
+    })
+
+    const resizeObserver = new ResizeObserver(fit)
+    resizeObserver.observe(container)
+
+    const themeObserver = new MutationObserver(() => {
+      terminal.options.theme = readTerminalTheme(container)
+    })
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    })
+
+    let active = true
+    void document.fonts.ready.then(() => {
+      if (active) fit()
+    })
+
+    return () => {
+      active = false
+      dataDisposable.dispose()
+      resizeObserver.disconnect()
+      themeObserver.disconnect()
+      terminalRef.current = null
+      terminal.dispose()
+      container.replaceChildren()
+    }
+  }, [windowId, username])
+
+  React.useEffect(() => {
+    if (focused) {
+      terminalRef.current?.focus()
+    }
+  }, [focused])
+
+  return containerRef
+}

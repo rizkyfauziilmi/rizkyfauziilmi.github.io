@@ -1,0 +1,89 @@
+import { beforeEach, describe, expect, it } from "vitest"
+
+import { MACHINE, USER } from "@/lib/profile"
+import { useTerminalStore } from "@/store/terminal"
+import { useWindowStore } from "@/store/windows"
+
+function resetStores() {
+  useTerminalStore.setState({ sessions: {} })
+  useWindowStore.setState({
+    windows: {},
+    focusedId: null,
+    topZ: 0,
+    bounds: { left: 0, top: 0, width: 1280, height: 720 },
+    interaction: null,
+    snapPreview: null,
+  })
+}
+
+function openTerminal() {
+  useWindowStore.getState().openWindow("terminal")
+  const win = Object.values(useWindowStore.getState().windows).at(-1)
+  if (!win) throw new Error("terminal window not opened")
+  return win.id
+}
+
+describe("terminal store", () => {
+  beforeEach(resetStores)
+
+  it("creates one session per window and processes input", () => {
+    const windowId = openTerminal()
+    const first = useTerminalStore
+      .getState()
+      .ensureSession(windowId, USER.username)
+    const second = useTerminalStore
+      .getState()
+      .ensureSession(windowId, USER.username)
+
+    expect(second).toBe(first)
+    expect(first.transcript).toContain(`${MACHINE.osName} Terminal`)
+    expect(first.transcript).toContain(`${USER.username}@${MACHINE.hostname}`)
+
+    const result = useTerminalStore
+      .getState()
+      .processInput(windowId, "whoami\r")
+    expect(result?.output).toContain(USER.username)
+    expect(useTerminalStore.getState().sessions[windowId].transcript).toContain(
+      "whoami"
+    )
+  })
+
+  it("recreates a session when the active user changes", () => {
+    const windowId = openTerminal()
+    const first = useTerminalStore
+      .getState()
+      .ensureSession(windowId, USER.username)
+    useTerminalStore.getState().processInput(windowId, "echo hi\r")
+
+    const next = useTerminalStore.getState().ensureSession(windowId, "alice")
+
+    expect(next).not.toBe(first)
+    expect(next.username).toBe("alice")
+    expect(next.transcript).toContain(`alice@${MACHINE.hostname}`)
+    expect(next.transcript).not.toContain("echo hi")
+  })
+
+  it("keeps the session when a window is minimized", () => {
+    const windowId = openTerminal()
+    useTerminalStore.getState().ensureSession(windowId, USER.username)
+    useTerminalStore.getState().processInput(windowId, "date\r")
+
+    useWindowStore.getState().minimizeWindow(windowId)
+
+    expect(useTerminalStore.getState().sessions[windowId]).toBeDefined()
+  })
+
+  it("removes sessions when a window closes or the app quits", () => {
+    const first = openTerminal()
+    const second = openTerminal()
+    useTerminalStore.getState().ensureSession(first, USER.username)
+    useTerminalStore.getState().ensureSession(second, USER.username)
+
+    useWindowStore.getState().closeWindow(first)
+    expect(useTerminalStore.getState().sessions[first]).toBeUndefined()
+    expect(useTerminalStore.getState().sessions[second]).toBeDefined()
+
+    useWindowStore.getState().quitApp("terminal")
+    expect(useTerminalStore.getState().sessions).toEqual({})
+  })
+})

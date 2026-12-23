@@ -1,0 +1,721 @@
+import type { AppId } from "@/lib/apps"
+import { MACHINE, USER } from "@/lib/profile"
+import type { Theme } from "@/lib/theme"
+
+const RESET = "\x1b[0m"
+const CLEAR_SCREEN = "\x1b[2J\x1b[H"
+const HISTORY_LIMIT = 100
+const INPUT_LIMIT = 2000
+export const MAX_TRANSCRIPT_LENGTH = 100_000
+
+const OPENABLE_APPS: AppId[] = ["finder", "browser", "notes", "mail"]
+
+export type TerminalTheme = Extract<Theme, "light" | "dark">
+
+export type TerminalEffect =
+  | { type: "openApp"; appId: AppId }
+  | { type: "setTheme"; theme: TerminalTheme }
+  | { type: "closeWindow" }
+
+export type TerminalShellState = {
+  buffer: string
+  cursor: number
+  history: string[]
+  historyIndex: number | null
+  draft: string
+}
+
+export type TerminalInputContext = {
+  now?: Date
+  username: string
+}
+
+export type TerminalInputResult = {
+  state: TerminalShellState
+  output: string
+  effects: TerminalEffect[]
+}
+
+type CommandResult = {
+  lines: string[]
+  effects: TerminalEffect[]
+  clear?: boolean
+  exit?: boolean
+}
+
+const tone = (code: string, text: string) => `\x1b[${code}m${text}${RESET}`
+const bold = (text: string) => tone("1", text)
+const dim = (text: string) => tone("2", text)
+const red = (text: string) => tone("31", text)
+const green = (text: string) => tone("32", text)
+const yellow = (text: string) => tone("33", text)
+const cyan = (text: string) => tone("36", text)
+const magenta = (text: string) => tone("35", text)
+
+const WELCOME_LINES = [
+  `${bold(green(`${MACHINE.osName} Terminal`))} ${dim(`v${MACHINE.osVersion}`)}`,
+  dim(
+    "You found the secret terminal. The real portfolio lives in the desktop apps."
+  ),
+  `Type ${bold("help")} to see what this shell can do.`,
+  "",
+]
+
+const HELP_LINES = [
+  `${bold(`${MACHINE.osName} Terminal`)} ${dim("— easter egg build")}`,
+  "",
+  "Profile details stay in Finder, Notes, Mail, and Browser.",
+  "",
+  `${cyan("help")}              show this help`,
+  `${cyan("ls")}                list files`,
+  `${cyan("cat <file>")}        read a file`,
+  `${cyan("whoami")}            current user`,
+  `${cyan("hostname")}          machine name`,
+  `${cyan("date")}              current date`,
+  `${cyan("pwd")}               current directory`,
+  `${cyan("echo <text>")}       print text`,
+  `${cyan("neofetch")}          system info`,
+  `${cyan("theme <mode>")}      light | dark`,
+  `${cyan("open <app>")}        finder | browser | notes | mail`,
+  `${cyan("history")}           command history`,
+  `${cyan("clear")}             clear screen`,
+  `${cyan("exit")}              close terminal`,
+  "",
+  dim("Some commands are not listed. poke around."),
+]
+
+const NEOFETCH_LOGO = [
+  "       .--.        ",
+  "      |o_o |       ",
+  "      |:_/ |       ",
+  "     //   \\ \\      ",
+  "    (|     | )     ",
+  "   /'\\_   _/`\\     ",
+  "   \\___)=(___/     ",
+]
+
+const NEOFETCH_INFO = [
+  "-------------------",
+  `OS: ${MACHINE.osName} ${MACHINE.osVersion}`,
+  `Codename: ${MACHINE.codename}`,
+  `Kernel: ${MACHINE.kernel}`,
+  `Architecture: ${MACHINE.architecture}`,
+  `Shell: ${MACHINE.shell.name} ${MACHINE.shell.version}`,
+  "DE: React + xterm.js",
+  "Theme: whatever you picked",
+  "Uptime: 1 cup of coffee",
+]
+
+const FILES: Record<string, string[]> = {
+  "secret.txt": [
+    "You found the terminal.",
+    "The real portfolio lives in Finder, Notes, Mail, and Browser.",
+  ],
+  "coffee.log": [
+    "03:00 brew --strong",
+    "03:02 compile",
+    "03:03 compile",
+    "03:04 ship it",
+  ],
+  readme: [
+    "Try: help, neofetch, ls, sudo, coffee, exit",
+    "Profile details are in the desktop apps.",
+  ],
+}
+
+const LISTING = [
+  cyan("notes/"),
+  cyan("projects/"),
+  "secret.txt",
+  "coffee.log",
+  "README",
+].join("  ")
+
+const FORTUNES = [
+  "Ship small. Ship often. Drink water.",
+  "There is no place like ~",
+  "A clean desk is a sign of a stolen monitor.",
+  "It works on my machine. That is why it is called a portfolio.",
+]
+
+const COMMAND_NAMES = [
+  "help",
+  "ls",
+  "cat",
+  "whoami",
+  "hostname",
+  "date",
+  "pwd",
+  "echo",
+  "neofetch",
+  "theme",
+  "open",
+  "history",
+  "clear",
+  "exit",
+]
+
+export function createInitialShellState(): TerminalShellState {
+  return {
+    buffer: "",
+    cursor: 0,
+    history: [],
+    historyIndex: null,
+    draft: "",
+  }
+}
+
+export function createInitialTranscript(username: string) {
+  return `${formatLines(WELCOME_LINES)}${renderPrompt(username)}`
+}
+
+export function tokenizeTerminalInput(input: string): string[] {
+  const tokens: string[] = []
+  let token = ""
+  let quote: '"' | "'" | null = null
+  let hasToken = false
+
+  for (const char of input) {
+    if (quote) {
+      if (char === quote) {
+        quote = null
+      } else {
+        token += char
+      }
+      hasToken = true
+      continue
+    }
+    if (char === '"' || char === "'") {
+      quote = char
+      hasToken = true
+      continue
+    }
+    if (/\s/.test(char)) {
+      if (hasToken) {
+        tokens.push(token)
+        token = ""
+        hasToken = false
+      }
+      continue
+    }
+    token += char
+    hasToken = true
+  }
+
+  if (hasToken) {
+    tokens.push(token)
+  }
+
+  return tokens
+}
+
+export function appendTranscript(current: string, chunk: string) {
+  const next = current + chunk
+  if (next.length <= MAX_TRANSCRIPT_LENGTH) {
+    return next
+  }
+  const cutoff = next.length - MAX_TRANSCRIPT_LENGTH
+  const lineStart = next.indexOf("\n", cutoff)
+  const trimmed =
+    lineStart === -1 ? next.slice(cutoff) : next.slice(lineStart + 1)
+  return `${RESET}${trimmed}`
+}
+
+export function handleTerminalInput(
+  state: TerminalShellState,
+  data: string,
+  context: TerminalInputContext
+): TerminalInputResult {
+  const username = context.username
+  let current = state
+  const chunks: string[] = []
+  const effects: TerminalEffect[] = []
+  let index = 0
+  let previousWasCarriageReturn = false
+
+  while (index < data.length) {
+    if (data.startsWith("\x1b[A", index)) {
+      index += 3
+      previousWasCarriageReturn = false
+      const recalled = recallHistory(current, -1, username)
+      current = recalled.state
+      chunks.push(recalled.output)
+      continue
+    }
+    if (data.startsWith("\x1b[B", index)) {
+      index += 3
+      previousWasCarriageReturn = false
+      const recalled = recallHistory(current, 1, username)
+      current = recalled.state
+      chunks.push(recalled.output)
+      continue
+    }
+    if (data.startsWith("\x1b[C", index)) {
+      index += 3
+      previousWasCarriageReturn = false
+      const moved = moveCursor(current, 1)
+      current = moved.state
+      chunks.push(moved.output)
+      continue
+    }
+    if (data.startsWith("\x1b[D", index)) {
+      index += 3
+      previousWasCarriageReturn = false
+      const moved = moveCursor(current, -1)
+      current = moved.state
+      chunks.push(moved.output)
+      continue
+    }
+    if (data.startsWith("\x1b[H", index) || data.startsWith("\x1b[1~", index)) {
+      index += data.startsWith("\x1b[H", index) ? 3 : 4
+      previousWasCarriageReturn = false
+      const moved = moveCursorTo(current, 0)
+      current = moved.state
+      chunks.push(moved.output)
+      continue
+    }
+    if (data.startsWith("\x1b[F", index) || data.startsWith("\x1b[4~", index)) {
+      index += data.startsWith("\x1b[F", index) ? 3 : 4
+      previousWasCarriageReturn = false
+      const moved = moveCursorTo(current, current.buffer.length)
+      current = moved.state
+      chunks.push(moved.output)
+      continue
+    }
+    if (data.startsWith("\x1b[3~", index)) {
+      index += 4
+      previousWasCarriageReturn = false
+      if (current.cursor < current.buffer.length) {
+        current = {
+          ...current,
+          buffer:
+            current.buffer.slice(0, current.cursor) +
+            current.buffer.slice(current.cursor + 1),
+        }
+        chunks.push(redrawLine(current, username))
+      }
+      continue
+    }
+    if (data[index] === "\x1b") {
+      index += consumeEscapeSequence(data, index)
+      previousWasCarriageReturn = false
+      continue
+    }
+
+    const codePoint = data.codePointAt(index)
+    if (codePoint === undefined) break
+    const char = String.fromCodePoint(codePoint)
+    index += char.length
+
+    if (char === "\r" || char === "\n") {
+      if (char === "\n" && previousWasCarriageReturn) {
+        previousWasCarriageReturn = false
+        continue
+      }
+      previousWasCarriageReturn = char === "\r"
+      const submitted = submitLine(current, context)
+      current = submitted.state
+      chunks.push(submitted.output)
+      effects.push(...submitted.effects)
+      continue
+    }
+    previousWasCarriageReturn = false
+
+    if (char === "\x7f" || char === "\b") {
+      if (current.cursor > 0) {
+        current = {
+          ...current,
+          cursor: current.cursor - 1,
+          buffer:
+            current.buffer.slice(0, current.cursor - 1) +
+            current.buffer.slice(current.cursor),
+        }
+        chunks.push(redrawLine(current, username))
+      }
+      continue
+    }
+    if (char === "\x03") {
+      current = {
+        ...current,
+        buffer: "",
+        cursor: 0,
+        historyIndex: null,
+        draft: "",
+      }
+      chunks.push(`^C\r\n${renderPromptLine(current, username)}`)
+      continue
+    }
+    if (char === "\x0c") {
+      chunks.push(`${CLEAR_SCREEN}${renderPromptLine(current, username)}`)
+      continue
+    }
+    if (char === "\t") {
+      const completed = completeCommand(current, username)
+      current = completed.state
+      chunks.push(completed.output)
+      continue
+    }
+    if (codePoint < 0x20) {
+      continue
+    }
+    if (current.buffer.length >= INPUT_LIMIT) {
+      continue
+    }
+    const buffer =
+      current.buffer.slice(0, current.cursor) +
+      char +
+      current.buffer.slice(current.cursor)
+    current = {
+      ...current,
+      buffer,
+      cursor: current.cursor + char.length,
+    }
+    chunks.push(redrawLine(current, username))
+  }
+
+  return { state: current, output: chunks.join(""), effects }
+}
+
+function consumeEscapeSequence(data: string, start: number) {
+  let index = start + 1
+  if (data[index] === "[") {
+    index += 1
+    while (index < data.length && /[0-9;?]/.test(data[index])) {
+      index += 1
+    }
+    if (index < data.length) {
+      index += 1
+    }
+    return index - start
+  }
+  if (data[index] === "]" || data[index] === "P" || data[index] === "_") {
+    index += 1
+    while (index < data.length) {
+      if (data.charCodeAt(index) === 0x07) {
+        index += 1
+        break
+      }
+      if (data[index] === "\x1b" && data[index + 1] === "\\") {
+        index += 2
+        break
+      }
+      index += 1
+    }
+    return index - start
+  }
+  return Math.min(2, data.length - start)
+}
+
+function recallHistory(
+  state: TerminalShellState,
+  direction: -1 | 1,
+  username: string
+) {
+  if (state.history.length === 0) {
+    return { state, output: "" }
+  }
+  if (direction === -1) {
+    if (state.historyIndex === null) {
+      const historyIndex = state.history.length - 1
+      const next = {
+        ...state,
+        draft: state.buffer,
+        historyIndex,
+        buffer: state.history[historyIndex],
+        cursor: state.history[historyIndex].length,
+      }
+      return { state: next, output: redrawLine(next, username) }
+    }
+    if (state.historyIndex === 0) {
+      return { state, output: "" }
+    }
+    const historyIndex = state.historyIndex - 1
+    const next = {
+      ...state,
+      historyIndex,
+      buffer: state.history[historyIndex],
+      cursor: state.history[historyIndex].length,
+    }
+    return { state: next, output: redrawLine(next, username) }
+  }
+
+  if (state.historyIndex === null) {
+    return { state, output: "" }
+  }
+  if (state.historyIndex < state.history.length - 1) {
+    const historyIndex = state.historyIndex + 1
+    const next = {
+      ...state,
+      historyIndex,
+      buffer: state.history[historyIndex],
+      cursor: state.history[historyIndex].length,
+    }
+    return { state: next, output: redrawLine(next, username) }
+  }
+  const next = {
+    ...state,
+    historyIndex: null,
+    buffer: state.draft,
+    cursor: state.draft.length,
+  }
+  return { state: next, output: redrawLine(next, username) }
+}
+
+function moveCursor(state: TerminalShellState, delta: number) {
+  return moveCursorTo(
+    state,
+    Math.min(Math.max(state.cursor + delta, 0), state.buffer.length)
+  )
+}
+
+function moveCursorTo(state: TerminalShellState, cursor: number) {
+  if (cursor === state.cursor) {
+    return { state, output: "" }
+  }
+  const delta = cursor - state.cursor
+  const sequence = delta < 0 ? "\x1b[D" : "\x1b[C"
+  return {
+    state: { ...state, cursor },
+    output: sequence.repeat(Math.abs(delta)),
+  }
+}
+
+function completeCommand(state: TerminalShellState, username: string) {
+  if (state.buffer.includes(" ")) {
+    return { state, output: "" }
+  }
+  const matches = COMMAND_NAMES.filter((name) => name.startsWith(state.buffer))
+  if (matches.length === 0) {
+    return { state, output: "" }
+  }
+  if (matches.length === 1) {
+    const buffer = `${matches[0]} `
+    const next = { ...state, buffer, cursor: buffer.length }
+    return { state: next, output: redrawLine(next, username) }
+  }
+  const common = commonPrefix(matches)
+  if (common.length > state.buffer.length) {
+    const next = { ...state, buffer: common, cursor: common.length }
+    return { state: next, output: redrawLine(next, username) }
+  }
+  return {
+    state,
+    output: `\r\n${matches.join("  ")}\r\n${redrawLine(state, username)}`,
+  }
+}
+
+function commonPrefix(values: string[]) {
+  let prefix = values[0] ?? ""
+  for (const value of values.slice(1)) {
+    while (!value.startsWith(prefix)) {
+      prefix = prefix.slice(0, -1)
+    }
+  }
+  return prefix
+}
+
+function submitLine(
+  state: TerminalShellState,
+  context: TerminalInputContext
+): TerminalInputResult {
+  const commandLine = state.buffer.trim()
+  const history =
+    commandLine && state.history.at(-1) !== commandLine
+      ? [...state.history, commandLine].slice(-HISTORY_LIMIT)
+      : state.history
+  const nextState: TerminalShellState = {
+    ...state,
+    buffer: "",
+    cursor: 0,
+    history,
+    historyIndex: null,
+    draft: "",
+  }
+  const effects: TerminalEffect[] = []
+
+  if (!commandLine) {
+    return {
+      state: nextState,
+      output: `\r\n${renderPromptLine(nextState, context.username)}`,
+      effects,
+    }
+  }
+
+  const result = runCommand(commandLine, { ...state, history }, context)
+  effects.push(...result.effects)
+  let output = "\r\n"
+  if (result.clear) {
+    output += CLEAR_SCREEN
+  }
+  if (result.lines.length > 0) {
+    output += formatLines(result.lines)
+  }
+  if (!result.exit) {
+    output += renderPromptLine(nextState, context.username)
+  }
+  return { state: nextState, output, effects }
+}
+
+function runCommand(
+  commandLine: string,
+  state: TerminalShellState,
+  context: TerminalInputContext
+): CommandResult {
+  const tokens = tokenizeTerminalInput(commandLine)
+  const name = (tokens[0] ?? "").toLowerCase()
+  const args = tokens.slice(1)
+  const username = context.username
+  const result = (
+    lines: string[],
+    extra: Partial<CommandResult> = {}
+  ): CommandResult => ({
+    lines,
+    effects: [],
+    ...extra,
+  })
+
+  switch (name) {
+    case "help":
+      return result(HELP_LINES)
+    case "ls":
+      return result([LISTING])
+    case "cat": {
+      if (!args[0]) {
+        return result([red("cat: missing file operand")])
+      }
+      const file = FILES[args[0].toLowerCase()]
+      if (!file) {
+        return result([red(`cat: ${args[0]}: No such file or directory`)])
+      }
+      return result(file)
+    }
+    case "whoami":
+      return result([username])
+    case "hostname":
+      return result([MACHINE.hostname])
+    case "pwd":
+      return result([MACHINE.paths.home])
+    case "date": {
+      const now = context.now ?? new Date()
+      const formatted = `${now.toISOString().replace("T", " ").slice(0, 19)} UTC`
+      return result([formatted])
+    }
+    case "echo":
+      return result([args.join(" ")])
+    case "neofetch": {
+      const info = [
+        `${bold(username)}@${bold(MACHINE.hostname)}`,
+        ...NEOFETCH_INFO,
+      ]
+      const lines = info.map((line, index) => {
+        const logo = cyan((NEOFETCH_LOGO[index] ?? "").padEnd(22))
+        if (index === 0) {
+          return `${logo}${line}`
+        }
+        if (line.startsWith("---")) {
+          return `${logo}${dim(line)}`
+        }
+        return `${logo}${line}`
+      })
+      return result(lines)
+    }
+    case "theme": {
+      const mode = args[0]?.toLowerCase() ?? ""
+      if (mode !== "light" && mode !== "dark") {
+        return result(["usage: theme [light|dark]"])
+      }
+      return result([`Theme set to ${mode}.`], {
+        effects: [{ type: "setTheme", theme: mode }],
+      })
+    }
+    case "open": {
+      const app = args[0]?.toLowerCase() ?? ""
+      if (!OPENABLE_APPS.includes(app as AppId)) {
+        return result([
+          red(`open: unknown app '${app || "?"}'`),
+          "Try finder, browser, notes, or mail.",
+        ])
+      }
+      return result([`Opening ${app}...`], {
+        effects: [{ type: "openApp", appId: app as AppId }],
+      })
+    }
+    case "history":
+      return result(
+        state.history.length === 0
+          ? ["No commands yet."]
+          : state.history.map(
+              (entry, index) =>
+                `${dim(String(index + 1).padStart(3, " "))}  ${entry}`
+            )
+      )
+    case "clear":
+      return result([], { clear: true })
+    case "exit":
+      return result(["logout"], {
+        effects: [{ type: "closeWindow" }],
+        exit: true,
+      })
+    case "sudo":
+      if (
+        args[0]?.toLowerCase() === "rm" ||
+        args.join(" ").includes("rm -rf")
+      ) {
+        return result([
+          yellow("nice try. This filesystem is read-only and imaginary."),
+        ])
+      }
+      return result([
+        red(
+          `sudo: ${username} is not in the sudoers file. This incident will be reported.`
+        ),
+      ])
+    case "rm":
+      return result([
+        red(
+          "rm: cannot remove files: Read-only file system (and please don't)."
+        ),
+      ])
+    case "coffee":
+      return result(["brew: 3 cups ready. Status: caffeinated."])
+    case "fortune": {
+      const now = context.now ?? new Date()
+      const index = Math.floor(now.getTime() / 1000) % FORTUNES.length
+      return result([magenta(FORTUNES[index])])
+    }
+    default:
+      return result([red(`command not found: ${name}. Type 'help'.`)])
+  }
+}
+
+function formatLines(lines: string[]) {
+  return lines.map((line) => `${line}\r\n`).join("")
+}
+
+function redrawLine(state: TerminalShellState, username: string) {
+  return `\r\x1b[2K${renderPromptLine(state, username)}`
+}
+
+function renderPrompt(username: string) {
+  const configured = MACHINE.shell.prompt
+  const prompt = configured.startsWith(USER.username)
+    ? `${username}${configured.slice(USER.username.length)}`
+    : configured
+  const separator = prompt.indexOf(":")
+  const head = separator === -1 ? prompt : prompt.slice(0, separator)
+  const tail = separator === -1 ? "" : prompt.slice(separator + 1)
+  if (!tail) {
+    return `${bold(green(head))} `
+  }
+  const endsWithDollar = tail.endsWith("$")
+  const path = endsWithDollar ? tail.slice(0, -1) : tail
+  return `${bold(green(head))}:${bold(cyan(path))}${endsWithDollar ? "$" : ""} `
+}
+
+function renderPromptLine(state: TerminalShellState, username: string) {
+  const moveLeft =
+    state.buffer.length > state.cursor
+      ? `\x1b[${state.buffer.length - state.cursor}D`
+      : ""
+  return `${renderPrompt(username)}${state.buffer}${moveLeft}`
+}

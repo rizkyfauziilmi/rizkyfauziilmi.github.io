@@ -4,9 +4,16 @@ import { AnimatePresence, motion } from "motion/react"
 import { AppWindow } from "@/features/window-manager/components/app-window"
 import { snapRect } from "@/lib/window-geometry"
 import { cn } from "@/lib/utils"
-import { useWindowStore } from "@/store/windows"
+import {
+  useWindowStore,
+  type AppWindow as AppWindowState,
+} from "@/store/windows"
 
-export function WindowLayer() {
+type WindowLayerProps = {
+  renderApp?: (win: AppWindowState, focused: boolean) => React.ReactNode
+}
+
+export function WindowLayer({ renderApp }: WindowLayerProps = {}) {
   const layerRef = React.useRef<HTMLDivElement>(null)
   const windows = useWindowStore((state) => state.windows)
   const focusedId = useWindowStore((state) => state.focusedId)
@@ -62,16 +69,21 @@ export function WindowLayer() {
       )}
     >
       <AnimatePresence>
-        {visible.map((win) => (
-          <AppWindow
-            key={win.id}
-            win={win}
-            bounds={bounds}
-            focused={focusedId === win.id}
-            interacting={interaction?.id === win.id}
-            interactionCursor={interaction?.cursor}
-          />
-        ))}
+        {visible.map((win) => {
+          const focused = focusedId === win.id
+          return (
+            <AppWindow
+              key={win.id}
+              win={win}
+              bounds={bounds}
+              focused={focused}
+              interacting={interaction?.id === win.id}
+              interactionCursor={interaction?.cursor}
+            >
+              {renderApp?.(win, focused)}
+            </AppWindow>
+          )
+        })}
       </AnimatePresence>
       {previewRect && (
         <motion.div

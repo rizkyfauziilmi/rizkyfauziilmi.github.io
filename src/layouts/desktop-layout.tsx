@@ -10,6 +10,31 @@ import { TopBar } from "@/features/top-bar/components/top-bar"
 import { WindowLayer } from "@/features/window-manager/components/window-layer"
 import { shutdownSite } from "@/lib/session"
 import { useSessionStore } from "@/store/session"
+import type { AppWindow } from "@/store/windows"
+
+const TerminalApp = React.lazy(() =>
+  import("@/features/terminal/components/terminal-app").then((module) => ({
+    default: module.TerminalApp,
+  }))
+)
+
+function renderAppContent(win: AppWindow, focused: boolean) {
+  if (win.appId !== "terminal") {
+    return null
+  }
+
+  return (
+    <React.Suspense
+      fallback={
+        <div className="flex h-full items-center justify-center bg-inset font-mono text-xs text-muted-foreground">
+          Loading terminal...
+        </div>
+      }
+    >
+      <TerminalApp windowId={win.id} focused={focused} />
+    </React.Suspense>
+  )
+}
 
 export function DesktopLayout() {
   const screen = useSessionStore((state) => state.screen)
@@ -32,7 +57,7 @@ export function DesktopLayout() {
       >
         <TopBar />
         <main className="relative min-h-0 flex-1 overflow-hidden">
-          <WindowLayer />
+          <WindowLayer renderApp={renderAppContent} />
         </main>
         <Dock />
       </div>

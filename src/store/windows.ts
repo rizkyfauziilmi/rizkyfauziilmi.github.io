@@ -15,6 +15,7 @@ import {
 } from "@/lib/window-geometry"
 import { resizeSnappedWindows } from "@/lib/window-layout"
 import { createPersistStorage } from "@/store/storage"
+import { useTerminalStore } from "@/store/terminal"
 
 export type AppWindow = Rect & {
   id: string
@@ -141,6 +142,7 @@ export const useWindowStore = create<WindowStore>()(
       closeWindow: (id) =>
         set((state) => {
           if (!state.windows[id]) return state
+          useTerminalStore.getState().removeSessions([id])
           const windows = { ...state.windows }
           delete windows[id]
           return {
@@ -437,6 +439,10 @@ export const useWindowStore = create<WindowStore>()(
           )
           if (remaining.length === Object.keys(state.windows).length)
             return state
+          const removedIds = Object.entries(state.windows)
+            .filter(([, win]) => win.appId === appId)
+            .map(([id]) => id)
+          useTerminalStore.getState().removeSessions(removedIds)
           const windows = Object.fromEntries(remaining) as Record<
             string,
             AppWindow
@@ -502,14 +508,16 @@ export const useWindowStore = create<WindowStore>()(
           }
         }),
 
-      resetWindows: () =>
+      resetWindows: () => {
+        useTerminalStore.getState().reset()
         set({
           windows: {},
           focusedId: null,
           topZ: 0,
           interaction: null,
           snapPreview: null,
-        }),
+        })
+      },
     }),
     {
       name: "windows",
