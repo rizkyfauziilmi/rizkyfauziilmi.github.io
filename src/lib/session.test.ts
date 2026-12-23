@@ -6,6 +6,7 @@ import {
   isAutoLockExpired,
   isLockScreenPassword,
   readLastActivity,
+  resolveAutoLockStart,
   writeLastActivity,
 } from "@/lib/session"
 
@@ -17,6 +18,13 @@ describe("session helpers", () => {
   it("expires only at or after the timeout boundary", () => {
     expect(isAutoLockExpired(1000, 1000 + AUTO_LOCK_MS - 1)).toBe(false)
     expect(isAutoLockExpired(1000, 1000 + AUTO_LOCK_MS)).toBe(true)
+  })
+
+  it("resumes auto-lock from now after caffeine is disabled", () => {
+    expect(resolveAutoLockStart(1000, 5000, false)).toBe(1000)
+    expect(resolveAutoLockStart(6000, 5000, false)).toBe(5000)
+    expect(resolveAutoLockStart(null, 5000, false)).toBe(5000)
+    expect(resolveAutoLockStart(1000, 5000, true)).toBe(5000)
   })
 
   it("checks the lock screen password", () => {

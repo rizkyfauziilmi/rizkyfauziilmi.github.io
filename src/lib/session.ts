@@ -68,6 +68,15 @@ export function isAutoLockExpired(
   return now - lastActivity >= timeout
 }
 
+export function resolveAutoLockStart(
+  stored: number | null,
+  now: number,
+  resumedFromCaffeine: boolean
+) {
+  if (resumedFromCaffeine) return now
+  return stored !== null && stored <= now ? stored : now
+}
+
 export function isLockScreenPassword(value: string) {
   return value === LOCK_SCREEN_PASSWORD
 }

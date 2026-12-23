@@ -4,9 +4,11 @@ import {
   AUTO_LOCK_MS,
   isAutoLockExpired,
   readLastActivity,
+  resolveAutoLockStart,
   writeLastActivity,
 } from "@/lib/session"
 import { useSessionStore } from "@/store/session"
+import { useSettingsStore } from "@/store/settings"
 
 const ACTIVITY_EVENTS = [
   "pointerdown",
@@ -18,13 +20,20 @@ const ACTIVITY_EVENTS = [
 
 export function useAutoLock() {
   const screen = useSessionStore((state) => state.screen)
+  const caffeine = useSettingsStore((state) => state.caffeine)
+  const wasCaffeineRef = React.useRef(caffeine)
 
   React.useEffect(() => {
-    if (screen !== "desktop") return undefined
+    const resumedFromCaffeine = wasCaffeineRef.current
+    wasCaffeineRef.current = caffeine
+    if (screen !== "desktop" || caffeine) return undefined
 
     const now = Date.now()
-    const stored = readLastActivity()
-    let lastActivity = stored !== null && stored <= now ? stored : now
+    let lastActivity = resolveAutoLockStart(
+      readLastActivity(),
+      now,
+      resumedFromCaffeine
+    )
     if (lastActivity === now) writeLastActivity(now)
     let lastArm = now
     let timeoutId = 0
@@ -85,5 +94,5 @@ export function useAutoLock() {
       }
       document.removeEventListener("visibilitychange", handleVisibilityChange)
     }
-  }, [screen])
+  }, [screen, caffeine])
 }
