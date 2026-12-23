@@ -3,7 +3,7 @@ import { Lock, LogOut, Power } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { formatSessionTime } from "@/lib/date"
-import { getDeviceName, USER } from "@/lib/session"
+import { MACHINE, USER } from "@/lib/profile"
 import { isEditableTarget } from "@/lib/theme"
 
 type SessionActionsOverlayProps = {
@@ -86,8 +86,7 @@ function SessionActionsDialog({
     return () => window.removeEventListener("keydown", handleKeyDown)
   }, [onLock, onLogout, onOpenChange, onShutdown, requestAction])
 
-  const device = getDeviceName().toLowerCase().replace(/\s+/g, "")
-  const handle = `${USER.name.split(" ")[0].toLowerCase()}@${device}`
+  const handle = `${USER.username}@${MACHINE.hostname}`
   const confirmingLogout = confirming === "logout"
   const confirmingShutdown = confirming === "shutdown"
 

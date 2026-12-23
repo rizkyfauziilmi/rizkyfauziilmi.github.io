@@ -32,7 +32,6 @@ export const APPS: DockApp[] = [
     id: "terminal",
     label: "Terminal",
     icon: SquareTerminal,
-    // TODO: interactive CLI for about, skills, projects, and contact commands.
   },
   {
     id: "notes",

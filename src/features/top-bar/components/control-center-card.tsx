@@ -15,7 +15,8 @@ import { Slider } from "@/components/ui/slider"
 import { BatteryIcon } from "@/features/top-bar/components/battery-icon"
 import { QuickSettingsGrid } from "@/features/top-bar/components/quick-settings"
 import { useBattery } from "@/features/top-bar/hooks/use-battery"
-import { USER } from "@/lib/session"
+import { getInitials } from "@/lib/initials"
+import { USER } from "@/lib/profile"
 import type { ToggleKey, ToggleState } from "@/store/settings"
 
 function SliderRow({
@@ -110,11 +111,16 @@ export function ControlCenterCard({
         <div className="flex items-center gap-2.5 px-0.5">
           <Avatar className="size-9">
             <AvatarImage src={USER.avatarUrl} alt={USER.name} />
-            <AvatarFallback className="text-xs">{USER.initials}</AvatarFallback>
+            <AvatarFallback className="text-xs">
+              {getInitials(USER.name)}
+            </AvatarFallback>
           </Avatar>
-          <span className="min-w-0 flex-1 truncate text-sm font-medium">
-            {USER.name}
-          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">{USER.displayName}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {USER.role}
+            </p>
+          </div>
           <Button
             variant="tile"
             size="icon-lg"

@@ -140,6 +140,8 @@ export function detectSnapZone(
 ): SnapTarget | null {
   const relX = clientX - bounds.left
   const relY = clientY - bounds.top
+  // Near a side edge, top/bottom corner bands snap to quarters; band size is
+  // a fraction of the smaller desktop dimension.
   const nearLeft = relX <= SNAP_EDGE_THRESHOLD
   const nearRight = relX >= bounds.width - SNAP_EDGE_THRESHOLD
   const nearTop = relY <= SNAP_EDGE_THRESHOLD

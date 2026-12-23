@@ -1,3 +1,4 @@
+import * as React from "react"
 import { motion } from "motion/react"
 
 import { WindowControls } from "@/features/window-manager/components/window-controls"
@@ -23,6 +24,7 @@ type AppWindowProps = {
   focused: boolean
   interacting: boolean
   interactionCursor?: string
+  children?: React.ReactNode
 }
 
 export function AppWindow({
@@ -31,6 +33,7 @@ export function AppWindow({
   focused,
   interacting,
   interactionCursor,
+  children,
 }: AppWindowProps) {
   const motionValues = useWindowMotion(win)
   const {
@@ -122,16 +125,27 @@ export function AppWindow({
         />
       </div>
 
-      <div
-        className={cn(
-          "flex min-h-0 flex-1 items-center justify-center bg-background/50 p-6",
-          interacting && "pointer-events-none"
-        )}
-      >
-        <span className="text-center text-lg font-medium text-muted-foreground">
-          {win.title}
-        </span>
-      </div>
+      {children ? (
+        <div
+          className={cn(
+            "min-h-0 flex-1 overflow-hidden",
+            interacting && "pointer-events-none"
+          )}
+        >
+          {children}
+        </div>
+      ) : (
+        <div
+          className={cn(
+            "flex min-h-0 flex-1 items-center justify-center bg-background/50 p-6",
+            interacting && "pointer-events-none"
+          )}
+        >
+          <span className="text-center text-lg font-medium text-muted-foreground">
+            {win.title}
+          </span>
+        </div>
+      )}
 
       {!win.maximized && <WindowResizeHandles onResizeStart={startResize} />}
     </motion.div>

@@ -63,6 +63,8 @@ export function useWindowResize(win: AppWindow, motion: WindowMotion) {
           state.bounds
         )
         state.resizeWindow(win.id, rect, direction)
+        // Snapped neighbours can clamp the requested box; mirror the state
+        // result back into motion values so visual bounds stay in sync.
         const applied = useWindowStore.getState().windows[win.id] ?? rect
         motion.x.set(applied.x)
         motion.y.set(applied.y)

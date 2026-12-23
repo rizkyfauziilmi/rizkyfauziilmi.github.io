@@ -5,6 +5,7 @@ import {
   SessionActionsOverlay,
   toggleConfirmation,
 } from "@/features/session/components/session-actions-overlay"
+import { MACHINE, USER } from "@/lib/profile"
 
 const noop = () => {}
 
@@ -28,7 +29,7 @@ describe("SessionActionsOverlay", () => {
     expect(html).toContain('aria-modal="true"')
     expect(html).toContain('aria-label="Session actions"')
     expect(html).toContain(">Session</h2>")
-    expect(html).toContain("rizky@webdevice")
+    expect(html).toContain(`${USER.username}@${MACHINE.hostname}`)
     expect(html).toMatch(/\d{1,2}:\d{2} (AM|PM)/)
     expect(html).toContain('aria-label="Lock"')
     expect(html).toContain("Secure session")

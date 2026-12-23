@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest"
 
-import { USER } from "@/lib/session"
+import { USER } from "@/lib/profile"
 import { useSessionStore } from "@/store/session"
 import { useSettingsStore } from "@/store/settings"
 import { useWindowStore } from "@/store/windows"

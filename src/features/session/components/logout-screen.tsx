@@ -13,7 +13,8 @@ import {
   ItemTitle,
 } from "@/components/ui/item"
 import { ShutdownButton } from "@/features/session/components/shutdown-button"
-import { getDeviceName, USERS } from "@/lib/session"
+import { getInitials } from "@/lib/initials"
+import { getDeviceName, USERS } from "@/lib/profile"
 import { useSessionStore } from "@/store/session"
 
 export function LogoutScreen() {
@@ -59,7 +60,7 @@ export function LogoutScreen() {
                 <Avatar className="size-12">
                   <AvatarImage src={user.avatarUrl} alt={user.name} />
                   <AvatarFallback className="text-sm">
-                    {user.initials}
+                    {getInitials(user.name)}
                   </AvatarFallback>
                 </Avatar>
               </ItemMedia>

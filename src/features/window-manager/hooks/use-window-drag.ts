@@ -41,6 +41,8 @@ export function useWindowDrag(win: AppWindow, motion: WindowMotion) {
     if ((event.target as HTMLElement).closest("[data-window-control]")) return
     const now = Date.now()
     const last = lastTitlePress.current
+    // Manual double-press detection lets maximized windows toggle on title
+    // double-click; suppress the synthetic dblclick emitted right after it.
     const isDoublePress =
       last !== null &&
       now - last.time < 400 &&
@@ -91,6 +93,8 @@ export function useWindowDrag(win: AppWindow, motion: WindowMotion) {
     useWindowStore.getState().beginInteraction(win.id, "grabbing")
   }
 
+  // rAF collapses high-frequency pointer moves into one store update per frame;
+  // the latest point is reused for snap-zone detection.
   const handleDrag = (point: { x: number; y: number }) => {
     dragPoint.current = point
     if (dragRaf.current) return

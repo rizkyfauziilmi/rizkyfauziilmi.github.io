@@ -1,0 +1,121 @@
+import { create } from "zustand"
+import { persist } from "zustand/middleware"
+
+import type { ResolvedTheme } from "@/lib/theme"
+import {
+  appendTranscript,
+  createInitialShellState,
+  createInitialTranscript,
+  handleTerminalInput,
+  type TerminalEffect,
+  type TerminalShellState,
+} from "@/lib/terminal-shell"
+import { createPersistStorage } from "@/store/storage"
+
+export type TerminalSession = {
+  username: string
+  startedAt: number
+  transcript: string
+  shell: TerminalShellState
+}
+
+export type TerminalProcessContext = {
+  now?: Date
+  theme: ResolvedTheme
+}
+
+export type TerminalProcessResult = {
+  output: string
+  effects: TerminalEffect[]
+}
+
+type TerminalStore = {
+  sessions: Record<string, TerminalSession>
+  ensureSession: (
+    windowId: string,
+    username: string,
+    now?: Date
+  ) => TerminalSession
+  processInput: (
+    windowId: string,
+    data: string,
+    context: TerminalProcessContext
+  ) => TerminalProcessResult | null
+  removeSessions: (windowIds: string[]) => void
+  reset: () => void
+}
+
+type PersistedTerminal = Pick<TerminalStore, "sessions">
+
+export const useTerminalStore = create<TerminalStore>()(
+  persist(
+    (set, get) => ({
+      sessions: {},
+
+      ensureSession: (windowId, username, now = new Date()) => {
+        const existing = get().sessions[windowId]
+        if (existing?.username === username) {
+          return existing
+        }
+        const session: TerminalSession = {
+          username,
+          startedAt: now.getTime(),
+          transcript: createInitialTranscript(username),
+          shell: createInitialShellState(),
+        }
+        set((state) => ({
+          sessions: { ...state.sessions, [windowId]: session },
+        }))
+        return session
+      },
+
+      processInput: (windowId, data, context) => {
+        const session = get().sessions[windowId]
+        if (!session) {
+          return null
+        }
+        const result = handleTerminalInput(session.shell, data, {
+          now: context.now,
+          username: session.username,
+          theme: context.theme,
+          startedAt: new Date(session.startedAt),
+        })
+        set((state) => ({
+          sessions: {
+            ...state.sessions,
+            [windowId]: {
+              username: session.username,
+              startedAt: session.startedAt,
+              shell: result.state,
+              transcript: appendTranscript(session.transcript, result.output),
+            },
+          },
+        }))
+        return { output: result.output, effects: result.effects }
+      },
+
+      removeSessions: (windowIds) =>
+        set((state) => {
+          if (windowIds.length === 0) {
+            return state
+          }
+          const sessions = { ...state.sessions }
+          let changed = false
+          for (const windowId of windowIds) {
+            if (windowId in sessions) {
+              delete sessions[windowId]
+              changed = true
+            }
+          }
+          return changed ? { sessions } : state
+        }),
+
+      reset: () => set({ sessions: {} }),
+    }),
+    {
+      name: "terminal",
+      storage: createPersistStorage<PersistedTerminal>(),
+      partialize: ({ sessions }): PersistedTerminal => ({ sessions }),
+    }
+  )
+)

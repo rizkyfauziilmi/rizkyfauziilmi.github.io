@@ -1,7 +1,8 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
-import { USER, writeLastActivity } from "@/lib/session"
+import { USER } from "@/lib/profile"
+import { writeLastActivity } from "@/lib/session"
 import { createPersistStorage } from "@/store/storage"
 import { useWindowStore } from "@/store/windows"
 
