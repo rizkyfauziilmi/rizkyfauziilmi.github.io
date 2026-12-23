@@ -97,7 +97,6 @@ export function useXterm({
       fontFamily: '"Geist Mono Variable", ui-monospace, monospace',
       fontSize: 13,
       lineHeight: 1.35,
-      overviewRuler: { width: 8 },
       scrollback: 500,
       theme: readTerminalTheme(container),
     })
