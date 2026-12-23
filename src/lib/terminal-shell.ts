@@ -128,6 +128,7 @@ function buildNeofetch(username: string, context: TerminalInputContext) {
   const logoLines = NEOFETCH_LOGO.map((line) => cyan(line))
   const infoLines = buildNeofetchInfo(username, context, now)
   const rowCount = Math.max(logoLines.length, infoLines.length)
+  // Blank logo padding keeps info aligned when info outlasts the logo rows.
   const blankLogo = " ".repeat(NEOFETCH_LOGO_WIDTH + NEOFETCH_COLUMN_GAP.length)
   const lines: string[] = []
 
@@ -223,6 +224,8 @@ export function createInitialTranscript(username: string) {
   return `${formatLines(WELCOME_LINES)}${renderPrompt(username)}`
 }
 
+// Small shell-style splitter: quotes group whitespace, empty quoted strings
+// still produce an argument, and backslash escapes/operators are not parsed.
 export function tokenizeTerminalInput(input: string): string[] {
   const tokens: string[] = []
   let token = ""
@@ -268,6 +271,8 @@ export function appendTranscript(current: string, chunk: string) {
   if (next.length <= MAX_TRANSCRIPT_LENGTH) {
     return next
   }
+  // Trim at a line boundary so an ANSI escape sequence is never cut in half,
+  // then reset SGR so the remaining transcript starts with default colors.
   const cutoff = next.length - MAX_TRANSCRIPT_LENGTH
   const lineStart = next.indexOf("\n", cutoff)
   const trimmed =
@@ -284,10 +289,13 @@ export function handleTerminalInput(
   let current = state
   const chunks: string[] = []
   const effects: TerminalEffect[] = []
+  // xterm emits raw key input one sequence at a time; decode editor keys and
+  // printable code points here. Line editing stays local until Enter.
   let index = 0
   let previousWasCarriageReturn = false
 
   while (index < data.length) {
+    // Known keys must run before the generic escape-sequence skipper below.
     if (data.startsWith("\x1b[A", index)) {
       index += 3
       previousWasCarriageReturn = false
@@ -362,6 +370,7 @@ export function handleTerminalInput(
     index += char.length
 
     if (char === "\r" || char === "\n") {
+      // Normalize CRLF so a pasted "\r\n" submits only once.
       if (char === "\n" && previousWasCarriageReturn) {
         previousWasCarriageReturn = false
         continue
@@ -388,6 +397,7 @@ export function handleTerminalInput(
       }
       continue
     }
+    // Ctrl+C cancels the current edit; Ctrl+L clears screen and redraws prompt.
     if (char === "\x03") {
       current = {
         ...current,
@@ -430,6 +440,9 @@ export function handleTerminalInput(
   return { state: current, output: chunks.join(""), effects }
 }
 
+// Skip escape sequences that xterm sends for unsupported keys (F1-F12,
+// modified arrows, mouse reports). CSI ends at its final byte; OSC/DCS/APC
+// strings end at BEL or ST; every other escape is two characters.
 function consumeEscapeSequence(data: string, start: number) {
   let index = start + 1
   if (data[index] === "[") {
@@ -460,6 +473,8 @@ function consumeEscapeSequence(data: string, start: number) {
   return Math.min(2, data.length - start)
 }
 
+// Up from the prompt stashes the in-progress line as a draft; moving Down past
+// the newest history entry restores it. Recalled lines place the caret at end.
 function recallHistory(
   state: TerminalShellState,
   direction: -1 | 1,
@@ -534,6 +549,8 @@ function moveCursorTo(state: TerminalShellState, cursor: number) {
   }
 }
 
+// Completes only the command word (no argument completion). A unique match
+// gets a trailing space; ambiguous matches extend to the shared prefix or list.
 function completeCommand(state: TerminalShellState, username: string) {
   if (state.buffer.includes(" ")) {
     return { state, output: "" }
@@ -573,6 +590,8 @@ function submitLine(
   context: TerminalInputContext
 ): TerminalInputResult {
   const commandLine = state.buffer.trim()
+  // Blank submissions stay out of history and repeated identical commands are
+  // collapsed; dropping the oldest entries keeps persisted state bounded.
   const history =
     commandLine && state.history.at(-1) !== commandLine
       ? [...state.history, commandLine].slice(-HISTORY_LIMIT)
@@ -735,6 +754,8 @@ function redrawLine(state: TerminalShellState, username: string) {
   return `\r\x1b[2K${renderPromptLine(state, username)}`
 }
 
+// The machine prompt carries the primary user's name; swap in the active
+// username while preserving the configured user:path$ shape.
 function renderPrompt(username: string) {
   const configured = MACHINE.shell.prompt
   const prompt = configured.startsWith(USER.username)
@@ -751,6 +772,8 @@ function renderPrompt(username: string) {
   return `${bold(green(head))}:${bold(cyan(path))}${endsWithDollar ? "$" : ""} `
 }
 
+// Renders prompt + buffer as one string, then moves the cursor left from the
+// end so the visual caret matches state.cursor (which may sit mid-buffer).
 function renderPromptLine(state: TerminalShellState, username: string) {
   const moveLeft =
     state.buffer.length > state.cursor

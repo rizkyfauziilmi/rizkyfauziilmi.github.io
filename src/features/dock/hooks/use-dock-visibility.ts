@@ -36,6 +36,8 @@ export function useDockVisibility(
     return () => window.removeEventListener("resize", update)
   }, [])
 
+  // Window rects are relative to the desktop bounds; the dock is measured in
+  // viewport pixels, so add bounds.left/top before testing overlap.
   const dockRect = {
     x: (viewport.width - DOCK_WIDTH) / 2,
     y: viewport.height - DOCK_BOTTOM_OFFSET - cardHeight,

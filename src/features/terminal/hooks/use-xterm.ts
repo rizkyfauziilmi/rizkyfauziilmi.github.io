@@ -25,6 +25,8 @@ function colorWithAlpha(value: string | undefined, alpha: number) {
   return `rgba(${(color >> 16) & 255}, ${(color >> 8) & 255}, ${color & 255}, ${alpha})`
 }
 
+// xterm reads concrete colors instead of CSS variables. Scrollbar colors need
+// rgba because xterm composites them over the terminal background.
 function readTerminalTheme(element: HTMLElement): ITheme {
   const background = readToken(element, "--inset")
   const foreground = readToken(element, "--foreground")
@@ -65,6 +67,8 @@ function readTerminalTheme(element: HTMLElement): ITheme {
   }
 }
 
+// Read the live DOM class at input time because `theme` commands and the
+// global `d` shortcut can change the theme between React renders.
 function readActiveTheme(): ResolvedTheme {
   return document.documentElement.classList.contains("dark") ? "dark" : "light"
 }
@@ -114,8 +118,10 @@ export function useXterm({
     }
 
     fit()
+    // Replay the persisted transcript so a reload/remount restores the screen.
     terminal.write(session.transcript)
 
+    // xterm emits raw keys; the pure shell returns ANSI output and effects.
     const dataDisposable = terminal.onData((data) => {
       const result = useTerminalStore.getState().processInput(windowId, data, {
         theme: readActiveTheme(),
@@ -132,6 +138,8 @@ export function useXterm({
     const resizeObserver = new ResizeObserver(fit)
     resizeObserver.observe(container)
 
+    // xterm does not observe CSS variables, so rebuild its theme when the html
+    // class flips between light and dark.
     const themeObserver = new MutationObserver(() => {
       terminal.options.theme = readTerminalTheme(container)
     })
@@ -141,6 +149,7 @@ export function useXterm({
     })
 
     let active = true
+    // Webfont swap changes glyph width, so re-fit once fonts finish loading.
     void document.fonts.ready.then(() => {
       if (active) fit()
     })
