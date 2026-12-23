@@ -41,11 +41,33 @@ describe("terminal store", () => {
 
     const result = useTerminalStore
       .getState()
-      .processInput(windowId, "whoami\r")
+      .processInput(windowId, "whoami\r", { theme: "dark" })
     expect(result?.output).toContain(USER.username)
     expect(useTerminalStore.getState().sessions[windowId].transcript).toContain(
       "whoami"
     )
+  })
+
+  it("uses the active theme and session start time in neofetch", () => {
+    const windowId = openTerminal()
+    useTerminalStore
+      .getState()
+      .ensureSession(
+        windowId,
+        USER.username,
+        new Date("2026-12-23T12:00:00.000Z")
+      )
+
+    const result = useTerminalStore
+      .getState()
+      .processInput(windowId, "neofetch\r", {
+        theme: "light",
+        now: new Date("2026-12-23T12:02:05.000Z"),
+      })
+
+    expect(result?.output).toContain("DE: KyraDE")
+    expect(result?.output).toContain("Theme: light")
+    expect(result?.output).toContain("Uptime: 2m 5s")
   })
 
   it("recreates a session when the active user changes", () => {
@@ -53,7 +75,9 @@ describe("terminal store", () => {
     const first = useTerminalStore
       .getState()
       .ensureSession(windowId, USER.username)
-    useTerminalStore.getState().processInput(windowId, "echo hi\r")
+    useTerminalStore
+      .getState()
+      .processInput(windowId, "echo hi\r", { theme: "dark" })
 
     const next = useTerminalStore.getState().ensureSession(windowId, "alice")
 
@@ -66,7 +90,9 @@ describe("terminal store", () => {
   it("keeps the session when a window is minimized", () => {
     const windowId = openTerminal()
     useTerminalStore.getState().ensureSession(windowId, USER.username)
-    useTerminalStore.getState().processInput(windowId, "date\r")
+    useTerminalStore
+      .getState()
+      .processInput(windowId, "date\r", { theme: "dark" })
 
     useWindowStore.getState().minimizeWindow(windowId)
 

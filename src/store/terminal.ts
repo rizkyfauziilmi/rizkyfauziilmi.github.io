@@ -1,5 +1,6 @@
 import { create } from "zustand"
 
+import type { ResolvedTheme } from "@/lib/theme"
 import {
   appendTranscript,
   createInitialShellState,
@@ -11,8 +12,14 @@ import {
 
 export type TerminalSession = {
   username: string
+  startedAt: number
   transcript: string
   shell: TerminalShellState
+}
+
+export type TerminalProcessContext = {
+  now?: Date
+  theme: ResolvedTheme
 }
 
 export type TerminalProcessResult = {
@@ -22,11 +29,15 @@ export type TerminalProcessResult = {
 
 type TerminalStore = {
   sessions: Record<string, TerminalSession>
-  ensureSession: (windowId: string, username: string) => TerminalSession
+  ensureSession: (
+    windowId: string,
+    username: string,
+    now?: Date
+  ) => TerminalSession
   processInput: (
     windowId: string,
     data: string,
-    now?: Date
+    context: TerminalProcessContext
   ) => TerminalProcessResult | null
   removeSessions: (windowIds: string[]) => void
   reset: () => void
@@ -35,13 +46,14 @@ type TerminalStore = {
 export const useTerminalStore = create<TerminalStore>()((set, get) => ({
   sessions: {},
 
-  ensureSession: (windowId, username) => {
+  ensureSession: (windowId, username, now = new Date()) => {
     const existing = get().sessions[windowId]
     if (existing?.username === username) {
       return existing
     }
     const session: TerminalSession = {
       username,
+      startedAt: now.getTime(),
       transcript: createInitialTranscript(username),
       shell: createInitialShellState(),
     }
@@ -51,20 +63,23 @@ export const useTerminalStore = create<TerminalStore>()((set, get) => ({
     return session
   },
 
-  processInput: (windowId, data, now) => {
+  processInput: (windowId, data, context) => {
     const session = get().sessions[windowId]
     if (!session) {
       return null
     }
     const result = handleTerminalInput(session.shell, data, {
-      now,
+      now: context.now,
       username: session.username,
+      theme: context.theme,
+      startedAt: new Date(session.startedAt),
     })
     set((state) => ({
       sessions: {
         ...state.sessions,
         [windowId]: {
           username: session.username,
+          startedAt: session.startedAt,
           shell: result.state,
           transcript: appendTranscript(session.transcript, result.output),
         },

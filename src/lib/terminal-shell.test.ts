@@ -14,10 +14,26 @@ import {
 const FIXED_NOW = new Date("2026-12-23T12:34:56.000Z")
 const TEST_USERNAME = USER.username
 
+function stripAnsi(value: string) {
+  let output = ""
+  for (let index = 0; index < value.length; index++) {
+    if (value[index] === "\x1b" && value[index + 1] === "[") {
+      const end = value.indexOf("m", index + 2)
+      if (end !== -1) {
+        index = end
+        continue
+      }
+    }
+    output += value[index]
+  }
+  return output
+}
+
 function type(state: TerminalShellState, input: string) {
   return handleTerminalInput(state, input, {
     now: FIXED_NOW,
     username: TEST_USERNAME,
+    theme: "dark",
   })
 }
 
@@ -36,7 +52,11 @@ describe("terminal shell", () => {
   })
 
   it("uses the active session user for identity commands", () => {
-    const context = { now: FIXED_NOW, username: "alice" }
+    const context = {
+      now: FIXED_NOW,
+      username: "alice",
+      theme: "dark" as const,
+    }
     let result = handleTerminalInput(
       createInitialShellState(),
       "whoami\r",
@@ -67,6 +87,54 @@ describe("terminal shell", () => {
     expect(result.output).toContain(
       "sudo: alice is not in the sudoers file. This incident will be reported."
     )
+  })
+
+  it("renders neofetch in two columns with theme and uptime", () => {
+    const startedAt = new Date("2026-12-23T12:32:51.000Z")
+    const result = handleTerminalInput(
+      createInitialShellState(),
+      "neofetch\r",
+      {
+        now: FIXED_NOW,
+        username: TEST_USERNAME,
+        theme: "light",
+        startedAt,
+      }
+    )
+    const logo = [
+      "░█░█░█░█░█▀▄░█▀█░█▀█░█▀▀",
+      "░█▀▄░░█░░█▀▄░█▀█░█░█░▀▀█",
+      "░▀░▀░░▀░░▀░▀░▀░▀░▀▀▀░▀▀▀",
+    ]
+    const plain = stripAnsi(result.output)
+
+    expect(plain).toContain(
+      [
+        `${logo[0]}  ${TEST_USERNAME}@${MACHINE.hostname}`,
+        `${logo[1]}  ${"-".repeat(TEST_USERNAME.length + 1 + MACHINE.hostname.length)}`,
+        `${logo[2]}  OS: ${MACHINE.osName} ${MACHINE.osVersion}`,
+        `${" ".repeat(logo[0].length + 2)}Codename: ${MACHINE.codename}`,
+      ].join("\r\n")
+    )
+    expect(plain).toContain("DE: KyraDE")
+    expect(plain).toContain("Theme: light")
+    expect(plain).toContain("Uptime: 2m 5s")
+    expect(result.output).toContain(`\x1b[36m${logo[0]}\x1b[0m  `)
+    expect(result.output).not.toContain("\x1b[33m")
+    expect(result.output).not.toContain("\x1b[35m")
+    expect(result.output).not.toContain("\x1b[31m")
+
+    const longer = handleTerminalInput(
+      createInitialShellState(),
+      "neofetch\r",
+      {
+        now: FIXED_NOW,
+        username: TEST_USERNAME,
+        theme: "dark",
+        startedAt: new Date("2026-12-23T09:30:51.000Z"),
+      }
+    )
+    expect(stripAnsi(longer.output)).toContain("Uptime: 3h 4m 5s")
   })
 
   it("tokenizes quoted arguments", () => {

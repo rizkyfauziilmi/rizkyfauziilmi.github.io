@@ -2,6 +2,7 @@ import * as React from "react"
 import { FitAddon } from "@xterm/addon-fit"
 import { Terminal, type ITheme } from "@xterm/xterm"
 
+import type { ResolvedTheme } from "@/lib/theme"
 import type { TerminalEffect } from "@/lib/terminal-shell"
 import { useTerminalStore } from "@/store/terminal"
 
@@ -64,6 +65,10 @@ function readTerminalTheme(element: HTMLElement): ITheme {
   }
 }
 
+function readActiveTheme(): ResolvedTheme {
+  return document.documentElement.classList.contains("dark") ? "dark" : "light"
+}
+
 export function useXterm({
   windowId,
   username,
@@ -113,7 +118,9 @@ export function useXterm({
     terminal.write(session.transcript)
 
     const dataDisposable = terminal.onData((data) => {
-      const result = useTerminalStore.getState().processInput(windowId, data)
+      const result = useTerminalStore.getState().processInput(windowId, data, {
+        theme: readActiveTheme(),
+      })
       if (!result) return
       if (result.output) {
         terminal.write(result.output)

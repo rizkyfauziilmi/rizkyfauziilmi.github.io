@@ -1,6 +1,6 @@
 import type { AppId } from "@/lib/apps"
 import { MACHINE, USER } from "@/lib/profile"
-import type { Theme } from "@/lib/theme"
+import type { ResolvedTheme, Theme } from "@/lib/theme"
 
 const RESET = "\x1b[0m"
 const CLEAR_SCREEN = "\x1b[2J\x1b[H"
@@ -28,6 +28,8 @@ export type TerminalShellState = {
 export type TerminalInputContext = {
   now?: Date
   username: string
+  theme: ResolvedTheme
+  startedAt?: Date
 }
 
 export type TerminalInputResult = {
@@ -85,26 +87,78 @@ const HELP_LINES = [
 ]
 
 const NEOFETCH_LOGO = [
-  "       .--.        ",
-  "      |o_o |       ",
-  "      |:_/ |       ",
-  "     //   \\ \\      ",
-  "    (|     | )     ",
-  "   /'\\_   _/`\\     ",
-  "   \\___)=(___/     ",
+  "░█░█░█░█░█▀▄░█▀█░█▀█░█▀▀",
+  "░█▀▄░░█░░█▀▄░█▀█░█░█░▀▀█",
+  "░▀░▀░░▀░░▀░▀░▀░▀░▀▀▀░▀▀▀",
 ]
+const NEOFETCH_LOGO_WIDTH = Math.max(
+  ...NEOFETCH_LOGO.map((line) => line.length)
+)
+const NEOFETCH_COLUMN_GAP = "  "
 
-const NEOFETCH_INFO = [
-  "-------------------",
-  `OS: ${MACHINE.osName} ${MACHINE.osVersion}`,
-  `Codename: ${MACHINE.codename}`,
-  `Kernel: ${MACHINE.kernel}`,
-  `Architecture: ${MACHINE.architecture}`,
-  `Shell: ${MACHINE.shell.name} ${MACHINE.shell.version}`,
-  "DE: React + xterm.js",
-  "Theme: whatever you picked",
-  "Uptime: 1 cup of coffee",
-]
+function buildNeofetchInfo(
+  username: string,
+  context: TerminalInputContext,
+  now: Date
+) {
+  const fields: Array<[string, string]> = [
+    ["OS", `${MACHINE.osName} ${MACHINE.osVersion}`],
+    ["Codename", MACHINE.codename],
+    ["Kernel", MACHINE.kernel],
+    ["Architecture", MACHINE.architecture],
+    ["Shell", `${MACHINE.shell.name} ${MACHINE.shell.version}`],
+    ["DE", "KyraDE"],
+    ["Theme", context.theme],
+    ["Uptime", formatUptime(context.startedAt, now)],
+  ]
+  const header = `${bold(username)}@${bold(MACHINE.hostname)}`
+  const separator = dim(
+    "-".repeat(username.length + 1 + MACHINE.hostname.length)
+  )
+
+  return [
+    header,
+    separator,
+    ...fields.map(([label, value]) => `${label}: ${value}`),
+  ]
+}
+
+function buildNeofetch(username: string, context: TerminalInputContext) {
+  const now = context.now ?? new Date()
+  const logoLines = NEOFETCH_LOGO.map((line) => cyan(line))
+  const infoLines = buildNeofetchInfo(username, context, now)
+  const rowCount = Math.max(logoLines.length, infoLines.length)
+  const blankLogo = " ".repeat(NEOFETCH_LOGO_WIDTH + NEOFETCH_COLUMN_GAP.length)
+  const lines: string[] = []
+
+  for (let index = 0; index < rowCount; index++) {
+    const logo = logoLines[index]
+    const info = infoLines[index]
+    if (info === undefined) {
+      lines.push(logo ?? "")
+    } else if (logo === undefined) {
+      lines.push(`${blankLogo}${info}`)
+    } else {
+      lines.push(`${logo}${NEOFETCH_COLUMN_GAP}${info}`)
+    }
+  }
+
+  return lines
+}
+
+function formatUptime(startedAt: Date | undefined, now: Date) {
+  const totalSeconds = Math.max(
+    0,
+    Math.floor((now.getTime() - (startedAt ?? now).getTime()) / 1000)
+  )
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const seconds = totalSeconds % 60
+
+  if (hours > 0) return `${hours}h ${minutes}m ${seconds}s`
+  if (minutes > 0) return `${minutes}m ${seconds}s`
+  return `${seconds}s`
+}
 
 const FILES: Record<string, string[]> = {
   "secret.txt": [
@@ -602,23 +656,8 @@ function runCommand(
     }
     case "echo":
       return result([args.join(" ")])
-    case "neofetch": {
-      const info = [
-        `${bold(username)}@${bold(MACHINE.hostname)}`,
-        ...NEOFETCH_INFO,
-      ]
-      const lines = info.map((line, index) => {
-        const logo = cyan((NEOFETCH_LOGO[index] ?? "").padEnd(22))
-        if (index === 0) {
-          return `${logo}${line}`
-        }
-        if (line.startsWith("---")) {
-          return `${logo}${dim(line)}`
-        }
-        return `${logo}${line}`
-      })
-      return result(lines)
-    }
+    case "neofetch":
+      return result(buildNeofetch(username, context))
     case "theme": {
       const mode = args[0]?.toLowerCase() ?? ""
       if (mode !== "light" && mode !== "dark") {
