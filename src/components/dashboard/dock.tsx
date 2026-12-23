@@ -9,7 +9,7 @@ import {
 } from "motion/react"
 import { Trash2, type LucideIcon } from "lucide-react"
 
-import { APPS } from "@/components/dashboard/apps"
+import { APPS, type AppId } from "@/components/dashboard/apps"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/context-menu"
 import { rectsOverlap } from "@/lib/window-geometry"
 import { cn } from "@/lib/utils"
-import { useWindowStore } from "@/store/windows"
+import { useWindowStore, type AppWindow } from "@/store/windows"
 
 const BASE_ITEM_WIDTH = 44
 const MAX_ITEM_WIDTH = 68
@@ -30,12 +30,33 @@ const MAGNIFY_RANGE = 60
 const DOCK_WIDTH = 360
 // Matches `bottom-3` on the dock wrapper.
 const DOCK_BOTTOM_OFFSET = 12
+const MAX_INDICATOR_DOTS = 4
+
+type DockInstance = {
+  id: string
+  minimized: boolean
+  focused: boolean
+}
+
+export function getDockInstances(
+  windows: Record<string, AppWindow>,
+  focusedId: string | null,
+  appId: AppId
+): DockInstance[] {
+  return Object.values(windows)
+    .filter((win) => win.appId === appId)
+    .map((win) => ({
+      id: win.id,
+      minimized: win.minimized,
+      focused: focusedId === win.id,
+    }))
+}
 
 function DockItem({
   label,
   icon: Icon,
   mouseX,
-  active = false,
+  instances = [],
   dangerous = false,
   onSelect,
   onNewWindow,
@@ -44,7 +65,7 @@ function DockItem({
   label: string
   icon: LucideIcon
   mouseX: MotionValue<number>
-  active?: boolean
+  instances?: DockInstance[]
   dangerous?: boolean
   onSelect?: () => void
   onNewWindow?: () => void
@@ -52,6 +73,9 @@ function DockItem({
 }) {
   const ref = React.useRef<HTMLLIElement>(null)
   const [hovered, setHovered] = React.useState(false)
+  const active = instances.length > 0
+  const allMinimized =
+    active && instances.every((instance) => instance.minimized)
 
   const distance = useTransform(mouseX, (value) => {
     const bounds = ref.current?.getBoundingClientRect()
@@ -85,7 +109,10 @@ function DockItem({
         onMouseLeave={() => setHovered(false)}
         onFocus={() => setHovered(true)}
         onBlur={() => setHovered(false)}
-        className="size-11 rounded-[26%] transition-none [&_svg]:size-[46%]"
+        className={cn(
+          "size-11 rounded-[26%] transition-none [&_svg]:size-[46%]",
+          allMinimized && "opacity-60"
+        )}
       >
         <Icon strokeWidth={1.75} />
       </Button>
@@ -127,7 +154,36 @@ function DockItem({
         icon
       )}
       {active && (
-        <span className="pointer-events-none absolute -bottom-1.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-foreground/80" />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-1.5 left-1/2 flex -translate-x-1/2 items-center gap-1"
+        >
+          {instances.slice(0, MAX_INDICATOR_DOTS).map((instance) => (
+            <span
+              key={instance.id}
+              data-window-indicator={
+                instance.minimized
+                  ? "minimized"
+                  : instance.focused
+                    ? "focused"
+                    : "visible"
+              }
+              className={cn(
+                "size-1 rounded-full",
+                instance.minimized
+                  ? "border border-foreground/60 bg-transparent"
+                  : instance.focused
+                    ? "bg-primary"
+                    : "bg-foreground/80"
+              )}
+            />
+          ))}
+          {instances.length > MAX_INDICATOR_DOTS && (
+            <span className="text-[8px] leading-none font-medium text-foreground/70">
+              +{instances.length - MAX_INDICATOR_DOTS}
+            </span>
+          )}
+        </span>
       )}
     </motion.li>
   )
@@ -136,6 +192,7 @@ function DockItem({
 export function Dock() {
   const mouseX = useMotionValue(Number.POSITIVE_INFINITY)
   const windows = useWindowStore((state) => state.windows)
+  const focusedId = useWindowStore((state) => state.focusedId)
   const bounds = useWindowStore((state) => state.bounds)
   const cardRef = React.useRef<HTMLDivElement>(null)
   const [cardHeight, setCardHeight] = React.useState(0)
@@ -229,16 +286,14 @@ export function Dock() {
           onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
         >
           {APPS.map((app) => {
-            const active = Object.values(windows).some(
-              (win) => win.appId === app.id
-            )
+            const instances = getDockInstances(windows, focusedId, app.id)
             return (
               <DockItem
                 key={app.id}
                 label={app.label}
                 icon={app.icon}
                 mouseX={mouseX}
-                active={active}
+                instances={instances}
                 onSelect={() =>
                   useWindowStore.getState().toggleAppMinimize(app.id)
                 }
