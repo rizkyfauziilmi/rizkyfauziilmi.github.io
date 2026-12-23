@@ -29,7 +29,7 @@ describe("useSettingsStore", () => {
     expect(useSettingsStore.getState().bluetooth).toBe(false)
   })
 
-  it("turns off wifi and bluetooth when airplane mode is enabled", () => {
+  it("turns off wifi and bluetooth when airplane mode is enabled without restoring them", () => {
     useSettingsStore.setState({
       wifi: true,
       bluetooth: true,
@@ -37,15 +37,21 @@ describe("useSettingsStore", () => {
     })
 
     useSettingsStore.getState().toggle("airplane")
-
     expect(useSettingsStore.getState()).toMatchObject({
       airplane: true,
       wifi: false,
       bluetooth: false,
     })
+
+    useSettingsStore.getState().toggle("airplane")
+    expect(useSettingsStore.getState()).toMatchObject({
+      airplane: false,
+      wifi: false,
+      bluetooth: false,
+    })
   })
 
-  it("turns off airplane mode when wifi or bluetooth is enabled", () => {
+  it("allows toggling wifi or bluetooth while airplane mode stays on", () => {
     useSettingsStore.setState({
       wifi: false,
       bluetooth: false,
@@ -54,20 +60,15 @@ describe("useSettingsStore", () => {
 
     useSettingsStore.getState().toggle("wifi")
     expect(useSettingsStore.getState()).toMatchObject({
-      airplane: false,
+      airplane: true,
       wifi: true,
       bluetooth: false,
     })
 
-    useSettingsStore.setState({
-      wifi: false,
-      bluetooth: false,
-      airplane: true,
-    })
-
+    useSettingsStore.getState().toggle("wifi")
     useSettingsStore.getState().toggle("bluetooth")
     expect(useSettingsStore.getState()).toMatchObject({
-      airplane: false,
+      airplane: true,
       wifi: false,
       bluetooth: true,
     })

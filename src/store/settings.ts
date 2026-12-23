@@ -40,14 +40,8 @@ export const useSettingsStore = create<SettingsStore>()(
               ? { airplane: true, wifi: false, bluetooth: false }
               : { airplane: false }
           }
-          if (key === "wifi") {
-            return enabled ? { wifi: true, airplane: false } : { wifi: false }
-          }
-          if (key === "bluetooth") {
-            return enabled
-              ? { bluetooth: true, airplane: false }
-              : { bluetooth: false }
-          }
+          if (key === "wifi") return { wifi: enabled }
+          if (key === "bluetooth") return { bluetooth: enabled }
           return { [key]: enabled }
         }),
       setVolume: (volume) => set({ volume }),
