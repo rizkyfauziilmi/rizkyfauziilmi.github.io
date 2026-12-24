@@ -1,10 +1,27 @@
 import { isWorkspaceFile, WORKSPACE_TREE } from "@/lib/code/workspace"
 
+/** Resizable panels in the Code workspace whose sizes are persisted per window. */
+export type EditorPanel = "explorer" | "terminal"
+
+/** Percentage bounds and default size for each persisted Code panel. */
+export const EDITOR_PANEL_LIMITS: Record<
+  EditorPanel,
+  { min: number; max: number; default: number }
+> = {
+  explorer: { min: 18, max: 42, default: 26 },
+  terminal: { min: 15, max: 70, default: 28 },
+}
+
 /** Persisted editor layout for one Code window. */
 export type EditorSession = {
   openFiles: string[]
   activeFileId: string | null
   expandedFolders: string[]
+  terminalOpen: boolean
+  /** Explorer width as a percentage of the Code content area. */
+  explorerSize: number
+  /** Terminal height as a percentage of the editor/terminal split. */
+  terminalSize: number
 }
 
 const DEFAULT_OPEN_FILES = ["README.md", "skills/frontend.json"]
@@ -14,16 +31,25 @@ const KNOWN_FOLDERS = new Set(
   WORKSPACE_TREE.folders.map((folder) => folder.path)
 )
 
+function clampPanelSize(panel: EditorPanel, value: unknown): number {
+  const { min, max, default: fallback } = EDITOR_PANEL_LIMITS[panel]
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback
+  return Math.min(max, Math.max(min, Math.round(value * 100) / 100))
+}
+
 /** Creates the default editor session with README and highlighted frontend JSON open. */
 export function createInitialEditorSession(): EditorSession {
   return {
     openFiles: [...DEFAULT_OPEN_FILES],
     activeFileId: DEFAULT_ACTIVE_FILE,
     expandedFolders: [...DEFAULT_EXPANDED_FOLDERS],
+    terminalOpen: false,
+    explorerSize: EDITOR_PANEL_LIMITS.explorer.default,
+    terminalSize: EDITOR_PANEL_LIMITS.terminal.default,
   }
 }
 
-/** Drops stale/duplicate persisted paths and guarantees a valid active tab. */
+/** Drops stale/duplicate persisted paths and sanitizes panel state and sizes. */
 export function normalizeEditorSession(session: EditorSession): EditorSession {
   const openFiles = [...new Set(session.openFiles.filter(isWorkspaceFile))]
   const activeFileId =
@@ -35,16 +61,29 @@ export function normalizeEditorSession(session: EditorSession): EditorSession {
       session.expandedFolders.filter((folder) => KNOWN_FOLDERS.has(folder))
     ),
   ]
+  const terminalOpen = session.terminalOpen === true
+  const explorerSize = clampPanelSize("explorer", session.explorerSize)
+  const terminalSize = clampPanelSize("terminal", session.terminalSize)
 
   if (
     openFiles.length === session.openFiles.length &&
     activeFileId === session.activeFileId &&
-    expandedFolders.length === session.expandedFolders.length
+    expandedFolders.length === session.expandedFolders.length &&
+    terminalOpen === session.terminalOpen &&
+    explorerSize === session.explorerSize &&
+    terminalSize === session.terminalSize
   ) {
     return session
   }
 
-  return { openFiles, activeFileId, expandedFolders }
+  return {
+    openFiles,
+    activeFileId,
+    expandedFolders,
+    terminalOpen,
+    explorerSize,
+    terminalSize,
+  }
 }
 
 function folderOf(path: string) {
@@ -116,4 +155,29 @@ export function toggleEditorFolder(
     ? session.expandedFolders.filter((entry) => entry !== folder)
     : [...session.expandedFolders, folder]
   return { ...session, expandedFolders }
+}
+
+/** Opens or closes the embedded Code terminal panel. */
+export function setEditorTerminalOpen(
+  session: EditorSession,
+  open: boolean
+): EditorSession {
+  if (session.terminalOpen === open) return session
+  return { ...session, terminalOpen: open }
+}
+
+/** Updates a persisted Code panel size, clamped to its allowed percentage range. */
+export function resizeEditorPanel(
+  session: EditorSession,
+  panel: EditorPanel,
+  size: number
+): EditorSession {
+  if (panel === "explorer") {
+    const explorerSize = clampPanelSize(panel, size)
+    if (session.explorerSize === explorerSize) return session
+    return { ...session, explorerSize }
+  }
+  const terminalSize = clampPanelSize(panel, size)
+  if (session.terminalSize === terminalSize) return session
+  return { ...session, terminalSize }
 }

@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it } from "vitest"
 import { CodeApp } from "@/features/code/components/code-app"
 import { CodeFileViewer } from "@/features/code/components/code-file-viewer"
 import { CodeWorkspace } from "@/features/code/components/code-workspace"
-import type { EditorSession } from "@/lib/code/session"
+import {
+  createInitialEditorSession,
+  type EditorSession,
+} from "@/lib/code/session"
 import { getWorkspaceFile } from "@/lib/code/workspace"
 import { useEditorStore } from "@/store/editor"
 
@@ -20,6 +23,8 @@ function renderWorkspace(session: EditorSession) {
       onCloseFile={noop}
       onSelectFile={noop}
       onToggleFolder={noop}
+      onTerminalOpenChange={noop}
+      onPanelSizeChange={noop}
     />
   )
 }
@@ -84,6 +89,7 @@ describe("CodeApp", () => {
 
   it("shows the README markdown source with a preview toggle", () => {
     const html = renderWorkspace({
+      ...createInitialEditorSession(),
       openFiles: ["README.md"],
       activeFileId: "README.md",
       expandedFolders: ["skills"],
@@ -97,6 +103,7 @@ describe("CodeApp", () => {
 
   it("shows active file status beside the terminal toggle", () => {
     const html = renderWorkspace({
+      ...createInitialEditorSession(),
       openFiles: ["skills/backend.yaml"],
       activeFileId: "skills/backend.yaml",
       expandedFolders: ["skills"],
@@ -110,8 +117,18 @@ describe("CodeApp", () => {
     expect(html).toContain(">yaml<")
   })
 
+  it("uses stable panel ids for the resizable layout", () => {
+    const html = renderWorkspace(createInitialEditorSession())
+
+    expect(html).toContain('data-testid="code-explorer"')
+    expect(html).toContain('data-testid="code-main"')
+    expect(html).toContain('data-testid="code-editor"')
+    expect(html).not.toContain('data-testid="code-terminal"')
+  })
+
   it("renders an empty state when every tab is closed", () => {
     const html = renderWorkspace({
+      ...createInitialEditorSession(),
       openFiles: [],
       activeFileId: null,
       expandedFolders: ["skills"],

@@ -21,7 +21,11 @@ import { Toggle } from "@/components/ui/toggle"
 import { CodeExplorer } from "@/features/code/components/code-explorer"
 import { CodeFileViewer } from "@/features/code/components/code-file-viewer"
 import { CodeTabStrip } from "@/features/code/components/code-tab-strip"
-import type { EditorSession } from "@/lib/code/session"
+import {
+  EDITOR_PANEL_LIMITS,
+  type EditorPanel,
+  type EditorSession,
+} from "@/lib/code/session"
 import { getWorkspaceFile } from "@/lib/code/workspace"
 
 const CodeTerminal = React.lazy(() =>
@@ -29,6 +33,13 @@ const CodeTerminal = React.lazy(() =>
     default: module.CodeTerminal,
   }))
 )
+
+const EXPLORER_PANEL_ID = "code-explorer"
+const MAIN_PANEL_ID = "code-main"
+const EDITOR_PANEL_ID = "code-editor"
+const TERMINAL_PANEL_ID = "code-terminal"
+const EXPLORER_LIMITS = EDITOR_PANEL_LIMITS.explorer
+const TERMINAL_LIMITS = EDITOR_PANEL_LIMITS.terminal
 
 type CodeWorkspaceProps = {
   windowId: string
@@ -38,12 +49,16 @@ type CodeWorkspaceProps = {
   onCloseFile: (path: string) => void
   onSelectFile: (path: string) => void
   onToggleFolder: (folder: string) => void
+  onTerminalOpenChange: (open: boolean) => void
+  onPanelSizeChange: (panel: EditorPanel, size: number) => void
 }
 
 /**
  * Minimal IDE layout: resizable file explorer beside open tabs and the active
  * file viewer, with a lazy terminal panel below the editor, markdown preview,
- * line-wrap controls, and a status bar toggle kept per window.
+ * line-wrap controls, and a status bar toggle kept per window. Open state and
+ * panel sizes come from the persisted session so minimizing does not reset
+ * them.
  */
 export function CodeWorkspace({
   windowId,
@@ -53,10 +68,28 @@ export function CodeWorkspace({
   onCloseFile,
   onSelectFile,
   onToggleFolder,
+  onTerminalOpenChange,
+  onPanelSizeChange,
 }: CodeWorkspaceProps) {
   const [previewFileId, setPreviewFileId] = React.useState<string | null>(null)
   const [wrap, setWrap] = React.useState(false)
-  const [terminalOpen, setTerminalOpen] = React.useState(false)
+  const terminalOpen = session.terminalOpen
+
+  const mainLayout = React.useMemo(
+    () => ({
+      [EXPLORER_PANEL_ID]: session.explorerSize,
+      [MAIN_PANEL_ID]: 100 - session.explorerSize,
+    }),
+    [session.explorerSize]
+  )
+
+  const splitLayout = React.useMemo(
+    () => ({
+      [EDITOR_PANEL_ID]: 100 - session.terminalSize,
+      [TERMINAL_PANEL_ID]: session.terminalSize,
+    }),
+    [session.terminalSize]
+  )
 
   React.useEffect(() => {
     if (!focused) return
@@ -72,12 +105,12 @@ export function CodeWorkspace({
       }
       event.preventDefault()
       if (!event.repeat) {
-        setTerminalOpen((open) => !open)
+        onTerminalOpenChange(!terminalOpen)
       }
     }
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [focused])
+  }, [focused, onTerminalOpenChange, terminalOpen])
 
   const activeFile = session.activeFileId
     ? getWorkspaceFile(session.activeFileId)
@@ -109,11 +142,20 @@ export function CodeWorkspace({
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col bg-background text-foreground">
-      <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
+      <ResizablePanelGroup
+        orientation="horizontal"
+        defaultLayout={mainLayout}
+        onLayoutChanged={(layout, meta) => {
+          const size = (meta.requestedLayout ?? layout)[EXPLORER_PANEL_ID]
+          if (typeof size === "number") onPanelSizeChange("explorer", size)
+        }}
+        className="min-h-0 flex-1"
+      >
         <ResizablePanel
-          defaultSize="26%"
-          minSize="18%"
-          maxSize="42%"
+          id={EXPLORER_PANEL_ID}
+          defaultSize={`${EXPLORER_LIMITS.default}%`}
+          minSize={`${EXPLORER_LIMITS.min}%`}
+          maxSize={`${EXPLORER_LIMITS.max}%`}
           className="min-h-0"
         >
           <CodeExplorer
@@ -127,12 +169,28 @@ export function CodeWorkspace({
 
         <ResizableHandle withHandle />
 
-        <ResizablePanel defaultSize="74%" minSize="40%" className="min-h-0">
+        <ResizablePanel
+          id={MAIN_PANEL_ID}
+          defaultSize={`${100 - EXPLORER_LIMITS.default}%`}
+          minSize="40%"
+          className="min-h-0"
+        >
           <ResizablePanelGroup
             orientation="vertical"
+            defaultLayout={splitLayout}
+            onLayoutChanged={(layout, meta) => {
+              if (!terminalOpen) return
+              const size = (meta.requestedLayout ?? layout)[TERMINAL_PANEL_ID]
+              if (typeof size === "number") onPanelSizeChange("terminal", size)
+            }}
             className="h-full min-h-0"
           >
-            <ResizablePanel defaultSize="72%" minSize="30%" className="min-h-0">
+            <ResizablePanel
+              id={EDITOR_PANEL_ID}
+              defaultSize={`${100 - TERMINAL_LIMITS.default}%`}
+              minSize="30%"
+              className="min-h-0"
+            >
               <div className="flex h-full min-h-0 flex-col">
                 {session.openFiles.length > 0 && (
                   <CodeTabStrip
@@ -184,9 +242,10 @@ export function CodeWorkspace({
               <>
                 <ResizableHandle withHandle />
                 <ResizablePanel
-                  defaultSize="28%"
-                  minSize="15%"
-                  maxSize="70%"
+                  id={TERMINAL_PANEL_ID}
+                  defaultSize={`${TERMINAL_LIMITS.default}%`}
+                  minSize={`${TERMINAL_LIMITS.min}%`}
+                  maxSize={`${TERMINAL_LIMITS.max}%`}
                   className="min-h-0"
                 >
                   <section
@@ -208,7 +267,7 @@ export function CodeWorkspace({
                         shape="circle"
                         aria-label="Close terminal"
                         title="Close terminal"
-                        onClick={() => setTerminalOpen(false)}
+                        onClick={() => onTerminalOpenChange(false)}
                         className="ms-auto text-muted-foreground"
                       >
                         <X />
@@ -226,7 +285,7 @@ export function CodeWorkspace({
                         <CodeTerminal
                           windowId={windowId}
                           focused={focused && terminalOpen}
-                          onClose={() => setTerminalOpen(false)}
+                          onClose={() => onTerminalOpenChange(false)}
                         />
                       </React.Suspense>
                     </div>
@@ -243,7 +302,7 @@ export function CodeWorkspace({
           variant="outline"
           size="sm"
           pressed={terminalOpen}
-          onPressedChange={setTerminalOpen}
+          onPressedChange={onTerminalOpenChange}
           aria-label="Toggle terminal"
           aria-keyshortcuts="Control+Backquote"
           title="Toggle terminal (Ctrl+`)"
@@ -254,7 +313,7 @@ export function CodeWorkspace({
         </Toggle>
         {activeFile && (
           <>
-            <Separator orientation="vertical" className="mx-0.5" />
+            <Separator orientation="vertical" className="mx-0.5 h-4" />
             <span className="min-w-0 truncate text-foreground/80">
               {activeFile.path}
             </span>

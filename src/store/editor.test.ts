@@ -47,6 +47,27 @@ describe("useEditorStore", () => {
     })
   })
 
+  it("persists terminal open state and panel sizes per window", () => {
+    const store = useEditorStore.getState()
+    store.ensureSession("window-1")
+    store.ensureSession("window-2")
+
+    store.setTerminalOpen("window-1", true)
+    store.setPanelSize("window-1", "explorer", 34)
+    store.setPanelSize("window-1", "terminal", 41)
+
+    expect(useEditorStore.getState().sessions["window-1"]).toMatchObject({
+      terminalOpen: true,
+      explorerSize: 34,
+      terminalSize: 41,
+    })
+    expect(useEditorStore.getState().sessions["window-2"]).toMatchObject({
+      terminalOpen: false,
+      explorerSize: 26,
+      terminalSize: 28,
+    })
+  })
+
   it("removes sessions for closed windows and resets on desktop reset", () => {
     const store = useEditorStore.getState()
     store.ensureSession("window-1")

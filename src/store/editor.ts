@@ -6,8 +6,11 @@ import {
   createInitialEditorSession,
   normalizeEditorSession,
   openEditorFile,
+  resizeEditorPanel,
   selectEditorFile,
+  setEditorTerminalOpen,
   toggleEditorFolder,
+  type EditorPanel,
   type EditorSession,
 } from "@/lib/code/session"
 import { createPersistStorage } from "@/store/storage"
@@ -19,6 +22,8 @@ type EditorStore = {
   closeFile: (windowId: string, path: string) => void
   selectFile: (windowId: string, path: string) => void
   toggleFolder: (windowId: string, folder: string) => void
+  setTerminalOpen: (windowId: string, open: boolean) => void
+  setPanelSize: (windowId: string, panel: EditorPanel, size: number) => void
   removeSessions: (windowIds: string[]) => void
   reset: () => void
 }
@@ -84,6 +89,24 @@ export const useEditorStore = create<EditorStore>()(
           const current = state.sessions[windowId]
           if (!current) return state
           const next = toggleEditorFolder(current, folder)
+          if (next === current) return state
+          return { sessions: { ...state.sessions, [windowId]: next } }
+        }),
+
+      setTerminalOpen: (windowId, open) =>
+        set((state) => {
+          const current = state.sessions[windowId]
+          if (!current) return state
+          const next = setEditorTerminalOpen(current, open)
+          if (next === current) return state
+          return { sessions: { ...state.sessions, [windowId]: next } }
+        }),
+
+      setPanelSize: (windowId, panel, size) =>
+        set((state) => {
+          const current = state.sessions[windowId]
+          if (!current) return state
+          const next = resizeEditorPanel(current, panel, size)
           if (next === current) return state
           return { sessions: { ...state.sessions, [windowId]: next } }
         }),

@@ -5,8 +5,11 @@ import {
   createInitialEditorSession,
   normalizeEditorSession,
   openEditorFile,
+  resizeEditorPanel,
   selectEditorFile,
+  setEditorTerminalOpen,
   toggleEditorFolder,
+  type EditorSession,
 } from "@/lib/code/session"
 
 describe("editor session helpers", () => {
@@ -16,6 +19,9 @@ describe("editor session helpers", () => {
     expect(session.openFiles).toEqual(["README.md", "skills/frontend.json"])
     expect(session.activeFileId).toBe("skills/frontend.json")
     expect(session.expandedFolders).toEqual(["skills"])
+    expect(session.terminalOpen).toBe(false)
+    expect(session.explorerSize).toBe(26)
+    expect(session.terminalSize).toBe(28)
   })
 
   it("opens files once and activates the selected tab", () => {
@@ -78,12 +84,60 @@ describe("editor session helpers", () => {
       openFiles: ["README.md", "README.md", "missing.ts"],
       activeFileId: "skills/frontend.json",
       expandedFolders: ["skills", "skills", "missing"],
+      terminalOpen: true,
+      explorerSize: 35,
+      terminalSize: 45,
     })
 
     expect(normalized).toEqual({
       openFiles: ["README.md"],
       activeFileId: "README.md",
       expandedFolders: ["skills"],
+      terminalOpen: true,
+      explorerSize: 35,
+      terminalSize: 45,
     })
+  })
+
+  it("backfills and clamps legacy persisted sessions", () => {
+    const legacy = {
+      openFiles: ["README.md"],
+      activeFileId: "README.md",
+      expandedFolders: [],
+    } as unknown as EditorSession
+
+    expect(normalizeEditorSession(legacy)).toEqual({
+      openFiles: ["README.md"],
+      activeFileId: "README.md",
+      expandedFolders: [],
+      terminalOpen: false,
+      explorerSize: 26,
+      terminalSize: 28,
+    })
+
+    expect(
+      normalizeEditorSession({
+        ...createInitialEditorSession(),
+        explorerSize: 5,
+        terminalSize: 95,
+      })
+    ).toMatchObject({ explorerSize: 18, terminalSize: 70 })
+  })
+
+  it("updates terminal visibility and clamps resized panel sizes", () => {
+    const session = createInitialEditorSession()
+    const opened = setEditorTerminalOpen(session, true)
+
+    expect(opened.terminalOpen).toBe(true)
+    expect(setEditorTerminalOpen(opened, true)).toBe(opened)
+    expect(setEditorTerminalOpen(opened, false).terminalOpen).toBe(false)
+
+    expect(resizeEditorPanel(session, "explorer", 35).explorerSize).toBe(35)
+    expect(resizeEditorPanel(session, "explorer", 5).explorerSize).toBe(18)
+    expect(resizeEditorPanel(session, "explorer", 99).explorerSize).toBe(42)
+    expect(resizeEditorPanel(session, "terminal", 45).terminalSize).toBe(45)
+    expect(resizeEditorPanel(session, "terminal", 5).terminalSize).toBe(15)
+    expect(resizeEditorPanel(session, "terminal", 99).terminalSize).toBe(70)
+    expect(resizeEditorPanel(session, "terminal", 28)).toBe(session)
   })
 })
