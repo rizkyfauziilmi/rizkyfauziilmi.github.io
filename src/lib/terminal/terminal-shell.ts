@@ -1,4 +1,10 @@
 import type { AppId } from "@/lib/window/apps"
+import { SKILL_FILES, SKILL_FILE_BY_PATH } from "@/lib/skills/files"
+import {
+  SKILL_CATEGORIES,
+  SKILL_LEVELS,
+  type SkillCategory,
+} from "@/lib/skills/skills"
 import { MACHINE, USER } from "@/lib/session/profile"
 import type { ResolvedTheme, Theme } from "@/lib/system/theme"
 
@@ -9,7 +15,7 @@ const INPUT_LIMIT = 2000
 /** Maximum persisted transcript size; older lines are trimmed first. */
 export const MAX_TRANSCRIPT_LENGTH = 100_000
 
-const OPENABLE_APPS: AppId[] = ["finder", "browser", "notes", "mail"]
+const OPENABLE_APPS: AppId[] = ["finder", "browser", "code", "notes", "mail"]
 
 export type TerminalTheme = Extract<Theme, "light" | "dark">
 
@@ -82,7 +88,8 @@ const HELP_LINES = [
   `${cyan("echo <text>")}       print text`,
   `${cyan("neofetch")}          system info`,
   `${cyan("theme <mode>")}      light | dark`,
-  `${cyan("open <app>")}        finder | browser | notes | mail`,
+  `${cyan("open <app>")}        finder | browser | code | notes | mail`,
+  `${cyan("skills")}            skills --list | --json | --category <id>`,
   `${cyan("history")}           command history`,
   `${cyan("clear")}             clear screen`,
   `${cyan("exit")}              close terminal`,
@@ -167,7 +174,16 @@ function formatUptime(startedAt: Date | undefined, now: Date) {
   return `${seconds}s`
 }
 
+function splitFileLines(content: string) {
+  return content.replace(/\n$/, "").split("\n")
+}
+
+const SKILL_TERMINAL_FILES: Record<string, string[]> = Object.fromEntries(
+  SKILL_FILES.map((file) => [file.path, splitFileLines(file.content)])
+)
+
 const FILES: Record<string, string[]> = {
+  ...SKILL_TERMINAL_FILES,
   "secret.txt": [
     "You found the terminal.",
     "The real portfolio lives in Finder, Notes, Mail, and Browser.",
@@ -184,13 +200,57 @@ const FILES: Record<string, string[]> = {
   ],
 }
 
+const SKILLS_LISTING = SKILL_FILES.filter((file) =>
+  file.path.startsWith("skills/")
+)
+  .map((file) => cyan(file.path.slice("skills/".length)))
+  .join("  ")
+
 const LISTING = [
+  cyan("skills/"),
   cyan("notes/"),
   cyan("projects/"),
+  "skills.json",
   "secret.txt",
   "coffee.log",
   "README",
 ].join("  ")
+
+const SKILL_NAME_WIDTH = Math.max(
+  12,
+  ...SKILL_CATEGORIES.flatMap((category) =>
+    category.skills.map((skill) => skill.name.length)
+  )
+)
+const SKILL_LEVEL_WIDTH = Math.max(...SKILL_LEVELS.map((level) => level.length))
+const SKILLS_USAGE = `usage: skills [--list | --json | --category <${SKILL_CATEGORIES.map((category) => category.id).join("|")}>]`
+
+function buildSkillsOutput(categories: SkillCategory[]) {
+  const total = categories.reduce(
+    (count, category) => count + category.skills.length,
+    0
+  )
+  const lines = [
+    `${bold("Skills")} ${dim(
+      `(${total} across ${categories.length} ${
+        categories.length === 1 ? "category" : "categories"
+      })`
+    )}`,
+  ]
+
+  for (const category of categories) {
+    lines.push("", bold(cyan(category.title)))
+    for (const skill of category.skills) {
+      lines.push(
+        `  ${cyan(skill.name.padEnd(SKILL_NAME_WIDTH))}  ${dim(
+          skill.level.padEnd(SKILL_LEVEL_WIDTH)
+        )}  ${green(`${skill.years_of_experience} yrs`)}`
+      )
+    }
+  }
+
+  return lines
+}
 
 const FORTUNES = [
   "Ship small. Ship often. Drink water.",
@@ -211,6 +271,7 @@ const COMMAND_NAMES = [
   "neofetch",
   "theme",
   "open",
+  "skills",
   "history",
   "clear",
   "exit",
@@ -675,8 +736,21 @@ function runCommand(
   switch (name) {
     case "help":
       return result(HELP_LINES)
-    case "ls":
-      return result([LISTING])
+    case "ls": {
+      const target = args[0]?.replace(/\/+$/, "").toLowerCase()
+      if (!target) {
+        return result([LISTING])
+      }
+      if (target === "skills") {
+        return result([SKILLS_LISTING])
+      }
+      if (target in FILES) {
+        return result([args[0]])
+      }
+      return result([
+        red(`ls: cannot access '${args[0]}': No such file or directory`),
+      ])
+    }
     case "cat": {
       if (!args[0]) {
         return result([red("cat: missing file operand")])
@@ -686,6 +760,33 @@ function runCommand(
         return result([red(`cat: ${args[0]}: No such file or directory`)])
       }
       return result(file)
+    }
+    case "skills": {
+      const option = args[0]?.toLowerCase() ?? "--list"
+      if (option === "--list") {
+        return result(buildSkillsOutput(SKILL_CATEGORIES))
+      }
+      if (option === "--json") {
+        return result(splitFileLines(SKILL_FILE_BY_PATH["skills.json"].content))
+      }
+      if (option === "--category") {
+        const id = args[1]?.toLowerCase()
+        if (!id) {
+          return result([
+            red("skills: --category requires an id"),
+            SKILLS_USAGE,
+          ])
+        }
+        const category = SKILL_CATEGORIES.find((entry) => entry.id === id)
+        if (!category) {
+          return result([
+            red(`skills: unknown category '${args[1]}'`),
+            SKILLS_USAGE,
+          ])
+        }
+        return result(buildSkillsOutput([category]))
+      }
+      return result([red(`skills: unknown option '${args[0]}'`), SKILLS_USAGE])
     }
     case "whoami":
       return result([username])
@@ -716,7 +817,7 @@ function runCommand(
       if (!OPENABLE_APPS.includes(app as AppId)) {
         return result([
           red(`open: unknown app '${app || "?"}'`),
-          "Try finder, browser, notes, or mail.",
+          "Try finder, browser, code, notes, or mail.",
         ])
       }
       return result([`Opening ${app}...`], {

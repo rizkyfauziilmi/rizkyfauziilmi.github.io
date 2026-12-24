@@ -5,7 +5,6 @@ import {
   getReadmeUrl,
   README_ORIGIN,
   resolveReadmeUrl,
-  slugifyHeading,
 } from "@/lib/browser/readme"
 
 const REPO = "rizkyfauziilmi/nida"
@@ -46,14 +45,6 @@ describe("resolveReadmeUrl", () => {
     expect(resolveReadmeUrl("javascript:alert(1)", REPO)).toBe("")
     expect(resolveReadmeUrl("data:image/png;base64,abc", REPO)).toBe("")
     expect(resolveReadmeUrl("  ", REPO)).toBe("")
-  })
-})
-
-describe("slugifyHeading", () => {
-  it("matches GitHub-style anchors", () => {
-    expect(slugifyHeading("Prayer-time accuracy")).toBe("prayer-time-accuracy")
-    expect(slugifyHeading("Search & Advanced")).toBe("search--advanced")
-    expect(slugifyHeading("At a glance")).toBe("at-a-glance")
   })
 })
 

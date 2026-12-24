@@ -1,4 +1,5 @@
 import {
+  CodeXml,
   Compass,
   Folder,
   Mail,
@@ -8,7 +9,8 @@ import {
 } from "lucide-react"
 
 /** Identifiers for every app that can appear in the dock or window manager. */
-export type AppId = "finder" | "browser" | "terminal" | "notes" | "mail"
+export type AppId =
+  "finder" | "browser" | "code" | "terminal" | "notes" | "mail"
 
 export type DockApp = {
   id: AppId
@@ -28,6 +30,11 @@ export const APPS: DockApp[] = [
     id: "browser",
     label: "Browser",
     icon: Compass,
+  },
+  {
+    id: "code",
+    label: "Code",
+    icon: CodeXml,
   },
   {
     id: "terminal",

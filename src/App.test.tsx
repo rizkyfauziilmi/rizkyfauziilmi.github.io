@@ -17,6 +17,7 @@ describe("App", () => {
     expect(html).toContain('aria-label="Dock"')
     expect(html).toContain('aria-label="Finder"')
     expect(html).toContain('aria-label="Browser"')
+    expect(html).toContain('aria-label="Code"')
     expect(html).toContain('aria-label="Terminal"')
     expect(html).toContain('aria-label="Trash"')
     expect(html).not.toContain("lucide-zap")
