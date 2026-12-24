@@ -24,6 +24,11 @@ function renderWorkspace(session: EditorSession) {
       onSelectFile={noop}
       onToggleFolder={noop}
       onTerminalOpenChange={noop}
+      onAddTerminal={noop}
+      onSelectTerminal={noop}
+      onCloseTerminal={noop}
+      onToggleTerminalSplit={noop}
+      onTerminalSplitSizeChange={noop}
       onPanelSizeChange={noop}
     />
   )
@@ -82,6 +87,7 @@ describe("CodeApp", () => {
     expect(html).toContain('aria-label="Copy"')
     expect(html).toContain('aria-label="Toggle terminal"')
     expect(html).toContain('aria-keyshortcuts="Control+Backquote"')
+    expect(html).toContain("1 Terminal")
     expect(html).not.toContain('aria-label="Code terminal"')
     expect(html).not.toContain('aria-label="Preview markdown"')
     expect(html).not.toContain("<iframe")
@@ -124,6 +130,77 @@ describe("CodeApp", () => {
     expect(html).toContain('data-testid="code-main"')
     expect(html).toContain('data-testid="code-editor"')
     expect(html).not.toContain('data-testid="code-terminal"')
+  })
+
+  it("renders terminal tabs, split controls, and single pane layout", () => {
+    const html = renderWorkspace({
+      ...createInitialEditorSession(),
+      terminalOpen: true,
+      terminals: ["terminal-1", "terminal-2"],
+      activeTerminalId: "terminal-2",
+      nextTerminalNumber: 3,
+    })
+
+    expect(html).toContain('aria-label="Terminal panel"')
+    expect(html).toContain('aria-label="Terminal sessions"')
+    expect(html).toContain('aria-label="Terminal 1"')
+    expect(html).toContain('aria-label="Terminal 2"')
+    expect(html).toContain('aria-selected="true"')
+    expect(html).toContain('aria-label="Close Terminal 1"')
+    expect(html).toContain('aria-label="New terminal"')
+    expect(html).toContain('aria-label="Split terminals horizontally"')
+    expect(html).toContain('aria-label="Split terminals vertically"')
+    expect(html).toContain('aria-label="Close terminal panel"')
+    expect(html).toContain("2 Terminal")
+    expect(html).toContain('data-testid="code-terminal"')
+    expect(html).not.toContain('data-testid="code-terminal-terminal-1"')
+  })
+
+  it("shows zero terminal count when no terminal panes remain", () => {
+    const html = renderWorkspace({
+      ...createInitialEditorSession(),
+      terminals: [],
+      activeTerminalId: null,
+    })
+
+    expect(html).toContain('aria-label="Toggle terminal"')
+    expect(html).not.toContain("0 Terminal")
+    expect(html).toMatch(/>Terminal<\/span>/)
+  })
+
+  it("renders split terminal panes for both orientations", () => {
+    const horizontal = renderWorkspace({
+      ...createInitialEditorSession(),
+      terminalOpen: true,
+      terminals: ["terminal-1", "terminal-2"],
+      activeTerminalId: "terminal-1",
+      nextTerminalNumber: 3,
+      terminalSplit: "horizontal",
+    })
+
+    expect(horizontal).toContain('data-testid="code-terminal-terminal-1"')
+    expect(horizontal).toContain('data-testid="code-terminal-terminal-2"')
+    expect(horizontal).toContain('data-slot="resizable-handle"')
+    expect(horizontal).toContain('aria-label="Split terminals horizontally"')
+    expect(horizontal).toMatch(
+      /aria-orientation="horizontal"|orientation="horizontal"/
+    )
+
+    const vertical = renderWorkspace({
+      ...createInitialEditorSession(),
+      terminalOpen: true,
+      terminals: ["terminal-1", "terminal-2"],
+      activeTerminalId: "terminal-1",
+      nextTerminalNumber: 3,
+      terminalSplit: "vertical",
+    })
+
+    expect(vertical).toContain('data-testid="code-terminal-terminal-1"')
+    expect(vertical).toContain('data-testid="code-terminal-terminal-2"')
+    expect(vertical).toContain('aria-label="Split terminals vertically"')
+    expect(vertical).toMatch(
+      /aria-orientation="vertical"|orientation="vertical"/
+    )
   })
 
   it("renders an empty state when every tab is closed", () => {

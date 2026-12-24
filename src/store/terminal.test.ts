@@ -104,10 +104,22 @@ describe("terminal store", () => {
     const second = openTerminal()
     useTerminalStore.getState().ensureSession(first, USER.username)
     useTerminalStore.getState().ensureSession(second, USER.username)
+    useTerminalStore
+      .getState()
+      .ensureSession(`${first}:terminal-2`, USER.username)
+    useTerminalStore
+      .getState()
+      .ensureSession(`${second}:terminal-2`, USER.username)
 
     useWindowStore.getState().closeWindow(first)
     expect(useTerminalStore.getState().sessions[first]).toBeUndefined()
+    expect(
+      useTerminalStore.getState().sessions[`${first}:terminal-2`]
+    ).toBeUndefined()
     expect(useTerminalStore.getState().sessions[second]).toBeDefined()
+    expect(
+      useTerminalStore.getState().sessions[`${second}:terminal-2`]
+    ).toBeDefined()
 
     useWindowStore.getState().quitApp("terminal")
     expect(useTerminalStore.getState().sessions).toEqual({})

@@ -68,6 +68,62 @@ describe("useEditorStore", () => {
     })
   })
 
+  it("manages multiple terminals and split orientation per window", () => {
+    const store = useEditorStore.getState()
+    store.ensureSession("window-1")
+    store.ensureSession("window-2")
+    store.setTerminalOpen("window-1", true)
+
+    store.addTerminal("window-1")
+    store.toggleTerminalSplit("window-1", "vertical")
+    expect(useEditorStore.getState().sessions["window-1"]).toMatchObject({
+      terminalOpen: true,
+      terminals: ["terminal-1", "terminal-2"],
+      activeTerminalId: "terminal-2",
+      terminalSplit: "vertical",
+    })
+    expect(useEditorStore.getState().sessions["window-2"].terminals).toEqual([
+      "terminal-1",
+    ])
+
+    store.selectTerminal("window-1", "terminal-1")
+    expect(
+      useEditorStore.getState().sessions["window-1"].activeTerminalId
+    ).toBe("terminal-1")
+
+    store.closeTerminal("window-1", "terminal-1")
+    expect(useEditorStore.getState().sessions["window-1"]).toMatchObject({
+      terminals: ["terminal-2"],
+      activeTerminalId: "terminal-2",
+      terminalSplit: null,
+    })
+  })
+
+  it("persists resized terminal split pane sizes per window", () => {
+    const store = useEditorStore.getState()
+    store.ensureSession("window-1")
+    store.ensureSession("window-2")
+    store.setTerminalOpen("window-1", true)
+    store.toggleTerminalSplit("window-1", "horizontal")
+    store.resizeTerminalSplit("window-1", "horizontal", {
+      "terminal-1": 72,
+      "terminal-2": 28,
+    })
+
+    expect(useEditorStore.getState().sessions["window-1"]).toMatchObject({
+      terminalSplitSizes: {
+        horizontal: { "terminal-1": 72, "terminal-2": 28 },
+        vertical: {},
+      },
+    })
+    expect(
+      useEditorStore.getState().sessions["window-2"].terminalSplitSizes
+    ).toEqual({
+      horizontal: {},
+      vertical: {},
+    })
+  })
+
   it("removes sessions for closed windows and resets on desktop reset", () => {
     const store = useEditorStore.getState()
     store.ensureSession("window-1")

@@ -8,18 +8,20 @@ import { useSessionStore } from "@/store/session"
 import { useWindowStore } from "@/store/windows"
 
 type CodeTerminalProps = {
-  windowId: string
+  sessionId: string
+  label: string
   focused: boolean
   onClose: () => void
 }
 
 /**
- * Embedded terminal panel for a Code window. Reuses the host window id as its
- * session key, shares the global terminal store, and closes the panel on `exit`
- * instead of closing the Code window.
+ * Embedded terminal pane for a Code window. Each pane maps to its own terminal
+ * store session, shares the global terminal store, and closes its pane on
+ * `exit` instead of closing the Code window.
  */
 export function CodeTerminal({
-  windowId,
+  sessionId,
+  label,
   focused,
   onClose,
 }: CodeTerminalProps) {
@@ -46,11 +48,11 @@ export function CodeTerminal({
 
   return (
     <TerminalSurface
-      sessionId={windowId}
+      sessionId={sessionId}
       username={username}
       focused={focused}
       onEffect={handleEffect}
-      ariaLabel="Code terminal"
+      ariaLabel={label}
     />
   )
 }
