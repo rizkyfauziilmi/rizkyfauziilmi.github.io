@@ -1,13 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { describe, expect, it } from "vitest"
 
 import { createInitialMailState } from "@/lib/mail/mail"
 import { useMailStore } from "@/store/mail"
 
 describe("useMailStore", () => {
-  beforeEach(() => {
-    useMailStore.setState(createInitialMailState())
-  })
-
   it("marks messages read and unread without duplicating ids", () => {
     const store = useMailStore.getState()
     store.markRead("linkedin-welcome")

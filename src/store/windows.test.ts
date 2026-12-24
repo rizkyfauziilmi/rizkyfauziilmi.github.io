@@ -1,20 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { describe, expect, it } from "vitest"
 
 import type { AppId } from "@/lib/window/apps"
 
 import { useEditorStore } from "@/store/editor"
 import { useWindowStore, type AppWindow } from "@/store/windows"
-
-function resetStore() {
-  useWindowStore.setState({
-    windows: {},
-    focusedId: null,
-    topZ: 0,
-    bounds: { left: 0, top: 0, width: 1280, height: 720 },
-    interaction: null,
-    snapPreview: null,
-  })
-}
 
 function windowsList() {
   return Object.values(useWindowStore.getState().windows)
@@ -26,8 +15,6 @@ function open(appId: AppId) {
 }
 
 describe("window store", () => {
-  beforeEach(resetStore)
-
   it("opens multiple instances with cascade offset and focus", () => {
     const first = open("finder")
     const second = open("finder")
@@ -363,7 +350,6 @@ describe("window store", () => {
   })
 
   it("creates editor sessions with code windows and cleans them up", () => {
-    useEditorStore.setState({ sessions: {} })
     const first = open("code")
     const second = open("code")
     expect(useEditorStore.getState().sessions[first.id]).toBeDefined()

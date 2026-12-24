@@ -1,13 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { describe, expect, it } from "vitest"
 
 import { createInitialEditorSession } from "@/lib/code/session"
 import { useEditorStore } from "@/store/editor"
 
 describe("useEditorStore", () => {
-  beforeEach(() => {
-    useEditorStore.setState({ sessions: {} })
-  })
-
   it("creates a default session per window", () => {
     const session = useEditorStore.getState().ensureSession("window-1")
 

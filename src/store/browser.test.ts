@@ -1,27 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { describe, expect, it } from "vitest"
 
 import { KSE_HOME_URL, buildSearchUrl } from "@/lib/browser/browser"
-import { DEFAULT_WIFI_NETWORK_ID } from "@/lib/system/network"
 import { useBrowserStore } from "@/store/browser"
 import { useSettingsStore } from "@/store/settings"
 import { useWindowStore } from "@/store/windows"
-
-function resetStores() {
-  useBrowserStore.setState({ sessions: {}, loads: {}, visitedPages: {} })
-  useSettingsStore.setState({
-    wifi: true,
-    wifiNetworkId: DEFAULT_WIFI_NETWORK_ID,
-    unlockedWifiIds: [],
-  })
-  useWindowStore.setState({
-    windows: {},
-    focusedId: null,
-    topZ: 0,
-    bounds: { left: 0, top: 0, width: 1280, height: 720 },
-    interaction: null,
-    snapPreview: null,
-  })
-}
 
 function openBrowser() {
   useWindowStore.getState().openWindow("browser")
@@ -35,8 +17,6 @@ function session(windowId: string) {
 }
 
 describe("browser store", () => {
-  beforeEach(resetStores)
-
   it("creates one home tab when a browser window opens", () => {
     const windowId = openBrowser()
     const created = session(windowId)

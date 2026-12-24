@@ -39,6 +39,6 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.{ts,tsx}"],
-    isolate: false,
+    setupFiles: ["./src/test/setup.ts"],
   },
 })

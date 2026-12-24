@@ -166,4 +166,5 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 ## Testing & Deployment
 
 - **Tests:** Vitest in Node environment (`src/**/*.test.{ts,tsx}`). Use `react-dom/server` `renderToString` unless a DOM environment is explicitly added. Server/test renders must not require DOM globals; guard `window`/`matchMedia` usage in initializers and effects.
+- **Zustand test isolation:** `src/test/setup.ts` calls `vi.mock("zustand")`, loading `__mocks__/zustand.ts` so every store resets to `getInitialState()` after each test. Keep the default Vitest file isolation (do not set `isolate: false`, or cached setup modules skip reset hooks for later files) and do not add manual `beforeEach` resets for initial store state.
 - **CI/CD:** `.github/workflows/ci.yml` runs `pnpm check` on PRs to `main`; `main.yml` runs `pnpm check`, deploys `dist/` to GitHub Pages on push to `main`, and smoke-tests the live URL.

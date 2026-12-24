@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { describe, expect, it } from "vitest"
 
 import { USER } from "@/lib/session/profile"
 import { useSessionStore } from "@/store/session"
@@ -6,21 +6,6 @@ import { useSettingsStore } from "@/store/settings"
 import { useWindowStore } from "@/store/windows"
 
 describe("useSessionStore", () => {
-  beforeEach(() => {
-    useSessionStore.setState({
-      screen: "desktop",
-      activeUserId: USER.id,
-      sessionActionsOpen: false,
-    })
-    useWindowStore.setState({
-      windows: {},
-      focusedId: null,
-      topZ: 0,
-      interaction: null,
-      snapPreview: null,
-    })
-  })
-
   it("keeps device settings across lock, logout, and shutdown", () => {
     useSettingsStore.setState({
       wifi: false,

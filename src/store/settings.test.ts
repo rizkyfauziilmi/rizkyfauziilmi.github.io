@@ -1,26 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { describe, expect, it } from "vitest"
 
 import { DEFAULT_WIFI_NETWORK_ID } from "@/lib/system/network"
 import { useSettingsStore } from "@/store/settings"
 
 describe("useSettingsStore", () => {
-  beforeEach(() => {
-    useSettingsStore.setState({
-      wifi: true,
-      wifiNetworkId: DEFAULT_WIFI_NETWORK_ID,
-      unlockedWifiIds: [],
-      wifiAutoConnect: false,
-      lastWifiNetworkId: null,
-      bluetooth: false,
-      airplane: false,
-      nightLight: false,
-      caffeine: false,
-      volume: 66,
-      brightness: 62,
-      fingerprintEnabled: false,
-    })
-  })
-
   it("toggles a setting without touching unrelated settings", () => {
     useSettingsStore.setState({ bluetooth: true })
     useSettingsStore.getState().toggle("airplane")

@@ -79,7 +79,7 @@ Notes:
 
 - `pnpm build` runs `tsc -b`, which is the real type-check against `src/`. The root `tsconfig.json` only holds project references, so `pnpm typecheck` checks no source files.
 - `pnpm install` sets `core.hooksPath` to `.githooks`; the pre-commit hook runs `pnpm check`.
-- Tests use Vitest with `react-dom/server` (`renderToString`) in node; there is no jsdom setup.
+- Tests use Vitest with `react-dom/server` (`renderToString`) in node; Zustand stores reset automatically after each test.
 
 Add shadcn components with `pnpm dlx shadcn@latest add <component>`.
 

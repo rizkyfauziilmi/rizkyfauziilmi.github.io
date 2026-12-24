@@ -1,5 +1,5 @@
 import { renderToString } from "react-dom/server"
-import { beforeEach, describe, expect, it } from "vitest"
+import { describe, expect, it } from "vitest"
 
 import { CodeApp } from "@/features/code/components/code-app"
 import { CodeFileViewer } from "@/features/code/components/code-file-viewer"
@@ -9,7 +9,6 @@ import {
   type EditorSession,
 } from "@/lib/code/session"
 import { getWorkspaceFile } from "@/lib/code/workspace"
-import { useEditorStore } from "@/store/editor"
 
 const noop = () => {}
 
@@ -54,10 +53,6 @@ function renderViewer(
 }
 
 describe("CodeApp", () => {
-  beforeEach(() => {
-    useEditorStore.setState({ sessions: {} })
-  })
-
   it("renders the explorer, tabs, and active skill source", () => {
     const html = renderToString(<CodeApp windowId="window-1" />)
 

@@ -1,5 +1,5 @@
 import { renderToString } from "react-dom/server"
-import { beforeEach, describe, expect, it } from "vitest"
+import { describe, expect, it } from "vitest"
 
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { MailApp } from "@/features/mail/components/mail-app"
@@ -9,7 +9,6 @@ import { MailRail } from "@/features/mail/components/mail-rail"
 import { MailReader } from "@/features/mail/components/mail-reader"
 import { createInitialMailState } from "@/lib/mail/mail"
 import { getMailMessage, MAIL_MESSAGES } from "@/lib/mail/mail-data"
-import { useMailStore } from "@/store/mail"
 
 const noop = () => {}
 
@@ -37,10 +36,6 @@ function renderReader(
 }
 
 describe("MailApp", () => {
-  beforeEach(() => {
-    useMailStore.setState(createInitialMailState())
-  })
-
   it("renders folders, search, the seeded inbox, and the selected email", () => {
     const html = renderToString(<MailApp />)
 
