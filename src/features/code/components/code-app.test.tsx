@@ -13,6 +13,8 @@ const noop = () => {}
 function renderWorkspace(session: EditorSession) {
   return renderToString(
     <CodeWorkspace
+      windowId="window-1"
+      focused={false}
       session={session}
       onOpenFile={noop}
       onCloseFile={noop}
@@ -73,6 +75,9 @@ describe("CodeApp", () => {
     expect(html).toContain("&quot;React&quot;")
     expect(html).toContain('aria-label="Wrap lines"')
     expect(html).toContain('aria-label="Copy"')
+    expect(html).toContain('aria-label="Toggle terminal"')
+    expect(html).toContain('aria-keyshortcuts="Control+Backquote"')
+    expect(html).not.toContain('aria-label="Code terminal"')
     expect(html).not.toContain('aria-label="Preview markdown"')
     expect(html).not.toContain("<iframe")
   })
@@ -88,6 +93,21 @@ describe("CodeApp", () => {
     expect(html).toContain('aria-label="Preview markdown"')
     expect(html).toContain("# Rizky Fauzi Ilmi")
     expect(html).not.toContain(">Rizky Fauzi Ilmi</h1>")
+  })
+
+  it("shows active file status beside the terminal toggle", () => {
+    const html = renderWorkspace({
+      openFiles: ["skills/backend.yaml"],
+      activeFileId: "skills/backend.yaml",
+      expandedFolders: ["skills"],
+    })
+
+    expect(html).toContain('aria-label="Toggle terminal"')
+    expect(html).toContain('data-slot="separator"')
+    expect(html).toContain("skills/backend.yaml")
+    expect(html).toContain("Read-only")
+    expect(html).toMatch(/13<!-- --> <!-- -->lines/)
+    expect(html).toContain(">yaml<")
   })
 
   it("renders an empty state when every tab is closed", () => {
@@ -135,10 +155,13 @@ describe("CodeFileViewer", () => {
     expect(html).toContain("Full-Stack Developer")
     expect(html).toContain('aria-label="Wrap lines"')
     expect(html).toContain('aria-pressed="true"')
+    expect(html).not.toContain("Read-only")
+    expect(html).not.toContain("13 lines")
 
     expect(yaml).toContain('aria-label="Editor for skills/backend.yaml"')
     expect(yaml).toContain("YAML")
     expect(yaml).toContain("years_of_experience: 4")
     expect(yaml).not.toContain('aria-label="Preview markdown"')
+    expect(yaml).not.toContain("Read-only")
   })
 })

@@ -75,16 +75,17 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
   - `window/`: `apps.ts`, `dock.ts`, `window-geometry.ts`, `window-layout.ts`.
   - `utils.ts`: shared `cn` helper (kept at root for shadcn).
 - `src/components/markdown-preview.tsx`: shared sanitized Markdown renderer for project READMEs and Code previews.
+- `src/components/terminal-surface.tsx`: shared xterm surface hosted by the Terminal app and the Code panel.
 - `src/components/ui/`: shadcn/Base UI primitives only.
 - `src/features/<feature>/components/`:
   - `browser/`: `shell/`, `pages/` (`ErrorPage`, `SnakeGame`, etc.), `search/`, `project/`, `shared/`.
-  - `code/`: `code-app` (store connector), `code-workspace` (resizable split), `code-explorer`, `code-tab-strip`, `code-file-viewer`, `highlighted-code`, and `file-type-icon`.
+  - `code/`: `code-app` (store connector), `code-workspace` (resizable split, terminal panel, status bar), `code-explorer`, `code-tab-strip`, `code-file-viewer`, `code-terminal`, `highlighted-code`, and `file-type-icon`.
   - `mail/`: `mail-app` (container-query layout and local selection), `mail-rail`, `mail-list`/`mail-list-item`, `mail-reader`, `mail-account-card`, `mail-contact`/`contact-form`, and `platform-logo` (SVGL sender icons plus a Lucide WhatsApp glyph).
   - `session/`: `screens/` and `actions/`.
   - Top bar: `top-bar.tsx` with `status/` and `control-center/`.
 - `src/features/<feature>/hooks/`: state, effects, and gesture hooks (no JSX in hooks); `code/hooks/use-highlighted-code.ts` loads Shiki from `features/code/lib/highlighter.tsx`.
 - `src/layouts/`: shell layout (`desktop-layout.tsx`).
-- `src/hooks/`: small shared hooks (`use-mobile.ts`).
+- `src/hooks/`: small shared hooks (`use-mobile.ts`, `use-xterm.ts`).
 - `src/store/`: Zustand stores (`settings`, `windows`, `session`, `browser`, `editor`, `terminal`, `mail`, `storage`).
 
 ## Architecture
@@ -137,14 +138,15 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 - Lazy-loaded via `CodeApp` (connects the persisted per-window session store) over `CodeWorkspace` (pure props, explicit session). Default session opens `README.md` and `skills/frontend.json` with `frontend.json` active; closing all tabs shows an empty state with `Open README.md`.
 - Shared skill data lives in `src/lib/skills/`: deterministic serializers generate `skills/frontend.json` (JSON), `skills/backend.yaml` (YAML), `skills/tools.md` (Markdown table), and root aggregate `skills.json` (flat rows with `category`). Actual skill values are placeholders approved for now.
 - Virtual workspace (`src/lib/code/workspace.ts`) adds dummy `README.md` and `profile.ts` to the generated skill files. Explorer uses `Sidebar`/`Collapsible` with active-file (`aria-current="page"`) and open-file indicator states; `skills` folder starts expanded and can be collapsed.
-- Layout uses shadcn `ResizablePanelGroup` (`orientation="horizontal"`): explorer panel default 26%, min 18%, max 42%; editor panel remainder. `CodeTabStrip` scrolls the active tab into view and supports select/close. Focused active tab has `role="tab"`/`aria-selected`; files are read-only.
+- Layout uses shadcn `ResizablePanelGroup` (`orientation="horizontal"`): explorer panel default 26%, min 18%, max 42%; editor panel remainder. The editor area is a nested vertical group with an optional terminal panel below the viewer. `CodeTabStrip` scrolls the active tab into view and supports select/close. Focused active tab has `role="tab"`/`aria-selected`; files are read-only.
+- A bottom status bar toggle (`Toggle`, `Ctrl+Backquote` while the focused Code window is mounted) opens the terminal panel and shows the active file path, read-only badge, line count, and language beside the toggle; the panel header has a close control and `exit` closes the panel instead of the host window. `CodeTerminal` is lazily imported only when opened, reuses the host Code window id as its terminal session key (so transcripts persist until the window closes and clean up with it), shares the global terminal store, and delegates `open`/`theme` effects just like the standalone Terminal app via the shared `TerminalSurface` + `useXterm`.
 - Syntax highlighting uses Shiki (`github-light`/`github-dark`) via `features/code/lib/highlighter.tsx`, imported on demand by `useHighlightedCode` only for workspace languages (`json`, `yaml`, `markdown`, `typescript`), with line numbers and a per-window wrap toggle. The highlighter chunk and grammars load lazily; plain text renders while loading. Markdown files add a Preview toggle that swaps the editor for the shared `MarkdownPreview` and hides Wrap.
 - Shared `MarkdownPreview` (used by Code and `ProjectReadme`) uses `react-markdown` + `remark-gfm` + `rehype-raw` + `rehype-sanitize`, maps tables/checkboxes/`hr`/links to shadcn primitives (`Table*`, `Checkbox`, `Separator`, `Button`), generates heading ids, and strips unsafe links/scripts. Links render as routed buttons when `onNavigate` is supplied (hash links scroll in-page), otherwise as safe anchors where external HTTP(S) links open in a new tab.
 - Preview and wrap are local component state; open tabs, active file, and expanded folders persist per window via `editor.ts`.
 
 ### Terminal & Session
 
-- **Terminal:** Lazy-loaded in `AppWindow` using `@xterm/xterm` + `@xterm/addon-fit`, `ResizeObserver`, and `MutationObserver` over `src/lib/terminal/terminal-shell.ts`. Supports line editing, history, tab completion, fake filesystem, and commands `theme` (`light`/`dark`), `open` (finder, browser, code, notes, mail), `exit`, and `skills`. Shares generated skill files from `src/lib/skills/files.ts`: `ls` lists `skills/` and `skills.json`, `ls skills` lists category filenames, `cat skills.json`/`cat skills/<file>` prints generated contents, and `skills` defaults to `--list` with `--json` and `--category <frontend|backend|tools>` options plus usage errors for bad flags/categories. `skills` is in `COMMAND_NAMES` and help.
+- **Terminal:** Lazy-loaded in `AppWindow` through shared `TerminalSurface` + `useXterm` (`@xterm/xterm` + `@xterm/addon-fit`, `ResizeObserver`, and `MutationObserver`) over `src/lib/terminal/terminal-shell.ts`; the same surface is embedded in Code. Supports line editing, history, tab completion, fake filesystem, and commands `theme` (`light`/`dark`), `open` (finder, browser, code, notes, mail), `exit`, and `skills`. Shares generated skill files from `src/lib/skills/files.ts`: `ls` lists `skills/` and `skills.json`, `ls skills` lists category filenames, `cat skills.json`/`cat skills/<file>` prints generated contents, and `skills` defaults to `--list` with `--json` and `--category <frontend|backend|tools>` options plus usage errors for bad flags/categories. `skills` is in `COMMAND_NAMES` and help.
 - **Session:** Control center Settings/Session opens Lock/Logout/Shutdown overlay (`Esc`/`L`/`O`/`S`; Logout/Shutdown require a second click to confirm). Lock screen validates password via `isPasswordHash`, displays `getDeviceName()`, and notes fingerprint status (`fingerprintEnabled`). Auto-lock runs after `AUTO_LOCK_MS` (15 min) via `useAutoLock` unless `caffeine` is active, persisting activity in `"auto-lock-activity"`. Shutdown tries `window.close()` and falls back to `about:blank`.
 
 ## Testing & Deployment

@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Eye, Lock, WrapText } from "lucide-react"
+import { Eye, WrapText } from "lucide-react"
 
 import { MarkdownPreview } from "@/components/markdown-preview"
 import { Badge } from "@/components/ui/badge"
@@ -21,7 +21,7 @@ function getLanguageLabel(language: WorkspaceFile["language"]) {
   return language === "typescript" ? "TS" : language.toUpperCase()
 }
 
-/** Toolbar, read-only code surface or markdown preview, and status footer for one file. */
+/** Toolbar and read-only code surface or markdown preview for one file. */
 export function CodeFileViewer({
   file,
   preview,
@@ -32,7 +32,6 @@ export function CodeFileViewer({
   const isMarkdown = file.language === "markdown"
   const showPreview = isMarkdown && preview
   const segments = file.path.split("/")
-  const lineCount = file.content.replace(/\n$/, "").split("\n").length
 
   return (
     <section
@@ -119,18 +118,6 @@ export function CodeFileViewer({
           />
         )}
       </div>
-
-      <footer className="flex shrink-0 items-center gap-3 border-t border-border/70 bg-card/40 px-3 py-1.5 font-mono text-[10px] text-muted-foreground">
-        <span className="truncate">{file.path}</span>
-        <span className="ms-auto flex items-center gap-1">
-          <Lock aria-hidden="true" className="size-3" />
-          Read-only
-        </span>
-        <span>
-          {lineCount} {lineCount === 1 ? "line" : "lines"}
-        </span>
-        <span className="uppercase">{file.language}</span>
-      </footer>
     </section>
   )
 }

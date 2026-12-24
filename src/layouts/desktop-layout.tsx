@@ -67,7 +67,7 @@ function renderAppContent(win: AppWindow, focused: boolean) {
   if (win.appId === "code") {
     return (
       <React.Suspense fallback={appFallback("code")}>
-        <CodeApp windowId={win.id} />
+        <CodeApp windowId={win.id} focused={focused} />
       </React.Suspense>
     )
   }

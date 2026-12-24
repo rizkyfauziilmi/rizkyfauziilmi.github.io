@@ -6,10 +6,11 @@ import { useEditorStore } from "@/store/editor"
 
 type CodeAppProps = {
   windowId: string
+  focused?: boolean
 }
 
 /** Code window: connects the persisted editor session to the workspace UI. */
-export function CodeApp({ windowId }: CodeAppProps) {
+export function CodeApp({ windowId, focused = false }: CodeAppProps) {
   const session = useEditorStore((state) => state.sessions[windowId])
   const openFile = useEditorStore((state) => state.openFile)
   const closeFile = useEditorStore((state) => state.closeFile)
@@ -25,6 +26,8 @@ export function CodeApp({ windowId }: CodeAppProps) {
 
   return (
     <CodeWorkspace
+      windowId={windowId}
+      focused={focused}
       session={activeSession}
       onOpenFile={(path) => openFile(windowId, path)}
       onCloseFile={(path) => closeFile(windowId, path)}
