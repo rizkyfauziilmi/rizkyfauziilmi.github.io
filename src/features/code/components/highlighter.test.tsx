@@ -1,7 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
-import { highlightCode, loadHighlighter } from "@/features/code/lib/highlighter"
+import {
+  highlightCode,
+  loadHighlighter,
+} from "@/features/code/components/highlighter"
 
 describe("highlighter", () => {
   it("loads every workspace language and rejects unknown ones", async () => {

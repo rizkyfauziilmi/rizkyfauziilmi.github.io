@@ -20,7 +20,7 @@ import {
   stepSnake,
   type Direction,
   type SnakeState,
-} from "@/lib/browser/snake"
+} from "@/features/browser/lib/snake"
 import { isEditableTarget } from "@/lib/system/theme"
 import { cn } from "@/lib/utils"
 

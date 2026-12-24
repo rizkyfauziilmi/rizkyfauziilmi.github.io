@@ -5,7 +5,7 @@ import {
   getReadmeUrl,
   README_ORIGIN,
   resolveReadmeUrl,
-} from "@/lib/browser/readme"
+} from "@/features/browser/lib/readme"
 
 const REPO = "rizkyfauziilmi/nida"
 

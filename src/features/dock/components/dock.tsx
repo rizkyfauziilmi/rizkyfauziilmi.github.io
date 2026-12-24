@@ -11,7 +11,7 @@ import {
   useDockVisibility,
 } from "@/features/dock/hooks/use-dock-visibility"
 import { APPS } from "@/lib/window/apps"
-import { getDockInstances } from "@/lib/window/dock"
+import { getDockInstances } from "@/features/dock/lib/dock"
 import { cn } from "@/lib/utils"
 import { useWindowStore } from "@/store/windows"
 

@@ -34,7 +34,7 @@ import {
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { PlatformLogo } from "@/features/mail/components/platform-logo"
 import { getInitials } from "@/lib/common/initials"
-import { CONTACT_EMAIL } from "@/lib/mail/contact"
+import { CONTACT_EMAIL } from "@/features/mail/lib/contact"
 import { MAIL_FOLDERS, type MailFolder } from "@/lib/mail/mail"
 import { MAIL_PLATFORMS } from "@/lib/mail/platforms"
 import { USER } from "@/lib/session/profile"

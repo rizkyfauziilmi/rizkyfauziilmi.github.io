@@ -19,7 +19,7 @@ import {
 import { ContactForm } from "@/features/mail/components/contact-form"
 import { PlatformLogo } from "@/features/mail/components/platform-logo"
 import { getInitials } from "@/lib/common/initials"
-import { CONTACT_EMAIL } from "@/lib/mail/contact"
+import { CONTACT_EMAIL } from "@/features/mail/lib/contact"
 import { CONTACT_PLATFORM_LIST } from "@/lib/mail/platforms"
 import { USER } from "@/lib/session/profile"
 

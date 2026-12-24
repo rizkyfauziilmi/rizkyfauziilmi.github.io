@@ -91,29 +91,29 @@ src/
     markdown-preview.tsx  shared sanitized Markdown renderer (project README + Code preview)
     terminal-surface.tsx  shared xterm surface (Terminal window + Code terminal panel)
     ui/              shadcn/Base UI primitives (presentational, reusable)
-  features/          feature UI and hooks
-    browser/         KSE fake browser: shell, pages (with integrated error page), search, project, shared components
+  features/          feature UI, hooks, and local domain logic
+    browser/         KSE fake browser: shell, pages (with integrated error page), search, project, shared components; lib/ (readme, snake), hooks/ (project README, synthetic load)
     code/            virtual IDE: explorer, tabs, highlighted file viewer, Markdown preview, Shiki highlighter, terminal panel
-    dock/            dock rendering, items, visibility
-    mail/            simulated inbox rail, list, reader, contact view, and contact form
+    dock/            dock rendering, items, visibility; lib/dock
+    mail/            simulated inbox rail, list, reader, contact view, and contact form; lib/contact validation
     osd/             setting-change OSD
     session/         lock, logout, shutdown, auto-lock (screens, actions components)
     terminal/        lazy xterm.js easter egg
     theme/           theme provider, night light, brightness
     top-bar/         top bar with status and control-center components
-    window-manager/  window layer, drag/resize/restore hooks
+    window-manager/  window layer, drag/resize/restore hooks; lib/resize-config
   hooks/             shared hooks (`use-mobile`, `use-xterm`)
   layouts/           desktop shell composition
-  lib/               framework-free domain logic
-    browser/         browser, projects, readme, snake
+  lib/               framework-free domain logic shared across features and stores
+    browser/         browser, projects
     code/            virtual workspace files and editor session helpers
     common/          date, initials, markdown helpers
-    mail/            platforms, seeded emails, folder/search helpers, contact validation
+    mail/            platforms, seeded emails, folder/search helpers
     session/         password, profile, session
     skills/          skill data and generated JSON/YAML/Markdown files
     system/          network, theme
     terminal/        terminal shell
-    window/          apps, dock, window geometry/layout
+    window/          apps, window geometry/layout
     utils.ts         shared `cn` helper
   store/             Zustand stores and persistence (`settings`, `windows`, `session`, `browser`, `editor`, `terminal`, `mail`, `storage`)
   App.tsx            desktop/mobile gate

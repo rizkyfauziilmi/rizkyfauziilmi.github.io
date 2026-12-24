@@ -7,7 +7,7 @@ import {
   spawnFood,
   stepSnake,
   type SnakeState,
-} from "@/lib/browser/snake"
+} from "@/features/browser/lib/snake"
 
 function makeState(
   overrides: Partial<SnakeState> & { snake: SnakeState["snake"] }

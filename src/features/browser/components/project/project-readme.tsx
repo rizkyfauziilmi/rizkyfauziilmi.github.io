@@ -1,5 +1,5 @@
 import { MarkdownPreview } from "@/components/markdown-preview"
-import { README_ORIGIN, resolveReadmeUrl } from "@/lib/browser/readme"
+import { README_ORIGIN, resolveReadmeUrl } from "@/features/browser/lib/readme"
 import type { SiteEntry } from "@/lib/browser/projects"
 
 type ProjectReadmeProps = {

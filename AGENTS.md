@@ -50,8 +50,6 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
   - `browser/`:
     - `browser.ts`: KSE URL resolution, search/ranking/filtering/highlighting, titles, barrel-roll check, and canonical `theme`/`stack` slug parsing via `projects.ts` maps.
     - `projects.ts`: KSE registry (`PROJECT_SITES`, `SITES`, `SUGGESTED_QUERIES`).
-    - `readme.ts`: raw GitHub README fetching, relative asset/anchor URL handling, and unsafe-scheme rejection.
-    - `snake.ts`: Snake game state/step/wrap/collision/food logic.
   - `code/`:
     - `workspace.ts`: virtual workspace files (`README.md`, `profile.ts`, and generated skill files), path lookup, and explorer tree (`WORKSPACE_TREE`).
     - `session.ts`: pure per-window editor session helpers (initial state, normalize, open/select/close file, toggle folder).
@@ -63,7 +61,6 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
     - `platforms.ts`: sender metadata for GitHub, LinkedIn, and Instagram, real profile URLs, the WhatsApp contact URL, and contact link list.
     - `mail-data.ts`: 6 seeded notification emails, `getMailMessage`, and `MAIL_MESSAGES`.
     - `mail.ts`: `MailState`/`MailFolder` types, `MAIL_FOLDERS`, initial state, folder filtering, search tokens, and unread count.
-    - `contact.ts`: Zod `contactFormSchema` and `ContactFormValues`, `CONTACT_EMAIL`, and `buildMailtoUrl`.
   - `session/`:
     - `password.ts`: shared Web Crypto SHA-256 verification (`isPasswordHash`).
     - `profile.ts`: `USER`, `MACHINE`, and `getDeviceName()`.
@@ -72,18 +69,19 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
     - `network.ts`: Wi-Fi catalog, latency, signal icons (`WifiLow`/`WifiHigh`/`Wifi`/`WifiOff`), password check (`isWifiPassword`), and connection eligibility (`canConnectWifi`).
     - `theme.ts`: theme types, system theme detection, and transition suppression.
   - `terminal/`: `terminal-shell.ts`.
-  - `window/`: `apps.ts`, `dock.ts`, `window-geometry.ts`, `window-layout.ts`.
+  - `window/`: `apps.ts`, `window-geometry.ts`, `window-layout.ts`.
   - `utils.ts`: shared `cn` helper (kept at root for shadcn).
 - `src/components/markdown-preview.tsx`: shared sanitized Markdown renderer for project READMEs and Code previews.
 - `src/components/terminal-surface.tsx`: shared xterm surface hosted by the Terminal app and the Code panel.
 - `src/components/ui/`: shadcn/Base UI primitives only.
 - `src/features/<feature>/components/`:
   - `browser/`: `shell/`, `pages/` (`ErrorPage`, `SnakeGame`, etc.), `search/`, `project/`, `shared/`.
-  - `code/`: `code-app` (store connector), `code-workspace` (resizable split, terminal panel, status bar), `code-explorer`, `code-tab-strip`, `code-file-viewer`, `code-terminal-panel` (terminal tabs and split layout), `code-terminal`, `highlighted-code`, and `file-type-icon`.
+  - `code/`: `code-app` (store connector), `code-workspace` (resizable split, terminal panel, status bar), `code-explorer`, `code-tab-strip`, `code-file-viewer`, `code-terminal-panel` (terminal tabs and split layout), `code-terminal`, `highlighted-code`, `highlighter` (Shiki loader), and `file-type-icon`.
   - `mail/`: `mail-app` (container-query layout and local selection), `mail-rail`, `mail-list`/`mail-list-item`, `mail-reader`, `mail-account-card`, `mail-contact`/`contact-form`, and `platform-logo` (SVGL sender icons plus a Lucide WhatsApp glyph).
   - `session/`: `screens/` and `actions/`.
   - Top bar: `top-bar.tsx` with `status/` and `control-center/`.
-- `src/features/<feature>/hooks/`: state, effects, and gesture hooks (no JSX in hooks); `code/hooks/use-highlighted-code.ts` loads Shiki from `features/code/lib/highlighter.tsx`.
+- `src/features/<feature>/hooks/`: state, effects, and gesture hooks (no JSX in hooks); `browser/hooks/` (`use-project-readme`, `use-synthetic-load`); `code/hooks/use-highlighted-code.ts` loads Shiki from `features/code/components/highlighter.tsx`.
+- `src/features/<feature>/lib/`: pure feature-local helpers: `browser/lib/{readme,snake}.ts` (README fetching and Snake logic), `mail/lib/contact.ts` (Zod `contactFormSchema`/`ContactFormValues`, `CONTACT_EMAIL`, `buildMailtoUrl`), `dock/lib/dock.ts` (dock instances), and `window-manager/lib/resize-config.ts` (resize cursors/handles).
 - `src/layouts/`: shell layout (`desktop-layout.tsx`).
 - `src/hooks/`: small shared hooks (`use-mobile.ts`, `use-xterm.ts`).
 - `src/store/`: Zustand stores (`settings`, `windows`, `session`, `browser`, `editor`, `terminal`, `mail`, `storage`).
@@ -127,7 +125,7 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 ### Mail
 
 - Lazy-loaded via `MailApp` from `DesktopLayout` for the `mail` app; state is a shared persisted store with no per-window cleanup.
-- Seed data in `src/lib/mail/`: 6 simulated account emails (two each from GitHub, LinkedIn, and Instagram), platform metadata with real profile URLs and a WhatsApp contact URL (`wa.me/6289627030604`), pure folder/search helpers, and a Zod contact schema with mailto helpers. No real messages are sent.
+- Seed data in `src/lib/mail/`: 6 simulated account emails (two each from GitHub, LinkedIn, and Instagram), platform metadata with real profile URLs and a WhatsApp contact URL (`wa.me/6289627030604`), and pure folder/search helpers; a Zod contact schema with mailto helpers lives in `src/features/mail/lib/contact.ts`. No real messages are sent.
 - `MailApp` uses container queries on the window root (`@container/mail`): below `@xl/mail` (576px) the rail swaps between list and reader panes (`Back` returns to the list); wider windows show rail, list, and reader together. Do not use viewport `useIsMobile` here.
 - `useMailStore` persists only `readIds`, `starredIds`, and `trashedIds` in `"mail"` (`localStorage`/memory fallback). Opening an unread message marks it read; reader actions toggle read/star and trash/restore, selecting the next visible message after removal. Search filters across subject, body, bullets, and platform metadata.
 - Rail folders: `Sidebar` (`collapsible="none"`, wrapped by `SidebarProvider` in `MailApp`) with `SidebarMenuButton` items for Inbox (unread badge), Unread, Starred, Trash (trashed count badge), and Contact; `SidebarFooter` profile menu offers Contact, Copy email, and GitHub (dropdown/tooltip/field/label primitives live in `src/components/ui/`). Rail, list, and reader follow the shadcn `sidebar-09` three-pane pattern.
@@ -140,7 +138,7 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 - Virtual workspace (`src/lib/code/workspace.ts`) adds dummy `README.md` and `profile.ts` to the generated skill files. Explorer uses `Sidebar`/`Collapsible` with active-file (`aria-current="page"`) and open-file indicator states; `skills` folder starts expanded and can be collapsed.
 - Layout uses shadcn `ResizablePanelGroup` (`orientation="horizontal"`): explorer panel default 26%, min 18%, max 42%; editor panel remainder. The editor area is a nested vertical group with an optional terminal panel below the viewer. Panel ids are stable (`code-explorer`, `code-main`, `code-editor`, `code-terminal`) and `defaultLayout` + `onLayoutChanged` persist explorer width and terminal height (`EDITOR_PANEL_LIMITS`) through the editor session. `CodeTabStrip` scrolls the active tab into view and supports select/close. Focused active tab has `role="tab"`/`aria-selected`; files are read-only.
 - A bottom status bar toggle (`Toggle`, `Ctrl+Backquote` while the focused Code window is mounted) opens the terminal panel and shows an inline `Badge` with the open terminal count (`Terminal` when empty, `1 Terminal`, …; variant switches between `outline`, `secondary`, and `default` based on count/open state) plus the active file path, read-only badge, line count, and language beside the toggle. `CodeTerminalPanel` renders terminal tabs with add/select/close controls, horizontal (side-by-side) and vertical (stacked) split toggles, and lazy `CodeTerminal` panes; `exit` closes its pane (or the panel when it was the last one). Split toggles with fewer than two panes create a new terminal, and the active split orientation toggles back to the single active terminal view. Open state, terminal list, active pane, next terminal number, split orientation, per-orientation split pane sizes, and panel sizes live in the persisted editor session, so minimizing (which unmounts the window via `WindowLayer`) and restoring preserves them; split resize changes persist through `onLayoutChanged` when `meta.isUserInteraction` is set. Each pane maps to its own terminal store session key (`codeTerminalSessionId`: `window-1` for `terminal-1`, `window-1:terminal-N` for extras), so transcripts persist across panel close/reopen and reload, clean up when the pane or host window closes, share the global terminal store, and delegate `open`/`theme` effects just like the standalone Terminal app via the shared `TerminalSurface` + `useXterm`.
-- Syntax highlighting uses Shiki (`github-light`/`github-dark`) via `features/code/lib/highlighter.tsx`, imported on demand by `useHighlightedCode` only for workspace languages (`json`, `yaml`, `markdown`, `typescript`), with line numbers and a per-window wrap toggle. The highlighter chunk and grammars load lazily; plain text renders while loading. Markdown files add a Preview toggle that swaps the editor for the shared `MarkdownPreview` and hides Wrap.
+- Syntax highlighting uses Shiki (`github-light`/`github-dark`) via `features/code/components/highlighter.tsx`, imported on demand by `useHighlightedCode` only for workspace languages (`json`, `yaml`, `markdown`, `typescript`), with line numbers and a per-window wrap toggle. The highlighter chunk and grammars load lazily; plain text renders while loading. Markdown files add a Preview toggle that swaps the editor for the shared `MarkdownPreview` and hides Wrap.
 - Shared `MarkdownPreview` (used by Code and `ProjectReadme`) uses `react-markdown` + `remark-gfm` + `rehype-raw` + `rehype-sanitize`, maps tables/checkboxes/`hr`/links to shadcn primitives (`Table*`, `Checkbox`, `Separator`, `Button`), generates heading ids, and strips unsafe links/scripts. Links render as routed buttons when `onNavigate` is supplied (hash links scroll in-page), otherwise as safe anchors where external HTTP(S) links open in a new tab.
 - Preview and wrap are local component state; open tabs, active file, expanded folders, terminal open state, and panel sizes persist per window via `editor.ts`.
 

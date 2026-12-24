@@ -7,6 +7,7 @@ import { BrowserToolbar } from "@/features/browser/components/shell/browser-tool
 import { KseHomePage } from "@/features/browser/components/pages/kse-home-page"
 import { KseSearchPage } from "@/features/browser/components/pages/kse-search-page"
 import { ProjectSitePage } from "@/features/browser/components/pages/project-site-page"
+import { useSyntheticLoad } from "@/features/browser/hooks/use-synthetic-load"
 import {
   buildSearchUrl,
   EMPTY_SITE_FILTERS,
@@ -18,39 +19,6 @@ import { getWifiLatency } from "@/lib/system/network"
 import { PROJECT_SITES } from "@/lib/browser/projects"
 import { useBrowserStore, type BrowserSession } from "@/store/browser"
 import { useSettingsStore } from "@/store/settings"
-
-const useIsomorphicLayoutEffect =
-  typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect
-
-/**
- * Shows a loading state for `delayMs` whenever `key` changes, then marks the
- * page as loaded. Cached pages pass `delayMs = 0` and render immediately.
- */
-function useSyntheticLoad(
-  key: string,
-  delayMs: number,
-  onLoaded: () => void
-): boolean {
-  const [readyKey, setReadyKey] = React.useState<string | null>(() =>
-    typeof window !== "undefined" && delayMs > 0 ? null : key
-  )
-  const onLoadedRef = React.useRef(onLoaded)
-
-  React.useEffect(() => {
-    onLoadedRef.current = onLoaded
-  })
-
-  useIsomorphicLayoutEffect(() => {
-    if (delayMs <= 0) return
-    const timeout = window.setTimeout(() => {
-      onLoadedRef.current()
-      setReadyKey(key)
-    }, delayMs)
-    return () => window.clearTimeout(timeout)
-  }, [delayMs, key])
-
-  return delayMs > 0 && readyKey !== key
-}
 
 type BrowserAppProps = {
   windowId: string

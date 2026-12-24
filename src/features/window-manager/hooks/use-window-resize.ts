@@ -1,7 +1,7 @@
 import * as React from "react"
 
 import type { WindowMotion } from "@/features/window-manager/hooks/use-window-motion"
-import { RESIZE_CURSORS } from "@/features/window-manager/resize-config"
+import { RESIZE_CURSORS } from "@/features/window-manager/lib/resize-config"
 import { resizeRect, type ResizeDirection } from "@/lib/window/window-geometry"
 import { useWindowStore, type AppWindow } from "@/store/windows"
 
