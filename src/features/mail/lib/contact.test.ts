@@ -5,7 +5,7 @@ import {
   CONTACT_EMAIL,
   contactFormSchema,
   EMPTY_CONTACT_FORM,
-} from "@/lib/mail/contact"
+} from "@/features/mail/lib/contact"
 
 describe("contact form schema", () => {
   it("requires every field with field-level messages", () => {

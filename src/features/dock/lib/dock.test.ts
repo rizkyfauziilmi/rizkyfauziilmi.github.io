@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import type { AppWindow } from "@/store/windows"
 
-import { getDockInstances } from "@/lib/window/dock"
+import { getDockInstances } from "@/features/dock/lib/dock"
 
 function makeWindow(id: string, overrides: Partial<AppWindow> = {}): AppWindow {
   return {

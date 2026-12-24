@@ -1,5 +1,7 @@
+import * as React from "react"
+
 import { MarkdownPreview } from "@/components/markdown-preview"
-import { README_ORIGIN, resolveReadmeUrl } from "@/lib/browser/readme"
+import { README_ORIGIN, resolveReadmeUrl } from "@/features/browser/lib/readme"
 import type { SiteEntry } from "@/lib/browser/projects"
 
 type ProjectReadmeProps = {
@@ -19,12 +21,16 @@ export function ProjectReadme({
 }: ProjectReadmeProps) {
   const repo = site.repo ?? ""
   const assetPrefix = repo ? `${README_ORIGIN}/${repo}/` : undefined
+  const resolveUrl = React.useCallback(
+    (url: string) => resolveReadmeUrl(url, repo),
+    [repo]
+  )
 
   return (
     <MarkdownPreview
       markdown={markdown}
       onNavigate={onNavigate}
-      resolveUrl={(url) => resolveReadmeUrl(url, repo)}
+      resolveUrl={resolveUrl}
       assetPrefix={assetPrefix}
     />
   )

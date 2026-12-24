@@ -2,6 +2,7 @@ import * as React from "react"
 import { motion, useMotionValue } from "motion/react"
 import { Trash2 } from "lucide-react"
 
+import { getAppIcon } from "@/components/app-icon"
 import { Card } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -11,7 +12,7 @@ import {
   useDockVisibility,
 } from "@/features/dock/hooks/use-dock-visibility"
 import { APPS } from "@/lib/window/apps"
-import { getDockInstances } from "@/lib/window/dock"
+import { getDockInstances } from "@/features/dock/lib/dock"
 import { cn } from "@/lib/utils"
 import { useWindowStore } from "@/store/windows"
 
@@ -61,7 +62,7 @@ export function Dock() {
                 <DockItem
                   key={app.id}
                   label={app.label}
-                  icon={app.icon}
+                  icon={getAppIcon(app.id)}
                   mouseX={mouseX}
                   instances={instances}
                   onSelect={() =>

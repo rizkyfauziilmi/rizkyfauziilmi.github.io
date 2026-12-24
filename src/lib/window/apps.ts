@@ -1,13 +1,3 @@
-import {
-  CodeXml,
-  Compass,
-  Folder,
-  Mail,
-  NotebookPen,
-  SquareTerminal,
-  type LucideIcon,
-} from "lucide-react"
-
 /** Identifiers for every app that can appear in the dock or window manager. */
 export type AppId =
   "finder" | "browser" | "code" | "terminal" | "notes" | "mail"
@@ -15,7 +5,6 @@ export type AppId =
 export type DockApp = {
   id: AppId
   label: string
-  icon: LucideIcon
 }
 
 /** Dock catalog and default window titles. */
@@ -23,33 +12,27 @@ export const APPS: DockApp[] = [
   {
     id: "finder",
     label: "Finder",
-    icon: Folder,
     // TODO: file explorer for portfolio sections; folders open projects, experience, and skills.
   },
   {
     id: "browser",
     label: "Browser",
-    icon: Compass,
   },
   {
     id: "code",
     label: "Code",
-    icon: CodeXml,
   },
   {
     id: "terminal",
     label: "Terminal",
-    icon: SquareTerminal,
   },
   {
     id: "notes",
     label: "Notes",
-    icon: NotebookPen,
     // TODO: notes app with bio, work history, and short write-ups.
   },
   {
     id: "mail",
     label: "Mail",
-    icon: Mail,
   },
 ]

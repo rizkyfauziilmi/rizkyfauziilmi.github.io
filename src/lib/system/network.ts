@@ -1,5 +1,3 @@
-import { Wifi, WifiHigh, WifiLow, type LucideIcon } from "lucide-react"
-
 import { isPasswordHash } from "@/lib/session/password"
 
 /** Signal strength tier: 1 (weak), 2 (medium), or 3 (strong). */
@@ -66,19 +64,6 @@ export const WIFI_NETWORKS: WifiNetwork[] = [
 
 /** Default network selected on a fresh session. */
 export const DEFAULT_WIFI_NETWORK_ID = "kyranet"
-
-const WIFI_SIGNAL_ICONS: Record<WifiStrength, LucideIcon> = {
-  1: WifiLow,
-  2: WifiHigh,
-  3: Wifi,
-}
-
-/** Returns the Lucide signal icon for a strength tier; missing strengths use full bars. */
-export function getWifiSignalIcon(
-  strength: WifiStrength | undefined
-): LucideIcon {
-  return strength === undefined ? Wifi : WIFI_SIGNAL_ICONS[strength]
-}
 
 /** Looks up a Wi-Fi network by id, returning `undefined` for empty or unknown ids. */
 export function getWifiNetwork(id: string | null | undefined) {

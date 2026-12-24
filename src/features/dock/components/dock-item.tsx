@@ -14,7 +14,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import type { DockInstance } from "@/lib/window/dock"
+import type { DockInstance } from "@/features/dock/lib/dock"
 import { cn } from "@/lib/utils"
 
 const BASE_ITEM_WIDTH = 44

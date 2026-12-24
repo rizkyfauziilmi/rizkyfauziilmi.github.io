@@ -1,13 +1,25 @@
 import * as React from "react"
 
-import { ThemeProviderContext } from "@/features/theme/theme-context"
 import {
   COLOR_SCHEME_QUERY,
   disableTransitionsTemporarily,
   getSystemTheme,
   isTheme,
+  type ResolvedTheme,
   type Theme,
 } from "@/lib/system/theme"
+
+/** Theme preference, resolved theme, and setter shared by the provider and consumers. */
+export type ThemeProviderState = {
+  theme: Theme
+  resolvedTheme: ResolvedTheme
+  setTheme: (theme: Theme) => void
+}
+
+/** Undefined outside `ThemeProvider` so `useTheme` can throw a helpful error. */
+export const ThemeProviderContext = React.createContext<
+  ThemeProviderState | undefined
+>(undefined)
 
 type ThemeProviderProps = {
   children: React.ReactNode
@@ -29,13 +41,20 @@ export function ThemeProvider({
   ...props
 }: ThemeProviderProps) {
   const [theme, setThemeState] = React.useState<Theme>(() => {
-    const storedTheme = localStorage.getItem(storageKey)
+    if (typeof window === "undefined") {
+      return defaultTheme
+    }
+
+    const storedTheme = window.localStorage.getItem(storageKey)
     if (isTheme(storedTheme)) {
       return storedTheme
     }
 
     return defaultTheme
   })
+  const [systemTheme, setSystemTheme] = React.useState<ResolvedTheme>(() =>
+    typeof window === "undefined" ? "light" : getSystemTheme()
+  )
 
   const setTheme = React.useCallback(
     (nextTheme: Theme) => {
@@ -67,13 +86,12 @@ export function ThemeProvider({
   React.useEffect(() => {
     applyTheme(theme)
 
-    if (theme !== "system") {
-      return undefined
-    }
-
     const mediaQuery = window.matchMedia(COLOR_SCHEME_QUERY)
     const handleChange = () => {
-      applyTheme("system")
+      setSystemTheme(getSystemTheme())
+      if (theme === "system") {
+        applyTheme("system")
+      }
     }
 
     mediaQuery.addEventListener("change", handleChange)
@@ -109,12 +127,14 @@ export function ThemeProvider({
     }
   }, [defaultTheme, storageKey])
 
+  const resolvedTheme = theme === "system" ? systemTheme : theme
   const value = React.useMemo(
     () => ({
       theme,
+      resolvedTheme,
       setTheme,
     }),
-    [theme, setTheme]
+    [theme, resolvedTheme, setTheme]
   )
 
   return (

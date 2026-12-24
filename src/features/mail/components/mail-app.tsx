@@ -25,14 +25,19 @@ function firstVisibleId(folder: MailFolder, state: MailState, query = "") {
 
 /** Simulated mail client with folders, search, reader, and contact view. */
 export function MailApp() {
-  const mailbox = useMailStore()
-  const mailState: MailState = {
-    readIds: mailbox.readIds,
-    starredIds: mailbox.starredIds,
-    trashedIds: mailbox.trashedIds,
-  }
-  const { markRead, markUnread, toggleStar, trashMessage, restoreMessage } =
-    mailbox
+  const readIds = useMailStore((state) => state.readIds)
+  const starredIds = useMailStore((state) => state.starredIds)
+  const trashedIds = useMailStore((state) => state.trashedIds)
+  const markRead = useMailStore((state) => state.markRead)
+  const markUnread = useMailStore((state) => state.markUnread)
+  const toggleStar = useMailStore((state) => state.toggleStar)
+  const trashMessage = useMailStore((state) => state.trashMessage)
+  const restoreMessage = useMailStore((state) => state.restoreMessage)
+
+  const mailState = React.useMemo<MailState>(
+    () => ({ readIds, starredIds, trashedIds }),
+    [readIds, starredIds, trashedIds]
+  )
 
   const [folder, setFolder] = React.useState<MailFolder>("inbox")
   const [query, setQuery] = React.useState("")
@@ -41,22 +46,30 @@ export function MailApp() {
     firstVisibleId("inbox", useMailStore.getState())
   )
 
-  const visibleMessages = filterMailMessages(
-    MAIL_MESSAGES,
-    mailState,
-    folder,
-    query
+  const visibleMessages = React.useMemo(
+    () => filterMailMessages(MAIL_MESSAGES, mailState, folder, query),
+    [mailState, folder, query]
   )
-  const unreadCount = countUnreadMessages(MAIL_MESSAGES, mailState)
-  const trashedCount = countTrashedMessages(MAIL_MESSAGES, mailState)
-  const candidate = folder === "contact" ? null : getMailMessage(selectedId)
-  const selectedMessage =
-    candidate &&
-    (folder === "trash"
-      ? mailState.trashedIds.includes(candidate.id)
-      : !mailState.trashedIds.includes(candidate.id))
-      ? candidate
-      : null
+  const unreadCount = React.useMemo(
+    () => countUnreadMessages(MAIL_MESSAGES, mailState),
+    [mailState]
+  )
+  const trashedCount = React.useMemo(
+    () => countTrashedMessages(MAIL_MESSAGES, mailState),
+    [mailState]
+  )
+  const selectedMessage = React.useMemo(() => {
+    const candidate = folder === "contact" ? null : getMailMessage(selectedId)
+    if (!candidate) return null
+    const trashed = mailState.trashedIds.includes(candidate.id)
+    return folder === "trash"
+      ? trashed
+        ? candidate
+        : null
+      : trashed
+        ? null
+        : candidate
+  }, [folder, mailState, selectedId])
 
   const selectFolder = (next: MailFolder) => {
     setFolder(next)

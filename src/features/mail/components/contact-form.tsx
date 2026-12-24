@@ -18,7 +18,7 @@ import {
   contactFormSchema,
   EMPTY_CONTACT_FORM,
   type ContactFormValues,
-} from "@/lib/mail/contact"
+} from "@/features/mail/lib/contact"
 
 /** Contact form that validates fields and hands off a prefilled mailto draft. */
 export function ContactForm() {

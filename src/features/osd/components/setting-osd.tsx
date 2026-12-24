@@ -17,12 +17,9 @@ import {
 } from "lucide-react"
 
 import { Card, CardDescription, CardTitle } from "@/components/ui/card"
-import { ThemeProviderContext } from "@/features/theme/theme-context"
-import {
-  getWifiNetwork,
-  getWifiSignalIcon,
-  type WifiStrength,
-} from "@/lib/system/network"
+import { getWifiSignalIcon } from "@/components/wifi-signal-icon"
+import { useTheme } from "@/hooks/use-theme"
+import { getWifiNetwork, type WifiStrength } from "@/lib/system/network"
 import { getSystemTheme, type Theme } from "@/lib/system/theme"
 import { useSettingsStore, type SettingsData } from "@/store/settings"
 
@@ -198,7 +195,7 @@ function isDarkTheme(theme: Theme) {
  * for 1.8 seconds, resetting the timer when another change arrives.
  */
 export function SettingOsd() {
-  const theme = React.useContext(ThemeProviderContext)?.theme
+  const { theme } = useTheme()
   const [event, setEvent] = React.useState<SettingOsdEvent | null>(null)
   const timeoutRef = React.useRef<number | null>(null)
   const previousThemeRef = React.useRef(theme)
@@ -230,7 +227,6 @@ export function SettingOsd() {
   }, [showEvent])
 
   React.useEffect(() => {
-    if (theme === undefined) return
     if (previousThemeRef.current === theme) return
     previousThemeRef.current = theme
     showEvent({ type: "theme", enabled: isDarkTheme(theme) })

@@ -103,6 +103,14 @@ export function CodeWorkspace({
     [session.terminalSize]
   )
 
+  const terminalOpenRef = React.useRef(terminalOpen)
+  const onTerminalOpenChangeRef = React.useRef(onTerminalOpenChange)
+
+  React.useEffect(() => {
+    terminalOpenRef.current = terminalOpen
+    onTerminalOpenChangeRef.current = onTerminalOpenChange
+  })
+
   React.useEffect(() => {
     if (!focused) return
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -117,12 +125,12 @@ export function CodeWorkspace({
       }
       event.preventDefault()
       if (!event.repeat) {
-        onTerminalOpenChange(!terminalOpen)
+        onTerminalOpenChangeRef.current(!terminalOpenRef.current)
       }
     }
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [focused, onTerminalOpenChange, terminalOpen])
+  }, [focused])
 
   const activeFile = session.activeFileId
     ? getWorkspaceFile(session.activeFileId)

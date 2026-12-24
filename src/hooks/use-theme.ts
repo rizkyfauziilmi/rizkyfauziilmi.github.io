@@ -1,9 +1,9 @@
 import * as React from "react"
 
-import { ThemeProviderContext } from "@/features/theme/theme-context"
+import { ThemeProviderContext } from "@/components/theme-provider"
 
 /** Returns the current theme and setter from `ThemeProvider`; throws outside the provider. */
-export const useTheme = () => {
+export function useTheme() {
   const context = React.useContext(ThemeProviderContext)
 
   if (context === undefined) {

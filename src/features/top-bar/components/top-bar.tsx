@@ -48,15 +48,13 @@ function WifiStatusIcon({ network }: { network: WifiNetwork | undefined }) {
 }
 
 function StatusIcons() {
-  const {
-    wifi,
-    wifiNetworkId,
-    bluetooth,
-    airplane,
-    nightLight,
-    caffeine,
-    volume,
-  } = useSettingsStore()
+  const wifi = useSettingsStore((state) => state.wifi)
+  const wifiNetworkId = useSettingsStore((state) => state.wifiNetworkId)
+  const bluetooth = useSettingsStore((state) => state.bluetooth)
+  const airplane = useSettingsStore((state) => state.airplane)
+  const nightLight = useSettingsStore((state) => state.nightLight)
+  const caffeine = useSettingsStore((state) => state.caffeine)
+  const volume = useSettingsStore((state) => state.volume)
   const connectedNetwork = wifi ? getWifiNetwork(wifiNetworkId) : undefined
 
   return (

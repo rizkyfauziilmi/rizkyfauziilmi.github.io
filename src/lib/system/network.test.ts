@@ -1,4 +1,3 @@
-import { Wifi, WifiHigh, WifiLow } from "lucide-react"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -7,7 +6,6 @@ import {
   canConnectWifi,
   getWifiLatency,
   getWifiNetwork,
-  getWifiSignalIcon,
   isWifiPassword,
 } from "@/lib/system/network"
 
@@ -60,12 +58,5 @@ describe("wifi networks", () => {
     expect(canConnectWifi(open, [])).toBe(true)
     expect(canConnectWifi(locked, [])).toBe(false)
     expect(canConnectWifi(locked, ["quiz-master"])).toBe(true)
-  })
-
-  it("maps signal strength to wifi icons", () => {
-    expect(getWifiSignalIcon(1)).toBe(WifiLow)
-    expect(getWifiSignalIcon(2)).toBe(WifiHigh)
-    expect(getWifiSignalIcon(3)).toBe(Wifi)
-    expect(getWifiSignalIcon(undefined)).toBe(Wifi)
   })
 })
