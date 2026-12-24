@@ -1,5 +1,3 @@
-import { describe, expect, it } from "vitest"
-
 import {
   addEditorTerminal,
   closeEditorFile,
@@ -373,5 +371,163 @@ describe("editor session helpers", () => {
     expect(resolveEditorTerminalSplitLayout(stored, "horizontal", [])).toEqual(
       {}
     )
+  })
+
+  it("handles empty sessions, invalid split sizes, and missing split maps", () => {
+    const base = createInitialEditorSession()
+    const empty = normalizeEditorSession({
+      ...base,
+      openFiles: [],
+      activeFileId: "README.md",
+      terminals: [],
+      activeTerminalId: "terminal-1",
+      terminalOpen: false,
+      nextTerminalNumber: 0,
+      terminalSplit: "horizontal",
+      terminalSplitSizes:
+        undefined as unknown as EditorSession["terminalSplitSizes"],
+    })
+
+    expect(empty).toMatchObject({
+      openFiles: [],
+      activeFileId: null,
+      terminals: [],
+      activeTerminalId: null,
+      terminalOpen: false,
+      nextTerminalNumber: 1,
+      terminalSplit: null,
+      terminalSplitSizes: { horizontal: {}, vertical: {} },
+    })
+
+    const missingMaps = normalizeEditorSession({
+      ...base,
+      terminals: ["terminal-1", "terminal-2"],
+      activeTerminalId: "terminal-2",
+      terminalSplit: "horizontal",
+      terminalSplitSizes: {
+        horizontal: undefined,
+        vertical: {},
+      } as unknown as EditorSession["terminalSplitSizes"],
+    })
+
+    expect(missingMaps.terminalSplitSizes).toEqual({
+      horizontal: {},
+      vertical: {},
+    })
+
+    const cleaned = normalizeEditorSession({
+      ...base,
+      terminals: ["terminal-1", "terminal-2", "terminal-3"],
+      activeTerminalId: "terminal-3",
+      terminalSplit: "horizontal",
+      terminalSplitSizes: {
+        horizontal: {
+          "terminal-1": 0.4,
+          "terminal-2": 120.555,
+          "terminal-3": "bad",
+          stale: 10,
+        },
+        vertical: undefined,
+      } as unknown as EditorSession["terminalSplitSizes"],
+    })
+
+    expect(cleaned.terminalSplitSizes).toEqual({
+      horizontal: { "terminal-1": 1, "terminal-2": 99 },
+      vertical: {},
+    })
+
+    let split = toggleEditorTerminalSplit(base, "vertical")
+    split = resizeEditorTerminalSplit(split, "vertical", {
+      "terminal-1": Number.NaN,
+      "terminal-2": 20,
+    })
+    expect(split.terminalSplitSizes.vertical).toEqual({ "terminal-2": 20 })
+  })
+
+  it("cleans up split sizes only for orientations that reference a terminal", () => {
+    let session = setEditorTerminalOpen(createInitialEditorSession(), true)
+    session = addEditorTerminal(session)
+    session = addEditorTerminal(session)
+    session = toggleEditorTerminalSplit(session, "horizontal")
+    session = resizeEditorTerminalSplit(session, "horizontal", {
+      "terminal-1": 70,
+      "terminal-2": 30,
+    })
+
+    const withoutThird = closeEditorTerminal(session, "terminal-3")
+    expect(withoutThird).toMatchObject({
+      terminals: ["terminal-1", "terminal-2"],
+      activeTerminalId: "terminal-2",
+      terminalSplit: "horizontal",
+      terminalSplitSizes: {
+        horizontal: { "terminal-1": 70, "terminal-2": 30 },
+        vertical: {},
+      },
+    })
+
+    const withoutMissingSize = closeEditorTerminal(withoutThird, "terminal-1")
+    expect(withoutMissingSize).toMatchObject({
+      terminals: ["terminal-2"],
+      activeTerminalId: "terminal-2",
+      terminalSplit: null,
+      terminalSplitSizes: {
+        horizontal: { "terminal-2": 30 },
+        vertical: {},
+      },
+    })
+  })
+
+  it("adds a terminal from a closed panel and ignores invalid terminal actions", () => {
+    const initial = createInitialEditorSession()
+
+    expect(setEditorTerminalOpen(initial, false)).toBe(initial)
+    const added = addEditorTerminal(initial)
+    expect(added).toMatchObject({
+      terminalOpen: true,
+      terminals: ["terminal-1", "terminal-2"],
+      activeTerminalId: "terminal-2",
+      nextTerminalNumber: 3,
+    })
+    expect(closeEditorTerminal(added, "missing")).toBe(added)
+    expect(resizeEditorPanel(initial, "explorer", 26)).toBe(initial)
+    expect(getEditorTerminalLabel("custom-pane")).toBe("custom-pane")
+  })
+
+  it("re-expands a collapsed explorer folder", () => {
+    const initial = createInitialEditorSession()
+    const collapsed = toggleEditorFolder(initial, "skills")
+    expect(collapsed.expandedFolders).toEqual([])
+    expect(toggleEditorFolder(collapsed, "skills").expandedFolders).toEqual([
+      "skills",
+    ])
+  })
+
+  it("treats missing persisted split size maps as changed", () => {
+    const initial = createInitialEditorSession()
+    const normalized = normalizeEditorSession({
+      ...initial,
+      terminalSplitSizes:
+        undefined as unknown as EditorSession["terminalSplitSizes"],
+    })
+    expect(normalized.terminalSplitSizes).toEqual({
+      horizontal: {},
+      vertical: {},
+    })
+    expect(normalized).not.toBe(initial)
+
+    const resized = resizeEditorTerminalSplit(
+      {
+        ...initial,
+        terminalSplitSizes: {
+          horizontal: undefined,
+          vertical: {},
+        },
+      } as unknown as EditorSession,
+      "horizontal",
+      { "terminal-1": 40 }
+    )
+    expect(resized.terminalSplitSizes.horizontal).toEqual({
+      "terminal-1": 40,
+    })
   })
 })

@@ -1,0 +1,84 @@
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react"
+
+vi.mock("@/features/terminal/components/terminal-app", () => ({
+  TerminalApp: ({
+    windowId,
+    focused,
+  }: {
+    windowId: string
+    focused: boolean
+  }) => <p>{`terminal:${windowId}:${String(focused)}`}</p>,
+}))
+vi.mock("@/features/browser/components/shell/browser-app", () => ({
+  BrowserApp: ({ windowId }: { windowId: string }) => (
+    <p>{`browser:${windowId}`}</p>
+  ),
+}))
+vi.mock("@/features/code/components/code-app", () => ({
+  CodeApp: ({ windowId, focused }: { windowId: string; focused: boolean }) => (
+    <p>{`code:${windowId}:${String(focused)}`}</p>
+  ),
+}))
+vi.mock("@/features/mail/components/mail-app", () => ({
+  MailApp: () => <p>mail-app</p>,
+}))
+
+import type { AppId } from "@/lib/window/apps"
+import { renderAppContent } from "@/layouts/app-content"
+import type { AppWindow } from "@/store/windows"
+
+function makeWindow(appId: AppId): AppWindow {
+  return {
+    id: "window-1",
+    appId,
+    title: appId,
+    x: 0,
+    y: 0,
+    width: 400,
+    height: 300,
+    restore: null,
+    minimized: false,
+    maximized: false,
+    snapped: null,
+    zIndex: 1,
+  }
+}
+
+describe("renderAppContent", () => {
+  it("shows a fallback then loads the terminal app", async () => {
+    render(renderAppContent(makeWindow("terminal"), true))
+    expect(screen.getByText(/Loading terminal\.\.\./)).toBeInTheDocument()
+    expect(
+      await screen.findByText("terminal:window-1:true")
+    ).toBeInTheDocument()
+  })
+
+  it("loads the browser app", async () => {
+    render(renderAppContent(makeWindow("browser"), false))
+    expect(screen.getByText(/Loading browser\.\.\./)).toBeInTheDocument()
+    expect(await screen.findByText("browser:window-1")).toBeInTheDocument()
+  })
+
+  it("loads the code app with focus state", async () => {
+    render(renderAppContent(makeWindow("code"), false))
+    expect(screen.getByText(/Loading code\.\.\./)).toBeInTheDocument()
+    expect(await screen.findByText("code:window-1:false")).toBeInTheDocument()
+  })
+
+  it("loads the mail app", async () => {
+    render(renderAppContent(makeWindow("mail"), false))
+    expect(screen.getByText(/Loading mail\.\.\./)).toBeInTheDocument()
+    expect(await screen.findByText("mail-app")).toBeInTheDocument()
+  })
+
+  it("renders nothing for apps without content", () => {
+    const { container } = render(
+      <>
+        {renderAppContent(makeWindow("finder"), false)}
+        {renderAppContent(makeWindow("notes"), false)}
+      </>
+    )
+    expect(container).toBeEmptyDOMElement()
+  })
+})

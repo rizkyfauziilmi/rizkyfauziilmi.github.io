@@ -1,13 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest"
-
 import { createInitialEditorSession } from "@/lib/code/session"
 import { useEditorStore } from "@/store/editor"
 
 describe("useEditorStore", () => {
-  beforeEach(() => {
-    useEditorStore.setState({ sessions: {} })
-  })
-
   it("creates a default session per window", () => {
     const session = useEditorStore.getState().ensureSession("window-1")
 
@@ -146,5 +140,67 @@ describe("useEditorStore", () => {
     expect(persisted).toEqual({
       sessions: { "window-1": createInitialEditorSession() },
     })
+  })
+
+  it("normalizes existing persisted sessions when ensured", () => {
+    useEditorStore.setState({
+      sessions: {
+        "window-1": {
+          ...createInitialEditorSession(),
+          openFiles: ["README.md", "missing.ts", "README.md"],
+        },
+      },
+    })
+
+    const normalized = useEditorStore.getState().ensureSession("window-1")
+
+    expect(normalized.openFiles).toEqual(["README.md"])
+    expect(useEditorStore.getState().sessions["window-1"]).toEqual(normalized)
+    expect(useEditorStore.getState().ensureSession("window-1")).toBe(normalized)
+  })
+
+  it("creates sessions on demand when opening files", () => {
+    const store = useEditorStore.getState()
+
+    store.openFile("window-1", "profile.ts")
+    const before = useEditorStore.getState().sessions["window-1"]
+    expect(before).toMatchObject({
+      activeFileId: "profile.ts",
+      openFiles: ["README.md", "skills/frontend.json", "profile.ts"],
+    })
+
+    store.openFile("window-1", "profile.ts")
+    expect(useEditorStore.getState().sessions["window-1"]).toBe(before)
+
+    store.openFile("window-2", "missing.ts")
+    expect(useEditorStore.getState().sessions["window-2"]).toEqual(
+      createInitialEditorSession()
+    )
+  })
+
+  it("ignores actions for missing windows and no-op updates", () => {
+    const store = useEditorStore.getState()
+
+    store.closeFile("missing", "README.md")
+    store.selectFile("missing", "README.md")
+    store.toggleFolder("missing", "skills")
+    store.setTerminalOpen("missing", true)
+    store.addTerminal("missing")
+    store.selectTerminal("missing", "terminal-1")
+    store.closeTerminal("missing", "terminal-1")
+    store.toggleTerminalSplit("missing", "horizontal")
+    store.resizeTerminalSplit("missing", "horizontal", { "terminal-1": 20 })
+    store.setPanelSize("missing", "explorer", 30)
+    store.removeSessions([])
+    store.removeSessions(["missing"])
+    expect(useEditorStore.getState().sessions).toEqual({})
+
+    store.ensureSession("window-1")
+    const before = useEditorStore.getState().sessions["window-1"]
+    store.closeFile("window-1", "missing.ts")
+    store.selectFile("window-1", before.activeFileId ?? "README.md")
+    store.toggleFolder("window-1", "missing")
+    store.resizeTerminalSplit("window-1", "horizontal", {})
+    expect(useEditorStore.getState().sessions["window-1"]).toBe(before)
   })
 })

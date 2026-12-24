@@ -1,5 +1,6 @@
-import { renderToString } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+// @vitest-environment jsdom
+import { act, fireEvent, render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 
 import {
   SessionActionsOverlay,
@@ -7,45 +8,96 @@ import {
 } from "@/features/session/components/actions/session-actions-overlay"
 import { MACHINE, USER } from "@/lib/session/profile"
 
-const noop = () => {}
-
-function renderOverlay(open: boolean) {
-  return renderToString(
+function renderOverlay(
+  open: boolean,
+  handlers: Partial<{
+    onOpenChange: (open: boolean) => void
+    onLock: () => void
+    onLogout: () => void
+    onShutdown: () => void
+  }> = {}
+) {
+  return render(
     <SessionActionsOverlay
       open={open}
-      onOpenChange={noop}
-      onLock={noop}
-      onLogout={noop}
-      onShutdown={noop}
+      onOpenChange={handlers.onOpenChange ?? (() => {})}
+      onLock={handlers.onLock ?? (() => {})}
+      onLogout={handlers.onLogout ?? (() => {})}
+      onShutdown={handlers.onShutdown ?? (() => {})}
     />
   )
 }
 
 describe("SessionActionsOverlay", () => {
   it("renders the session cards, account clock, and keyboard hints", () => {
-    const html = renderOverlay(true)
+    renderOverlay(true)
 
-    expect(html).toContain('role="dialog"')
-    expect(html).toContain('aria-modal="true"')
-    expect(html).toContain('aria-label="Session actions"')
-    expect(html).toContain(">Session</h2>")
-    expect(html).toContain(`${USER.username}@${MACHINE.hostname}`)
-    expect(html).toMatch(/\d{1,2}:\d{2} (AM|PM)/)
-    expect(html).toContain('aria-label="Lock"')
-    expect(html).toContain("Secure session")
-    expect(html).toContain('aria-label="Logout"')
-    expect(html).toContain("End current session")
-    expect(html).toContain('aria-label="Shutdown"')
-    expect(html).toContain("Power off system")
-    expect(html).toContain("[Esc]")
-    expect(html).toContain("Cancel")
-    expect(html).toContain("[L]")
-    expect(html).toContain("[O]")
-    expect(html).toContain("[S]")
+    const dialog = screen.getByRole("dialog", { name: "Session actions" })
+    expect(dialog).toHaveAttribute("aria-modal", "true")
+    expect(screen.getByRole("heading", { name: "Session" })).toBeInTheDocument()
+    expect(
+      screen.getByText(new RegExp(`${USER.username}@${MACHINE.hostname}`))
+    ).toBeInTheDocument()
+    expect(screen.getByText(/\d{1,2}:\d{2} (AM|PM)/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Lock" })).toBeInTheDocument()
+    expect(screen.getByText("Secure session")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Logout" })).toBeInTheDocument()
+    expect(screen.getByText("End current session")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Shutdown" })).toBeInTheDocument()
+    expect(screen.getByText("Power off system")).toBeInTheDocument()
+    expect(screen.getByText("[Esc]")).toBeInTheDocument()
+    expect(screen.getByText("Cancel")).toBeInTheDocument()
+    expect(screen.getByText("[L]")).toBeInTheDocument()
+    expect(screen.getByText("[O]")).toBeInTheDocument()
+    expect(screen.getByText("[S]")).toBeInTheDocument()
   })
 
   it("renders nothing when closed", () => {
-    expect(renderOverlay(false)).toBe("")
+    const { container } = renderOverlay(false)
+
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it("requires a second click before logout or shutdown runs", async () => {
+    const user = userEvent.setup()
+    const onLogout = vi.fn()
+    const onShutdown = vi.fn()
+    renderOverlay(true, { onLogout, onShutdown })
+
+    await user.click(screen.getByRole("button", { name: "Logout" }))
+    expect(onLogout).not.toHaveBeenCalled()
+    expect(
+      screen.getByRole("button", { name: "Confirm logout" })
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Shutdown" }))
+    expect(onShutdown).not.toHaveBeenCalled()
+    expect(
+      screen.getByRole("button", { name: "Confirm shutdown" })
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Confirm shutdown" }))
+    expect(onShutdown).toHaveBeenCalledTimes(1)
+    expect(onLogout).not.toHaveBeenCalled()
+  })
+
+  it("handles lock, confirmation, and cancel keyboard shortcuts", async () => {
+    const user = userEvent.setup()
+    const onOpenChange = vi.fn()
+    const onLock = vi.fn()
+    const onLogout = vi.fn()
+    renderOverlay(true, { onOpenChange, onLock, onLogout })
+
+    await user.keyboard("l")
+    expect(onLock).toHaveBeenCalledTimes(1)
+
+    await user.keyboard("{Escape}")
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+
+    await user.keyboard("o")
+    expect(onLogout).not.toHaveBeenCalled()
+    await user.keyboard("o")
+    expect(onLogout).toHaveBeenCalledTimes(1)
   })
 
   it("toggles confirmation between logout and shutdown before running", () => {
@@ -69,5 +121,55 @@ describe("SessionActionsOverlay", () => {
       pending: null,
       confirmed: true,
     })
+  })
+
+  it("ignores repeated, modified, and editable keyboard events", async () => {
+    const onLock = vi.fn()
+    const onOpenChange = vi.fn()
+    renderOverlay(true, { onLock, onOpenChange })
+
+    fireEvent.keyDown(window, { key: "l", repeat: true })
+    fireEvent.keyDown(window, { key: "l", metaKey: true })
+    fireEvent.keyDown(window, { key: "l", ctrlKey: true })
+    fireEvent.keyDown(window, { key: "l", altKey: true })
+    fireEvent.keyDown(window, { key: "x" })
+    expect(onLock).not.toHaveBeenCalled()
+
+    const input = document.createElement("input")
+    document.body.appendChild(input)
+    fireEvent.keyDown(input, { key: "l" })
+    fireEvent.keyDown(input, { key: "Escape" })
+    expect(onLock).not.toHaveBeenCalled()
+    expect(onOpenChange).not.toHaveBeenCalled()
+    input.remove()
+  })
+
+  it("confirms shutdown with the s shortcut and ticks the clock", () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date("2026-01-01T09:00:00"))
+      const onShutdown = vi.fn()
+      renderOverlay(true, { onShutdown })
+      expect(screen.getByText(/9:00 AM/)).toBeInTheDocument()
+
+      fireEvent.keyDown(window, { key: "S" })
+      expect(onShutdown).not.toHaveBeenCalled()
+      fireEvent.keyDown(window, { key: "s" })
+      expect(onShutdown).toHaveBeenCalledTimes(1)
+
+      fireEvent.keyDown(window, { key: "Escape" })
+      fireEvent.keyDown(window, { key: "s" })
+      fireEvent.keyDown(window, { key: "s" })
+      expect(onShutdown).toHaveBeenCalledTimes(2)
+
+      act(() => {
+        vi.advanceTimersByTime(1000)
+        vi.setSystemTime(new Date("2026-01-01T09:01:00"))
+        vi.advanceTimersByTime(1000)
+      })
+      expect(screen.getByText(/9:0[01] AM/)).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

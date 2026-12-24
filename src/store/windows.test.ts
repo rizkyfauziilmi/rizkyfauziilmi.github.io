@@ -1,20 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest"
-
 import type { AppId } from "@/lib/window/apps"
 
 import { useEditorStore } from "@/store/editor"
 import { useWindowStore, type AppWindow } from "@/store/windows"
-
-function resetStore() {
-  useWindowStore.setState({
-    windows: {},
-    focusedId: null,
-    topZ: 0,
-    bounds: { left: 0, top: 0, width: 1280, height: 720 },
-    interaction: null,
-    snapPreview: null,
-  })
-}
 
 function windowsList() {
   return Object.values(useWindowStore.getState().windows)
@@ -26,8 +13,6 @@ function open(appId: AppId) {
 }
 
 describe("window store", () => {
-  beforeEach(resetStore)
-
   it("opens multiple instances with cascade offset and focus", () => {
     const first = open("finder")
     const second = open("finder")
@@ -90,6 +75,46 @@ describe("window store", () => {
     expect(restored.maximized).toBe(false)
     expect(restored.restore).toBeNull()
     expect(restored).toMatchObject(original)
+  })
+
+  it("restores maximized and snapped windows without a saved restore rect", () => {
+    const win = open("notes")
+    useWindowStore.setState((state) => ({
+      windows: {
+        ...state.windows,
+        [win.id]: {
+          ...state.windows[win.id],
+          maximized: true,
+          restore: null,
+        },
+      },
+    }))
+    useWindowStore.getState().toggleMaximize(win.id)
+    expect(useWindowStore.getState().windows[win.id]).toMatchObject({
+      maximized: false,
+      x: win.x,
+      y: win.y,
+      width: win.width,
+      height: win.height,
+    })
+
+    useWindowStore.setState((state) => ({
+      windows: {
+        ...state.windows,
+        [win.id]: {
+          ...state.windows[win.id],
+          snapped: "left",
+          restore: null,
+        },
+      },
+    }))
+    useWindowStore.getState().unsnapWindow(win.id)
+    expect(useWindowStore.getState().windows[win.id]).toMatchObject({
+      snapped: null,
+      restore: null,
+      x: win.x,
+      y: win.y,
+    })
   })
 
   it("restores a maximized window to an explicit rect when anchored", () => {
@@ -199,6 +224,16 @@ describe("window store", () => {
       width: 500,
       height: 600,
       snapped: null,
+    })
+
+    useWindowStore.getState().snapWindow(win.id, "left")
+    useWindowStore
+      .getState()
+      .resizeWindow(win.id, { x: 4, y: 4, width: 500, height: 712 }, "e")
+    expect(useWindowStore.getState().windows[win.id]).toMatchObject({
+      width: 500,
+      snapped: null,
+      restore: null,
     })
   })
 
@@ -326,6 +361,47 @@ describe("window store", () => {
     })
   })
 
+  it("clamps stored restore rects when bounds shrink", () => {
+    const normal = open("notes")
+    const maximized = open("mail")
+    const snapped = open("code")
+    useWindowStore.getState().toggleMaximize(maximized.id)
+    useWindowStore.getState().snapWindow(snapped.id, "left")
+    useWindowStore.setState((state) => ({
+      windows: {
+        ...state.windows,
+        [normal.id]: {
+          ...state.windows[normal.id],
+          restore: { x: 900, y: 600, width: 900, height: 500 },
+        },
+        [maximized.id]: {
+          ...state.windows[maximized.id],
+          restore: null,
+        },
+        [snapped.id]: {
+          ...state.windows[snapped.id],
+          restore: null,
+        },
+      },
+    }))
+
+    useWindowStore.getState().setBounds({
+      left: 0,
+      top: 0,
+      width: 500,
+      height: 400,
+    })
+    const state = useWindowStore.getState()
+    expect(state.windows[normal.id].restore).toEqual({
+      x: 0,
+      y: 0,
+      width: 500,
+      height: 400,
+    })
+    expect(state.windows[maximized.id].restore).toBeNull()
+    expect(state.windows[snapped.id].restore).toBeNull()
+  })
+
   it("toggles minimize for all instances of an app and quits them", () => {
     open("finder")
     open("browser")
@@ -356,6 +432,37 @@ describe("window store", () => {
     )
   })
 
+  it("keeps focus on another app while minimizing and restores multiple instances", () => {
+    const first = open("browser")
+    const second = open("browser")
+    const finder = open("finder")
+
+    useWindowStore.getState().toggleAppMinimize("browser")
+    expect(useWindowStore.getState().focusedId).toBe(finder.id)
+    expect(useWindowStore.getState().windows[first.id].minimized).toBe(true)
+    expect(useWindowStore.getState().windows[second.id].minimized).toBe(true)
+
+    useWindowStore.getState().toggleAppMinimize("browser")
+    expect(useWindowStore.getState().windows[first.id].minimized).toBe(false)
+    expect(useWindowStore.getState().windows[second.id].minimized).toBe(false)
+    expect([first.id, second.id, finder.id]).toContain(
+      useWindowStore.getState().focusedId
+    )
+  })
+
+  it("keeps another app focused when quitting and handles a null focus", () => {
+    open("browser")
+    const finder = open("finder")
+    useWindowStore.getState().quitApp("browser")
+    expect(useWindowStore.getState().focusedId).toBe(finder.id)
+
+    const browser = open("browser")
+    useWindowStore.setState({ focusedId: null })
+    useWindowStore.getState().quitApp("browser")
+    expect(useWindowStore.getState().windows[browser.id]).toBeUndefined()
+    expect(useWindowStore.getState().focusedId).toBe(finder.id)
+  })
+
   it("opens a new window when toggling an app with no instances", () => {
     useWindowStore.getState().toggleAppMinimize("terminal")
     expect(windowsList()).toHaveLength(1)
@@ -363,7 +470,6 @@ describe("window store", () => {
   })
 
   it("creates editor sessions with code windows and cleans them up", () => {
-    useEditorStore.setState({ sessions: {} })
     const first = open("code")
     const second = open("code")
     expect(useEditorStore.getState().sessions[first.id]).toBeDefined()
@@ -428,6 +534,25 @@ describe("window store", () => {
     expect(open("browser").id).toBe("window-8")
   })
 
+  it("ignores windows whose ids do not follow the generated pattern", () => {
+    const existing = open("finder")
+    useWindowStore.setState({
+      windows: {
+        custom: { ...existing, id: "custom" },
+      },
+    })
+
+    expect(open("browser").id).toBe("window-1")
+  })
+
+  it("sorts multiple visible windows when minimizing the focused window", () => {
+    open("finder")
+    const second = open("browser")
+    const last = open("terminal")
+    useWindowStore.getState().minimizeWindow(last.id)
+    expect(useWindowStore.getState().focusedId).toBe(second.id)
+  })
+
   it("resets windows and transient state", () => {
     const win = open("finder")
     useWindowStore.getState().beginInteraction(win.id, "grabbing")
@@ -442,5 +567,107 @@ describe("window store", () => {
       interaction: null,
       snapPreview: null,
     })
+  })
+})
+
+describe("window store guards", () => {
+  it("ignores unknown windows and unavailable apps", () => {
+    useWindowStore.getState().openWindow("missing" as AppId)
+    expect(windowsList()).toHaveLength(0)
+
+    const win = open("notes")
+    const before = { ...useWindowStore.getState().windows[win.id] }
+    useWindowStore.getState().closeWindow("missing")
+    useWindowStore.getState().minimizeWindow("missing")
+    useWindowStore.getState().toggleMinimize("missing")
+    useWindowStore.getState().toggleMaximize("missing")
+    useWindowStore.getState().snapWindow("missing", "left")
+    useWindowStore.getState().unsnapWindow("missing")
+    useWindowStore.getState().focusWindow("missing")
+    useWindowStore.getState().moveWindow("missing", 1, 1)
+    useWindowStore
+      .getState()
+      .resizeWindow("missing", { x: 0, y: 0, width: 400, height: 300 }, "e")
+    useWindowStore.getState().quitApp("mail")
+
+    expect(useWindowStore.getState().windows[win.id]).toEqual(before)
+  })
+
+  it("ignores geometry and focus changes for minimized or maximized windows", () => {
+    const win = open("notes")
+    useWindowStore.getState().minimizeWindow(win.id)
+    const minimized = { ...useWindowStore.getState().windows[win.id] }
+    useWindowStore.getState().minimizeWindow(win.id)
+    useWindowStore.getState().focusWindow(win.id)
+    useWindowStore.getState().toggleMaximize(win.id)
+    useWindowStore.getState().snapWindow(win.id, "left")
+    useWindowStore.getState().moveWindow(win.id, 10, 10)
+    useWindowStore
+      .getState()
+      .resizeWindow(win.id, { x: 0, y: 0, width: 400, height: 300 }, "e")
+    expect(useWindowStore.getState().windows[win.id]).toEqual(minimized)
+
+    useWindowStore.getState().toggleMinimize(win.id)
+    expect(useWindowStore.getState().windows[win.id].minimized).toBe(false)
+    useWindowStore.getState().toggleMinimize(win.id)
+    expect(useWindowStore.getState().windows[win.id].minimized).toBe(true)
+
+    useWindowStore.getState().toggleMinimize(win.id)
+    const normal = open("browser")
+    useWindowStore.getState().toggleMaximize(normal.id)
+    const maximized = { ...useWindowStore.getState().windows[normal.id] }
+    useWindowStore.getState().snapWindow(normal.id, "left")
+    useWindowStore.getState().moveWindow(normal.id, 10, 10)
+    useWindowStore
+      .getState()
+      .resizeWindow(normal.id, { x: 0, y: 0, width: 400, height: 300 }, "e")
+    expect(useWindowStore.getState().windows[normal.id]).toEqual(maximized)
+  })
+
+  it("treats unchanged geometry, bounds, and unsnapped windows as no-ops", () => {
+    const win = open("finder")
+    const before = useWindowStore.getState()
+    useWindowStore.getState().focusWindow(win.id)
+    useWindowStore.getState().moveWindow(win.id, win.x, win.y)
+    useWindowStore.getState().resizeWindow(win.id, {
+      x: win.x,
+      y: win.y,
+      width: win.width,
+      height: win.height,
+    })
+    useWindowStore.getState().unsnapWindow(win.id)
+    expect(useWindowStore.getState()).toBe(before)
+
+    const bounds = useWindowStore.getState().bounds
+    useWindowStore.getState().setBounds(bounds)
+    useWindowStore.getState().setBounds({ ...bounds, width: 0, height: 100 })
+    useWindowStore.getState().setBounds({ ...bounds, width: 100, height: 0 })
+    expect(useWindowStore.getState().bounds).toEqual(bounds)
+
+    useWindowStore.getState().setSnapPreview({ id: win.id, zone: "left" })
+    const withPreview = useWindowStore.getState()
+    useWindowStore.getState().setSnapPreview({ id: win.id, zone: "left" })
+    expect(useWindowStore.getState()).toBe(withPreview)
+  })
+
+  it("keeps snapped geometry unchanged when a coupled resize is a no-op", () => {
+    const left = open("notes")
+    const right = open("browser")
+    useWindowStore.getState().snapWindow(left.id, "left")
+    useWindowStore.getState().snapWindow(right.id, "right")
+    const snapped = { ...useWindowStore.getState().windows[left.id] }
+    const before = useWindowStore.getState()
+    useWindowStore.getState().resizeWindow(
+      left.id,
+      {
+        x: snapped.x,
+        y: snapped.y,
+        width: snapped.width,
+        height: snapped.height,
+      },
+      "e"
+    )
+    expect(useWindowStore.getState()).toBe(before)
+    expect(useWindowStore.getState().windows[left.id]).toEqual(snapped)
   })
 })

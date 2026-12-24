@@ -1,5 +1,3 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
-
 import {
   fetchProjectReadme,
   getReadmeUrl,
@@ -45,6 +43,11 @@ describe("resolveReadmeUrl", () => {
     expect(resolveReadmeUrl("javascript:alert(1)", REPO)).toBe("")
     expect(resolveReadmeUrl("data:image/png;base64,abc", REPO)).toBe("")
     expect(resolveReadmeUrl("  ", REPO)).toBe("")
+  })
+
+  it("rejects malformed absolute and relative URLs", () => {
+    expect(resolveReadmeUrl("http://[", REPO)).toBe("")
+    expect(resolveReadmeUrl("//[", REPO)).toBe("")
   })
 })
 

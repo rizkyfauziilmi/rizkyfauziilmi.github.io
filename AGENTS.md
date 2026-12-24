@@ -4,7 +4,7 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 
 ## Commands
 
-- `pnpm check`: full gate (`format:check && typecheck && lint && test && build`) used in CI, deploy, and pre-commit (`.githooks` via `prepare`).
+- `pnpm check`: full gate (`format:check && typecheck && lint && test:coverage && build`) used in CI, deploy, and pre-commit (`.githooks` via `prepare`). Coverage thresholds are enforced here.
 - `pnpm test -- src/App.test.tsx` (or `pnpm vitest run <file>`): run a single test file.
 - `pnpm format`: format `**/*.{ts,tsx}` with Prettier; `pnpm format:check` enforces formatting in CI.
 - **Typecheck gotcha:** `pnpm typecheck` (`tsc --noEmit` on root `tsconfig.json`) checks zero source files because root only holds project references. Run `pnpm build` (`tsc -b`) for real type-checking.
@@ -13,7 +13,9 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 
 - **Update only when needed:** Only edit files, docs, or configs when needed for the task; do not break existing structure, contracts, or conventions.
 - Keep refactors behavior-preserving: move code in small steps, update imports/tests, and run `pnpm check`. Do not change UI/API contracts or add features during cleanup unless fixing a clear bug.
-- Update `README.md` only when features, scripts, setup, structure, or dependencies actually change. Keep the README feature list short; put technical details here.
+- **Keep tests in sync:** Every new feature or behavior change must add or update tests covering the affected behavior, including meaningful edge and error cases. Every bug fix must include a regression test. If an intentional behavior change alters existing expectations, update the affected tests to assert the new contract instead of leaving stale assertions.
+- **Keep docs in sync:** When features, behavior, structure, scripts, or dependencies change, update `AGENTS.md` (and `README.md` when user-facing or setup details change) in the same change set. Keep the README feature list short; put technical details here.
+- **Do not weaken the gate:** Never lower coverage thresholds, exclude source files, skip tests, or remove assertions just to make `pnpm check` pass; add or fix tests instead.
 - Bump `version` in `package.json` once per logical change set (not per edit; keep follow-up fixes under the same bump) using SemVer:
   - `PATCH`: fixes, docs, chores
   - `MINOR`: backward-compatible features or pre-1.0 breaking changes
@@ -165,5 +167,9 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 
 ## Testing & Deployment
 
-- **Tests:** Vitest in Node environment (`src/**/*.test.{ts,tsx}`). Use `react-dom/server` `renderToString` unless a DOM environment is explicitly added. Server/test renders must not require DOM globals; guard `window`/`matchMedia` usage in initializers and effects.
+- **Tests:** Vitest is configured in `vitest.config.ts` with `globals: true`, so tests use `describe`, `it`, `expect`, `vi`, and hooks without importing from `vitest`. Node is used by default (`src/**/*.test.{ts,tsx}`) for store and pure lib tests; guard `window`/`matchMedia` usage in initializers and effects so non-DOM tests stay SSR-safe.
+- **DOM component tests:** Opt in per file with `// @vitest-environment jsdom`. Use `@testing-library/react` (`render`, `screen`, `within`, `waitFor`) and `@testing-library/user-event` for interactions instead of raw DOM events or HTML string assertions. `src/test/setup.ts` loads jest-dom matchers, runs Testing Library `cleanup()` after each test, and polyfills `matchMedia`, `scrollIntoView`, `window.scrollTo`, canvas `getContext` (null fallback), and `ResizeObserver` for jsdom. Flush Base UI ScrollArea microtasks and lazy/suspended resources with `await act(async () => {})` (or wrap rerenders that mount them) and wrap timer advances or external store updates that trigger React updates in `act`. Keep Node as the default environment for store/lib tests.
+- **Zustand test isolation:** `src/test/setup.ts` calls `vi.mock("zustand")`, loading `__mocks__/zustand.ts` so every store resets to `getInitialState()` after each test. Keep the default Vitest file isolation (do not set `isolate: false`, or cached setup modules skip reset hooks for later files) and do not add manual `beforeEach` resets for initial store state.
+- **Coverage thresholds:** `vitest.config.ts` enforces global minimums (statements/lines 99%, branches 97.5%, functions 99%) whenever `pnpm test:coverage` or `pnpm check` runs. Aggregate thresholds are a regression floor, not a substitute for directly testing new code or behavior.
+- **Behavior-focused tests:** Assert user-visible behavior and public contracts rather than implementation details. Cover new features and branches directly, and update tests alongside intentional behavior changes.
 - **CI/CD:** `.github/workflows/ci.yml` runs `pnpm check` on PRs to `main`; `main.yml` runs `pnpm check`, deploys `dist/` to GitHub Pages on push to `main`, and smoke-tests the live URL.

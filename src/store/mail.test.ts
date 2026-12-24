@@ -1,13 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest"
-
 import { createInitialMailState } from "@/lib/mail/mail"
 import { useMailStore } from "@/store/mail"
 
 describe("useMailStore", () => {
-  beforeEach(() => {
-    useMailStore.setState(createInitialMailState())
-  })
-
   it("marks messages read and unread without duplicating ids", () => {
     const store = useMailStore.getState()
     store.markRead("linkedin-welcome")
@@ -46,6 +40,9 @@ describe("useMailStore", () => {
     useMailStore.getState().trashMessage("github-welcome")
     useMailStore.getState().trashMessage("github-welcome")
     expect(useMailStore.getState().trashedIds).toEqual(["github-welcome"])
+
+    useMailStore.getState().restoreMessage("github-welcome")
+    expect(useMailStore.getState().trashedIds).toEqual([])
 
     useMailStore.getState().restoreMessage("github-welcome")
     expect(useMailStore.getState().trashedIds).toEqual([])

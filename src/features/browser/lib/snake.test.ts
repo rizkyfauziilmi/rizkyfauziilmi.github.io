@@ -1,5 +1,3 @@
-import { describe, expect, it } from "vitest"
-
 import {
   applySnakeDirection,
   createSnakeGame,
@@ -170,5 +168,56 @@ describe("snake game", () => {
     expect(getSnakeTickMs(0)).toBe(130)
     expect(getSnakeTickMs(3)).toBe(120)
     expect(getSnakeTickMs(300)).toBe(70)
+  })
+
+  it("ignores direction changes and ticks unless the game is running", () => {
+    for (const status of ["ready", "paused", "over", "won"] as const) {
+      const state = makeState({
+        snake: [
+          { x: 2, y: 2 },
+          { x: 1, y: 2 },
+        ],
+        status,
+      })
+      expect(applySnakeDirection(state, "up")).toBe(state)
+      expect(stepSnake(state)).toBe(state)
+    }
+  })
+
+  it("wins and clears food when the snake fills the board", () => {
+    const state = makeState({
+      size: 2,
+      snake: [
+        { x: 0, y: 0 },
+        { x: 0, y: 1 },
+        { x: 1, y: 1 },
+      ],
+      food: { x: 1, y: 0 },
+      direction: "right",
+    })
+    const next = stepSnake(state, () => 0)
+
+    expect(next.status).toBe("won")
+    expect(next.food).toBeNull()
+    expect(next.score).toBe(1)
+    expect(next.snake).toHaveLength(4)
+  })
+
+  it("does not turn into the cell occupied by its own neck", () => {
+    const state = makeState({
+      size: 4,
+      snake: [
+        { x: 2, y: 1 },
+        { x: 2, y: 2 },
+        { x: 3, y: 2 },
+        { x: 3, y: 1 },
+      ],
+      direction: "down",
+      queuedDirection: "down",
+      food: { x: 0, y: 3 },
+    })
+    const next = stepSnake(state)
+
+    expect(next.status).toBe("over")
   })
 })

@@ -1,5 +1,3 @@
-import { describe, expect, it } from "vitest"
-
 import {
   countTrashedMessages,
   countUnreadMessages,
@@ -68,6 +66,12 @@ describe("mail seed data and platforms", () => {
     expect(getMailMessage("github-welcome")?.platformId).toBe("github")
     expect(getMailMessage("missing")).toBeNull()
     expect(getMailMessage(null)).toBeNull()
+  })
+})
+
+describe("mail folder labels", () => {
+  it("falls back to a generic label for unknown folders", () => {
+    expect(getFolderLabel("missing" as never)).toBe("Mail")
   })
 })
 

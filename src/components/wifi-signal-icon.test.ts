@@ -1,5 +1,4 @@
 import { Wifi, WifiHigh, WifiLow } from "lucide-react"
-import { describe, expect, it } from "vitest"
 
 import { getWifiSignalIcon } from "@/components/wifi-signal-icon"
 

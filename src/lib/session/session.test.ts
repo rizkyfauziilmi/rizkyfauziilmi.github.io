@@ -1,5 +1,3 @@
-import { describe, expect, it, vi } from "vitest"
-
 import {
   AUTO_LOCK_MS,
   isAutoLockExpired,
@@ -56,5 +54,70 @@ describe("session helpers", () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+})
+
+describe("session helpers beyond persistence", () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it("resolves known users and falls back to the primary profile", async () => {
+    const { getUser } = await import("@/lib/session/session")
+    const { USER, USERS } = await import("@/lib/session/profile")
+
+    expect(getUser(USERS[0].id)).toBe(USER)
+    expect(getUser("unknown-user")).toBe(USER)
+  })
+
+  it("ignores stored values without a window", async () => {
+    vi.stubGlobal("window", undefined)
+    const { readLastActivity, writeLastActivity, shutdownSite } =
+      await import("@/lib/session/session")
+
+    expect(readLastActivity()).toBeNull()
+    expect(() => writeLastActivity(42)).not.toThrow()
+    expect(() => shutdownSite()).not.toThrow()
+  })
+
+  it("closes the window without falling back when already closed", async () => {
+    vi.useFakeTimers()
+    const close = vi.fn()
+    const replace = vi.fn()
+    vi.stubGlobal("window", {
+      close,
+      closed: true,
+      location: { replace },
+      setTimeout: (callback: () => void, delay: number) =>
+        setTimeout(callback, delay),
+    })
+    const { shutdownSite } = await import("@/lib/session/session")
+
+    shutdownSite()
+    expect(close).toHaveBeenCalled()
+    vi.advanceTimersByTime(100)
+    expect(replace).not.toHaveBeenCalled()
+  })
+
+  it("falls back to about:blank when the tab cannot close", async () => {
+    vi.useFakeTimers()
+    const close = vi.fn()
+    const replace = vi.fn()
+    vi.stubGlobal("window", {
+      close,
+      closed: false,
+      location: { replace },
+      setTimeout: (callback: () => void, delay: number) =>
+        setTimeout(callback, delay),
+    })
+    const { shutdownSite } = await import("@/lib/session/session")
+
+    shutdownSite()
+    expect(close).toHaveBeenCalled()
+    vi.advanceTimersByTime(99)
+    expect(replace).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(replace).toHaveBeenCalledWith("about:blank")
   })
 })

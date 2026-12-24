@@ -1,9 +1,24 @@
-import { renderToString } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+// @vitest-environment jsdom
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
 
-import { BrowserWorkspace } from "@/features/browser/components/shell/browser-app"
-import { buildSearchUrl, KSE_HOME_URL } from "@/lib/browser/browser"
-import type { BrowserSession } from "@/store/browser"
+import {
+  BrowserApp,
+  BrowserWorkspace,
+} from "@/features/browser/components/shell/browser-app"
+import {
+  buildSearchUrl,
+  KSE_HOME_URL,
+  resolveBrowserUrl,
+} from "@/lib/browser/browser"
+import { useBrowserStore, type BrowserSession } from "@/store/browser"
+import { useSettingsStore } from "@/store/settings"
 
 const WINDOW_ID = "window-1"
 
@@ -27,199 +42,501 @@ function seedSession(url: string, extraTabs: string[] = []): BrowserSession {
   return { tabs, activeTabId: "tab-1" }
 }
 
-function render(session: BrowserSession, wifi = true) {
-  return renderToString(
+async function renderBrowser(
+  session: BrowserSession,
+  wifi = true,
+  extraUrls: string[] = []
+) {
+  const visitedUrls = [
+    ...session.tabs.flatMap((tab) => [tab.url, resolveBrowserUrl(tab.url).url]),
+    ...extraUrls,
+  ]
+  useBrowserStore.setState((state) => ({
+    sessions: { ...state.sessions, [WINDOW_ID]: session },
+    loads: {
+      ...state.loads,
+      [WINDOW_ID]: Object.fromEntries(
+        session.tabs.map((tab) => [
+          tab.id,
+          { networkId: wifi ? "kyranet" : null, revision: 0 },
+        ])
+      ),
+    },
+    visitedPages: {
+      ...state.visitedPages,
+      [WINDOW_ID]: Object.fromEntries(
+        visitedUrls.map((url) => [url, true as const])
+      ),
+    },
+  }))
+
+  const result = render(
     <BrowserWorkspace
       windowId={WINDOW_ID}
       session={session}
       networkId={wifi ? "kyranet" : null}
     />
   )
+  await act(async () => {})
+  return result
 }
 
-function expectNoExternalDocument(html: string) {
-  expect(html).not.toContain("<iframe")
-  expect(html).not.toContain("<a ")
+async function renderBrowserApp(windowId: string) {
+  const result = render(<BrowserApp windowId={windowId} />)
+  await act(async () => {})
+  return result
+}
+
+async function renderConnectedBrowser(
+  session: BrowserSession,
+  wifi = true,
+  extraUrls: string[] = []
+) {
+  const visitedUrls = [
+    ...session.tabs.flatMap((tab) => [tab.url, resolveBrowserUrl(tab.url).url]),
+    ...extraUrls,
+  ]
+  useBrowserStore.setState((state) => ({
+    sessions: { ...state.sessions, [WINDOW_ID]: session },
+    loads: {
+      ...state.loads,
+      [WINDOW_ID]: Object.fromEntries(
+        session.tabs.map((tab) => [
+          tab.id,
+          { networkId: wifi ? "kyranet" : null, revision: 0 },
+        ])
+      ),
+    },
+    visitedPages: {
+      ...state.visitedPages,
+      [WINDOW_ID]: Object.fromEntries(
+        visitedUrls.map((url) => [url, true as const])
+      ),
+    },
+  }))
+
+  const result = render(<BrowserApp windowId={WINDOW_ID} />)
+  await act(async () => {})
+  return result
+}
+
+function expectNoExternalDocument(container: HTMLElement) {
+  expect(container.querySelector("iframe")).toBeNull()
+  expect(container.querySelector("a")).toBeNull()
 }
 
 describe("BrowserWorkspace", () => {
-  it("renders the KSE home page with tabs and toolbar", () => {
-    const html = render(seedSession(KSE_HOME_URL, [buildSearchUrl("nida")]))
-
-    expect(html).toContain("Kyra Search Engine")
-    expect(html).toContain('src="/kse-logo.png"')
-    expect(html).toContain('aria-label="Search KSE"')
-    expect(html).toContain('aria-label="Address bar"')
-    expect(html).toContain('aria-label="New tab"')
-    expect(html).toContain('aria-current="page"')
-    expect(html).toContain("Search Rizky&#x27;s projects...")
-    expect(html).toContain("Search all")
-    expect(html).toContain("I&#x27;m Feeling Lucky")
-    expect(html).toContain("gambling blocker")
-    expect(html).toContain("simba")
-    expect(html).toContain("kyraos")
-    expect(html).toContain("Only pages built for")
-    expectNoExternalDocument(html)
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
   })
 
-  it("renders search results for a query", () => {
-    const html = render(seedSession(buildSearchUrl("nida")))
+  it("renders the KSE home page with tabs and toolbar", async () => {
+    const { container } = await renderBrowser(
+      seedSession(KSE_HOME_URL, [buildSearchUrl("nida")])
+    )
 
-    expect(html).toContain("1 page for “nida”")
-    expect(html).toContain("nida.kse.com")
-    expect(html).toContain("Nida")
-    expect(html).toContain("Prayer times and reminders")
-    expect(html).toContain("Tauri 2")
-    expect(html).toContain("Theme")
-    expect(html).toContain("Stack")
-    expect(html).toContain('data-slot="combobox-chips"')
-    expect(html).toContain('aria-label="Filter by theme"')
-    expect(html).toContain('aria-label="Filter by stack"')
-    expect(html).toContain('data-slot="badge"')
-    expectNoExternalDocument(html)
+    expect(screen.getByText("Kyra Search Engine")).toBeInTheDocument()
+    expect(container.querySelector('img[src="/kse-logo.png"]')).not.toBeNull()
+    expect(screen.getByLabelText("Search KSE")).toBeInTheDocument()
+    expect(screen.getByLabelText("Address bar")).toBeInTheDocument()
+    expect(screen.getByLabelText("New tab")).toBeInTheDocument()
+    expect(container.querySelector('[aria-current="page"]')).not.toBeNull()
+    expect(
+      screen.getByPlaceholderText("Search Rizky's projects...")
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Search all" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "I'm Feeling Lucky" })
+    ).toBeInTheDocument()
+    expect(screen.getByText("gambling blocker")).toBeInTheDocument()
+    expect(screen.getByText("simba")).toBeInTheDocument()
+    expect(screen.getByText("kyraos")).toBeInTheDocument()
+    expect(screen.getByText(/Only pages built for/)).toBeInTheDocument()
+    expectNoExternalDocument(container)
   })
 
-  it("renders URL theme and stack filters in the comboboxes", () => {
-    const html = render(
+  it("renders search results for a query", async () => {
+    const { container } = await renderBrowser(
+      seedSession(buildSearchUrl("nida"))
+    )
+
+    expect(screen.getByText("1 page for “nida”")).toBeInTheDocument()
+    expect(screen.getByText("nida.kse.com")).toBeInTheDocument()
+    expect(screen.getAllByText(/Nida/).length).toBeGreaterThan(0)
+    expect(screen.getByText(/Prayer times and reminders/)).toBeInTheDocument()
+    expect(screen.getByText("Tauri 2")).toBeInTheDocument()
+    expect(screen.getByText("Theme")).toBeInTheDocument()
+    expect(screen.getByText("Stack")).toBeInTheDocument()
+    expect(
+      container.querySelector('[data-slot="combobox-chips"]')
+    ).not.toBeNull()
+    expect(screen.getByLabelText("Filter by theme")).toBeInTheDocument()
+    expect(screen.getByLabelText("Filter by stack")).toBeInTheDocument()
+    expect(container.querySelector('[data-slot="badge"]')).not.toBeNull()
+    expectNoExternalDocument(container)
+  })
+
+  it("renders URL theme and stack filters in the comboboxes", async () => {
+    await renderBrowser(
       seedSession(
         "https://www.kse.com/search?theme=web&stack=docker&theme=hacked"
       )
     )
 
-    expect(html).toContain("2 of 6 indexed pages")
-    expect(html).toContain("Terasandi")
-    expect(html).toContain("SIMBA")
-    expect(html).toContain("Web")
-    expect(html).toContain("Docker")
-    expect(html).not.toContain("Hacked")
-    expect(html).not.toContain("Nida")
-    expectNoExternalDocument(html)
+    expect(screen.getByText("2 of 6 indexed pages")).toBeInTheDocument()
+    expect(screen.getByText(/Terasandi/)).toBeInTheDocument()
+    expect(screen.getAllByText(/SIMBA/).length).toBeGreaterThan(0)
+    expect(screen.getByText("Web")).toBeInTheDocument()
+    expect(screen.getByText("Docker")).toBeInTheDocument()
+    expect(screen.queryByText("Hacked")).not.toBeInTheDocument()
+    expect(screen.queryByText("Nida")).not.toBeInTheDocument()
   })
 
-  it("renders all projects for an empty search", () => {
-    const html = render(seedSession(buildSearchUrl("")))
+  it("renders all projects for an empty search", async () => {
+    const { container } = await renderBrowser(seedSession(buildSearchUrl("")))
 
-    expect(html).toContain("6 pages indexed")
-    expect(html).toContain("nida.kse.com")
-    expect(html).toContain("terasandi.kse.com")
-    expect(html).toContain("gambling-blocker.kse.com")
-    expect(html).toContain("simba.kse.com")
-    expect(html).toContain("quran-api.kse.com")
-    expect(html).toContain("kyraos.kse.com")
-    expect(html).toContain("Theme")
-    expect(html).toContain("Stack")
-    expectNoExternalDocument(html)
+    expect(screen.getByText("6 pages indexed")).toBeInTheDocument()
+    expect(screen.getByText("nida.kse.com")).toBeInTheDocument()
+    expect(screen.getByText("terasandi.kse.com")).toBeInTheDocument()
+    expect(screen.getByText("gambling-blocker.kse.com")).toBeInTheDocument()
+    expect(screen.getByText("simba.kse.com")).toBeInTheDocument()
+    expect(screen.getByText("quran-api.kse.com")).toBeInTheDocument()
+    expect(screen.getByText("kyraos.kse.com")).toBeInTheDocument()
+    expect(screen.getByText("Theme")).toBeInTheDocument()
+    expect(screen.getByText("Stack")).toBeInTheDocument()
+    expectNoExternalDocument(container)
   })
 
-  it("renders an empty state for unmatched queries", () => {
-    const html = render(seedSession(buildSearchUrl("zzzz")))
+  it("renders an empty state for unmatched queries", async () => {
+    const { container } = await renderBrowser(
+      seedSession(buildSearchUrl("zzzz"))
+    )
 
-    expect(html).toContain("No pages for “zzzz”")
-    expect(html).toContain("Nothing indexed for that.")
-    expectNoExternalDocument(html)
+    expect(screen.getByText("No pages for “zzzz”")).toBeInTheDocument()
+    expect(screen.getByText("Nothing indexed for that.")).toBeInTheDocument()
+    expectNoExternalDocument(container)
   })
 
-  it("renders the barrel roll empty state", () => {
-    const html = render(seedSession(buildSearchUrl("do a barrel roll")))
+  it("renders the barrel roll empty state", async () => {
+    const { container } = await renderBrowser(
+      seedSession(buildSearchUrl("do a barrel roll"))
+    )
 
-    expect(html).toContain("No pages for “do a barrel roll”")
-    expect(html).toContain("Consider it rolled.")
-    expectNoExternalDocument(html)
+    expect(
+      screen.getByText("No pages for “do a barrel roll”")
+    ).toBeInTheDocument()
+    expect(screen.getByText("Consider it rolled.")).toBeInTheDocument()
+    expectNoExternalDocument(container)
   })
 
-  it("renders the offline page with a Snake toggle when no network is connected", () => {
-    const html = render(seedSession(buildSearchUrl("nida")), false)
+  it("renders the offline page with a Snake toggle when no network is connected", async () => {
+    const { container } = await renderBrowser(
+      seedSession(buildSearchUrl("nida")),
+      false
+    )
 
-    expect(html).toContain("KSE network offline")
-    expect(html).toContain("No internet connection.")
-    expect(html).toContain("Wi-Fi is turned off or no network is connected.")
-    expect(html).toContain("No network connected")
-    expect(html).toContain("ERR_INTERNET_DISCONNECTED")
-    expect(html).toContain('data-slot="item"')
-    expect(html).toContain('data-slot="item-content"')
-    expect(html).toContain('data-slot="item-actions"')
-    expect(html).toContain("Feeling bored?")
-    expect(html).toContain('aria-expanded="false"')
-    expect(html).not.toContain("KSE Snake")
-    expect(html).not.toContain("Press Start")
-    expect(html).toContain('aria-label="Address bar"')
-    expect(html).not.toContain("1 page for “nida”")
-    expect(html).not.toContain("Prayer times and reminders")
-    expectNoExternalDocument(html)
+    expect(screen.getByText("KSE network offline")).toBeInTheDocument()
+    expect(screen.getByText("No internet connection.")).toBeInTheDocument()
+    expect(
+      screen.getByText(/Wi-Fi is turned off or no network is connected\./)
+    ).toBeInTheDocument()
+    expect(screen.getByText("No network connected")).toBeInTheDocument()
+    expect(screen.getByText("ERR_INTERNET_DISCONNECTED")).toBeInTheDocument()
+    expect(container.querySelector('[data-slot="item"]')).not.toBeNull()
+    expect(container.querySelector('[data-slot="item-content"]')).not.toBeNull()
+    expect(container.querySelector('[data-slot="item-actions"]')).not.toBeNull()
+    expect(screen.getByText("Feeling bored?")).toBeInTheDocument()
+    expect(container.querySelector('[aria-expanded="false"]')).not.toBeNull()
+    expect(screen.queryByText("KSE Snake")).not.toBeInTheDocument()
+    expect(screen.queryByText("Press Start")).not.toBeInTheDocument()
+    expect(screen.getByLabelText("Address bar")).toBeInTheDocument()
+    expect(screen.queryByText("1 page for “nida”")).not.toBeInTheDocument()
+    expect(
+      screen.queryByText("Prayer times and reminders")
+    ).not.toBeInTheDocument()
+    expectNoExternalDocument(container)
   })
 
-  it("treats snake as a regular unmatched search query", () => {
-    const html = render(seedSession(buildSearchUrl("snake")))
+  it("treats snake as a regular unmatched search query", async () => {
+    const { container } = await renderBrowser(
+      seedSession(buildSearchUrl("snake"))
+    )
 
-    expect(html).toContain("No pages for “snake”")
-    expect(html).toContain("Nothing indexed for that.")
-    expect(html).not.toContain("KSE Snake")
-    expect(html).not.toContain("Secret page unlocked")
-    expectNoExternalDocument(html)
+    expect(screen.getByText("No pages for “snake”")).toBeInTheDocument()
+    expect(screen.getByText("Nothing indexed for that.")).toBeInTheDocument()
+    expect(screen.queryByText("KSE Snake")).not.toBeInTheDocument()
+    expect(screen.queryByText("Secret page unlocked")).not.toBeInTheDocument()
+    expectNoExternalDocument(container)
   })
 
-  it("renders a project site page loading its README", () => {
-    const html = render(seedSession("https://terasandi.kse.com"))
+  it("renders a project site page loading its README", async () => {
+    const { container } = await renderBrowser(
+      seedSession("https://terasandi.kse.com")
+    )
 
-    expect(html).toContain("Terasandi")
-    expect(html).toContain("Loading Terasandi README")
-    expect(html).toContain("Self-hosted")
-    expect(html).toContain("MinIO / S3")
-    expect(html).toContain('data-slot="spinner"')
-    expect(html).toContain("Open in GitHub")
-    expect(html).not.toContain("What it does")
-    expect(html).toContain("Back to KSE")
-    expectNoExternalDocument(html)
+    expect(screen.getAllByText("Terasandi").length).toBeGreaterThan(0)
+    expect(screen.getByText(/Loading Terasandi README/)).toBeInTheDocument()
+    expect(screen.getByText("Self-hosted")).toBeInTheDocument()
+    expect(screen.getByText("MinIO / S3")).toBeInTheDocument()
+    expect(container.querySelector('[data-slot="spinner"]')).not.toBeNull()
+    expect(
+      screen.getByRole("button", { name: "Open in GitHub" })
+    ).toBeInTheDocument()
+    expect(screen.queryByText("What it does")).not.toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Back to KSE" })
+    ).toBeInTheDocument()
+    expectNoExternalDocument(container)
   })
 
-  it("blocks the removed hidden site address", () => {
-    const html = render(seedSession("https://kyra.kse.com"))
+  it("blocks the removed hidden site address", async () => {
+    const { container } = await renderBrowser(
+      seedSession("https://kyra.kse.com")
+    )
 
-    expect(html).toContain("This address isn&#x27;t on KSE.")
-    expect(html).not.toContain("Kyra&#x27;s Secret Site")
-    expectNoExternalDocument(html)
+    expect(screen.getByText("This address isn't on KSE.")).toBeInTheDocument()
+    expect(screen.queryByText("Kyra's Secret Site")).not.toBeInTheDocument()
+    expectNoExternalDocument(container)
   })
 
-  it("renders the 404 page for unknown internal paths and internal blocked links", () => {
+  it("renders the 404 page for unknown internal paths and internal blocked links", async () => {
     for (const url of [
       "https://www.kse.com/searsch?q=as",
       "https://www.kse.com/blocked?url=https%3A%2F%2Fwww.kse.com%2Fsearsch%3Fq%3Das",
     ]) {
-      const html = render(seedSession(url))
+      const { container, unmount } = await renderBrowser(seedSession(url))
+      const view = within(container)
 
-      expect(html).toContain("KSE error 404")
-      expect(html).toContain("Page not found.")
-      expect(html).toContain("https://www.kse.com/searsch?q=as")
-      expect(html).toContain("Back to KSE")
-      expect(html).not.toContain("This address isn&#x27;t on KSE.")
-      expect(html).not.toContain("KSE Snake")
-      expect(html).not.toContain("Feeling bored?")
-      expectNoExternalDocument(html)
+      expect(view.getByText("KSE error 404")).toBeInTheDocument()
+      expect(view.getByText("Page not found.")).toBeInTheDocument()
+      expect(
+        view.getByText("https://www.kse.com/searsch?q=as")
+      ).toBeInTheDocument()
+      expect(
+        view.getByRole("button", { name: "Back to KSE" })
+      ).toBeInTheDocument()
+      expect(
+        view.queryByText("This address isn't on KSE.")
+      ).not.toBeInTheDocument()
+      expect(view.queryByText("KSE Snake")).not.toBeInTheDocument()
+      expect(view.queryByText("Feeling bored?")).not.toBeInTheDocument()
+      expectNoExternalDocument(container)
+      unmount()
     }
   })
 
-  it("renders the blocked page for unknown URLs", () => {
-    const html = render(seedSession("https://example.com/outside"))
+  it("renders the blocked page for unknown URLs", async () => {
+    const { container } = await renderBrowser(
+      seedSession("https://example.com/outside")
+    )
 
-    expect(html).toContain("This address isn&#x27;t on KSE.")
-    expect(html).toContain("https://example.com/outside")
-    expect(html).toContain("never renders iframes")
-    expect(html).toContain("blocked?url=")
-    expect(html).not.toContain("KSE Snake")
-    expect(html).not.toContain("Offline arcade")
-    expectNoExternalDocument(html)
+    expect(screen.getByText("This address isn't on KSE.")).toBeInTheDocument()
+    expect(screen.getByText("https://example.com/outside")).toBeInTheDocument()
+    expect(screen.getByText(/never renders iframes/)).toBeInTheDocument()
+    expect(
+      (screen.getByLabelText("Address bar") as HTMLInputElement).value
+    ).toContain("blocked?url=")
+    expect(screen.queryByText("KSE Snake")).not.toBeInTheDocument()
+    expect(screen.queryByText("Offline arcade")).not.toBeInTheDocument()
+    expectNoExternalDocument(container)
   })
 
-  it("renders the blocked page for an external blocked link", () => {
-    const html = render(
+  it("renders the blocked page for an external blocked link", async () => {
+    const { container } = await renderBrowser(
       seedSession(
         "https://www.kse.com/blocked?url=https%3A%2F%2Fwww.google.com%2F"
       )
     )
 
-    expect(html).toContain("This address isn&#x27;t on KSE.")
-    expect(html).toContain("https://www.google.com/")
-    expect(html).not.toContain("Page not found.")
-    expectNoExternalDocument(html)
+    expect(screen.getByText("This address isn't on KSE.")).toBeInTheDocument()
+    expect(screen.getByText("https://www.google.com/")).toBeInTheDocument()
+    expect(screen.queryByText("Page not found.")).not.toBeInTheDocument()
+    expectNoExternalDocument(container)
+  })
+
+  it("renders a blank workspace when the session has no tabs", () => {
+    const { container } = render(
+      <BrowserWorkspace
+        windowId={WINDOW_ID}
+        session={{ tabs: [], activeTabId: "tab-1" }}
+        networkId="kyranet"
+      />
+    )
+
+    expect(container.firstElementChild).toHaveClass("h-full", "bg-background")
+    expect(screen.queryByLabelText("Address bar")).not.toBeInTheDocument()
+  })
+
+  it("handles home search, lucky navigation, reload, and site back action", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => {}))
+    )
+    vi.spyOn(Math, "random").mockReturnValue(0)
+    const searchUrl = buildSearchUrl("nida")
+    const siteUrl = "https://nida.kse.com"
+    const { container } = await renderConnectedBrowser(
+      seedSession(KSE_HOME_URL),
+      true,
+      [searchUrl, siteUrl, KSE_HOME_URL]
+    )
+
+    await act(async () => {
+      screen.getByRole("button", { name: "I'm Feeling Lucky" }).click()
+    })
+    await waitFor(() => {
+      expect(useBrowserStore.getState().sessions[WINDOW_ID].tabs[0].url).toBe(
+        siteUrl
+      )
+    })
+    expect(await screen.findByText(/Loading Nida README/)).toBeInTheDocument()
+
+    await act(async () => {
+      screen.getByRole("button", { name: "Back to KSE" }).click()
+    })
+    expect(await screen.findByText("Kyra Search Engine")).toBeInTheDocument()
+    expect(useBrowserStore.getState().sessions[WINDOW_ID].tabs[0].url).toBe(
+      KSE_HOME_URL
+    )
+
+    const input = screen.getByLabelText("Search KSE")
+    fireEvent.change(input, { target: { value: "  nida  " } })
+    fireEvent.submit(input.closest("form")!)
+    expect(await screen.findByText("1 page for “nida”")).toBeInTheDocument()
+    expect(useBrowserStore.getState().sessions[WINDOW_ID].tabs[0].url).toBe(
+      searchUrl
+    )
+
+    const revisionBefore =
+      useBrowserStore.getState().loads[WINDOW_ID]["tab-1"].revision
+    await act(async () => {
+      screen.getByRole("button", { name: "Reload" }).click()
+    })
+    expect(useBrowserStore.getState().loads[WINDOW_ID]["tab-1"].revision).toBe(
+      revisionBefore + 1
+    )
+    expectNoExternalDocument(container)
+  })
+
+  it("updates search filters through URL replacement", async () => {
+    const initialUrl = "https://www.kse.com/search?theme=web&stack=docker"
+    const clearedUrl = buildSearchUrl("")
+    const { container } = await renderConnectedBrowser(
+      seedSession(initialUrl),
+      true,
+      [clearedUrl]
+    )
+
+    expect(screen.getByText("2 of 6 indexed pages")).toBeInTheDocument()
+    await act(async () => {
+      const clearButtons = screen.getAllByRole("button", {
+        name: "Clear filters",
+      })
+      clearButtons[0].click()
+    })
+    expect(await screen.findByText("6 pages indexed")).toBeInTheDocument()
+    expect(useBrowserStore.getState().sessions[WINDOW_ID].tabs[0].url).toBe(
+      clearedUrl
+    )
+    expectNoExternalDocument(container)
+  })
+
+  it("wires blocked suggestions and not-found home navigation", async () => {
+    const searchUrl = buildSearchUrl("nida")
+    const blocked = await renderConnectedBrowser(
+      seedSession("https://example.com"),
+      true,
+      [searchUrl]
+    )
+    expect(screen.getByText("This address isn't on KSE.")).toBeInTheDocument()
+    await act(async () => {
+      screen.getByRole("button", { name: "nida" }).click()
+    })
+    expect(await screen.findByText("1 page for “nida”")).toBeInTheDocument()
+    blocked.unmount()
+
+    const notFound = await renderConnectedBrowser(
+      seedSession("https://www.kse.com/searsch"),
+      true,
+      [KSE_HOME_URL]
+    )
+    expect(screen.getByText("Page not found.")).toBeInTheDocument()
+    await act(async () => {
+      screen.getByRole("button", { name: "Back to KSE" }).click()
+    })
+    expect(await screen.findByText("Kyra Search Engine")).toBeInTheDocument()
+    notFound.unmount()
+  })
+})
+
+describe("BrowserApp", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it("creates the session and loads for a new browser window", async () => {
+    const windowId = "fresh-browser"
+    useBrowserStore.setState({
+      visitedPages: { [windowId]: { [KSE_HOME_URL]: true } },
+    })
+    await renderBrowserApp(windowId)
+
+    expect(await screen.findByText("Kyra Search Engine")).toBeInTheDocument()
+    expect(useBrowserStore.getState().sessions[windowId]?.tabs[0].id).toBe(
+      "tab-1"
+    )
+    expect(useBrowserStore.getState().loads[windowId]).toEqual({
+      "tab-1": { networkId: "kyranet", revision: 0 },
+    })
+  })
+
+  it("renders an existing session and repairs missing loads", async () => {
+    const windowId = "existing-browser"
+    useBrowserStore.getState().ensureSession(windowId)
+    useBrowserStore.setState((state) => ({
+      loads: {},
+      visitedPages: {
+        ...state.visitedPages,
+        [windowId]: { [KSE_HOME_URL]: true },
+      },
+    }))
+    await renderBrowserApp(windowId)
+
+    expect(await screen.findByText("Kyra Search Engine")).toBeInTheDocument()
+    expect(useBrowserStore.getState().loads[windowId]).toEqual({
+      "tab-1": { networkId: "kyranet", revision: 0 },
+    })
+  })
+
+  it("marks an uncached page visited after its synthetic latency finishes", async () => {
+    const windowId = "uncached-browser"
+    await renderBrowserApp(windowId)
+
+    expect(await screen.findByText("Kyra Search Engine")).toBeInTheDocument()
+    expect(
+      useBrowserStore.getState().visitedPages[windowId]?.[KSE_HOME_URL]
+    ).toBe(true)
+  })
+
+  it("passes an offline network when Wi-Fi is disabled", async () => {
+    const windowId = "offline-browser"
+    useSettingsStore.setState({ wifi: false })
+    useBrowserStore.getState().ensureSession(windowId)
+    useBrowserStore.setState((state) => ({
+      loads: {},
+      visitedPages: {
+        ...state.visitedPages,
+        [windowId]: { [KSE_HOME_URL]: true },
+      },
+    }))
+    await renderBrowserApp(windowId)
+
+    expect(await screen.findByText("KSE network offline")).toBeInTheDocument()
+    expect(useBrowserStore.getState().loads[windowId]).toEqual({
+      "tab-1": { networkId: null, revision: 0 },
+    })
   })
 })

@@ -1,5 +1,5 @@
-import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+// @vitest-environment jsdom
+import { render } from "@testing-library/react"
 
 import {
   highlightCode,
@@ -23,14 +23,14 @@ describe("highlighter", () => {
       "yaml"
     )
 
-    const jsonHtml = renderToStaticMarkup(<>{json?.[0]}</>)
-    const yamlHtml = renderToStaticMarkup(<>{yaml?.[0]}</>)
+    const jsonView = render(<>{json?.[0]}</>)
+    const yamlView = render(<>{yaml?.[0]}</>)
 
-    expect(jsonHtml).toContain("<span")
-    expect(jsonHtml).toContain("style=")
-    expect(jsonHtml).toContain("React")
-    expect(yamlHtml).toContain("<span")
-    expect(yamlHtml).toContain("skills")
+    expect(jsonView.container.querySelector("span")).not.toBeNull()
+    expect(jsonView.container.querySelector("span[style]")).not.toBeNull()
+    expect(jsonView.container.textContent).toContain("React")
+    expect(yamlView.container.querySelector("span")).not.toBeNull()
+    expect(yamlView.container.textContent).toContain("skills")
     expect(yaml?.length).toBe(3)
   })
 })

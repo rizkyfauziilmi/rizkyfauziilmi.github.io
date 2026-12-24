@@ -1,15 +1,27 @@
-import { renderToString } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+// @vitest-environment jsdom
+import { render } from "@testing-library/react"
 
 import {
   clampNightLightStrength,
   NightLight,
   NightLightOverlay,
 } from "@/features/theme/components/night-light"
+import { useSettingsStore } from "@/store/settings"
 
 describe("NightLight", () => {
   it("renders nothing while night light is off", () => {
-    expect(renderToString(<NightLight />)).toBe("")
+    const { container } = render(<NightLight />)
+
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it("shows the overlay when night light is enabled", () => {
+    useSettingsStore.setState({ nightLight: true })
+    const { container } = render(<NightLight strength={40} />)
+
+    expect(
+      container.querySelector('[data-slot="night-light"]')
+    ).toBeInTheDocument()
   })
 
   it("clamps strength between 0 and 100 percent", () => {
@@ -19,12 +31,13 @@ describe("NightLight", () => {
   })
 
   it("renders a non-interactive warm overlay above the desktop", () => {
-    const html = renderToString(<NightLightOverlay />)
+    const { container } = render(<NightLightOverlay />)
+    const overlay = container.querySelector('[data-slot="night-light"]')
 
-    expect(html).toContain('data-slot="night-light"')
-    expect(html).toContain('aria-hidden="true"')
-    expect(html).toContain("pointer-events-none")
-    expect(html).toContain("mix-blend-multiply")
-    expect(html).toContain("z-[200]")
+    expect(overlay).not.toBeNull()
+    expect(overlay).toHaveAttribute("aria-hidden", "true")
+    expect(overlay).toHaveClass("pointer-events-none")
+    expect(overlay).toHaveClass("mix-blend-multiply")
+    expect(overlay).toHaveClass("z-[200]")
   })
 })

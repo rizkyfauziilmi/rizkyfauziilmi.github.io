@@ -1,13 +1,19 @@
 import {
+  Bluetooth,
+  BluetoothOff,
   Coffee,
+  Fingerprint,
   MoonStar,
   Plane,
   Sun,
+  SunMoon,
+  Volume1,
+  Volume2,
+  VolumeX,
   Wifi,
   WifiLow,
   WifiOff,
 } from "lucide-react"
-import { describe, expect, it } from "vitest"
 
 import {
   getSettingOsdContent,
@@ -164,5 +170,69 @@ describe("SettingOsd events", () => {
       title: "Brightness",
       detail: "62%",
     })
+  })
+
+  it("reports bluetooth and fingerprint changes and maps remaining OSD content", () => {
+    expect(getSettingOsdEvent(BASE, { ...BASE, bluetooth: true })).toEqual({
+      type: "bluetooth",
+      enabled: true,
+    })
+    expect(
+      getSettingOsdEvent(BASE, { ...BASE, fingerprintEnabled: true })
+    ).toEqual({ type: "fingerprint", enabled: true })
+
+    expect(
+      getSettingOsdContent({ type: "bluetooth", enabled: true })
+    ).toMatchObject({
+      Icon: Bluetooth,
+      title: "Bluetooth",
+      detail: "Turned on",
+    })
+    expect(
+      getSettingOsdContent({ type: "bluetooth", enabled: false })
+    ).toMatchObject({
+      Icon: BluetoothOff,
+      title: "Bluetooth",
+      detail: "Turned off",
+    })
+    expect(
+      getSettingOsdContent({ type: "fingerprint", enabled: true })
+    ).toMatchObject({
+      Icon: Fingerprint,
+      title: "Fingerprint",
+      detail: "Enabled",
+    })
+    expect(
+      getSettingOsdContent({ type: "fingerprint", enabled: false })
+    ).toMatchObject({ detail: "Disabled" })
+    expect(
+      getSettingOsdContent({ type: "theme", enabled: false })
+    ).toMatchObject({
+      Icon: SunMoon,
+      title: "Dark mode",
+      detail: "Turned off",
+    })
+    expect(getSettingOsdContent({ type: "volume", value: 0 })).toMatchObject({
+      Icon: VolumeX,
+      title: "Volume",
+      detail: "0%",
+    })
+    expect(getSettingOsdContent({ type: "volume", value: 49.6 })).toMatchObject(
+      { Icon: Volume1, detail: "50%" }
+    )
+    expect(getSettingOsdContent({ type: "volume", value: 50 })).toMatchObject({
+      Icon: Volume2,
+      detail: "50%",
+    })
+    expect(
+      getSettingOsdContent({ type: "brightness", value: 33.2 })
+    ).toMatchObject({ detail: "33%" })
+    expect(getSettingOsdEvent(BASE, { ...BASE })).toBeNull()
+    expect(
+      getSettingOsdEvent(
+        { ...BASE, wifi: false, wifiNetworkId: "kyranet" },
+        { ...BASE, wifi: false, wifiNetworkId: "wifi-mantan" }
+      )
+    ).toBeNull()
   })
 })

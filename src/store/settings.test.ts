@@ -1,26 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest"
-
 import { DEFAULT_WIFI_NETWORK_ID } from "@/lib/system/network"
 import { useSettingsStore } from "@/store/settings"
 
 describe("useSettingsStore", () => {
-  beforeEach(() => {
-    useSettingsStore.setState({
-      wifi: true,
-      wifiNetworkId: DEFAULT_WIFI_NETWORK_ID,
-      unlockedWifiIds: [],
-      wifiAutoConnect: false,
-      lastWifiNetworkId: null,
-      bluetooth: false,
-      airplane: false,
-      nightLight: false,
-      caffeine: false,
-      volume: 66,
-      brightness: 62,
-      fingerprintEnabled: false,
-    })
-  })
-
   it("toggles a setting without touching unrelated settings", () => {
     useSettingsStore.setState({ bluetooth: true })
     useSettingsStore.getState().toggle("airplane")
@@ -198,6 +179,24 @@ describe("useSettingsStore", () => {
       wifi: true,
       wifiNetworkId: null,
       unlockedWifiIds: ["quiz-master", "wifi-mantan"],
+    })
+  })
+
+  it("toggles night light and caffeine independently", () => {
+    useSettingsStore.getState().toggle("nightLight")
+    useSettingsStore.getState().toggle("caffeine")
+
+    expect(useSettingsStore.getState()).toMatchObject({
+      nightLight: true,
+      caffeine: true,
+    })
+
+    useSettingsStore.getState().toggle("nightLight")
+    useSettingsStore.getState().toggle("caffeine")
+
+    expect(useSettingsStore.getState()).toMatchObject({
+      nightLight: false,
+      caffeine: false,
     })
   })
 

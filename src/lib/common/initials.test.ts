@@ -1,5 +1,3 @@
-import { describe, expect, it } from "vitest"
-
 import { getInitials } from "@/lib/common/initials"
 
 describe("getInitials", () => {

@@ -1,5 +1,3 @@
-import { describe, expect, it } from "vitest"
-
 import {
   buildMailtoUrl,
   CONTACT_EMAIL,

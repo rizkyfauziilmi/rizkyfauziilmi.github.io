@@ -1,5 +1,5 @@
-import { renderToString } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+// @vitest-environment jsdom
+import { render } from "@testing-library/react"
 
 import {
   BrightnessOverlay,
@@ -21,15 +21,18 @@ describe("BrightnessOverlay", () => {
   })
 
   it("renders nothing at full brightness", () => {
-    expect(renderToString(<BrightnessOverlay brightness={100} />)).toBe("")
+    const { container } = render(<BrightnessOverlay brightness={100} />)
+
+    expect(container).toBeEmptyDOMElement()
   })
 
   it("renders a non-interactive dim layer", () => {
-    const html = renderToString(<BrightnessOverlay brightness={50} />)
+    const { container } = render(<BrightnessOverlay brightness={50} />)
+    const overlay = container.querySelector('[data-slot="brightness"]')
 
-    expect(html).toContain('data-slot="brightness"')
-    expect(html).toContain('aria-hidden="true"')
-    expect(html).toContain("pointer-events-none")
-    expect(html).toContain("z-[210]")
+    expect(overlay).not.toBeNull()
+    expect(overlay).toHaveAttribute("aria-hidden", "true")
+    expect(overlay).toHaveClass("pointer-events-none")
+    expect(overlay).toHaveClass("z-[210]")
   })
 })

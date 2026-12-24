@@ -1,20 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest"
-
 import { MACHINE, USER } from "@/lib/session/profile"
 import { useTerminalStore } from "@/store/terminal"
 import { useWindowStore } from "@/store/windows"
-
-function resetStores() {
-  useTerminalStore.setState({ sessions: {} })
-  useWindowStore.setState({
-    windows: {},
-    focusedId: null,
-    topZ: 0,
-    bounds: { left: 0, top: 0, width: 1280, height: 720 },
-    interaction: null,
-    snapPreview: null,
-  })
-}
 
 function openTerminal() {
   useWindowStore.getState().openWindow("terminal")
@@ -24,8 +10,6 @@ function openTerminal() {
 }
 
 describe("terminal store", () => {
-  beforeEach(resetStores)
-
   it("creates one session per window and processes input", () => {
     const windowId = openTerminal()
     const first = useTerminalStore
@@ -139,5 +123,21 @@ describe("terminal store", () => {
 
     useWindowStore.getState().resetWindows()
     expect(useTerminalStore.getState().sessions).toEqual({})
+  })
+
+  it("ignores input and removals for missing sessions", () => {
+    const windowId = openTerminal()
+    useTerminalStore.getState().ensureSession(windowId, USER.username)
+
+    expect(
+      useTerminalStore
+        .getState()
+        .processInput("missing", "echo hi\r", { theme: "dark" })
+    ).toBeNull()
+
+    const before = useTerminalStore.getState().sessions
+    useTerminalStore.getState().removeSessions([])
+    useTerminalStore.getState().removeSessions(["missing"])
+    expect(useTerminalStore.getState().sessions).toBe(before)
   })
 })

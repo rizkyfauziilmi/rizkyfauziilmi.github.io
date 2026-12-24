@@ -1,5 +1,3 @@
-import { describe, expect, it } from "vitest"
-
 import { SKILL_CATEGORIES } from "@/lib/skills/skills"
 import {
   serializeSkillsJson,

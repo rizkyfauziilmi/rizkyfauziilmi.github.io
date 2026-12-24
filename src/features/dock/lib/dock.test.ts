@@ -1,5 +1,3 @@
-import { describe, expect, it } from "vitest"
-
 import type { AppWindow } from "@/store/windows"
 
 import { getDockInstances } from "@/features/dock/lib/dock"
