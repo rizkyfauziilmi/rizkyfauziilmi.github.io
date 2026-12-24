@@ -6,6 +6,7 @@ import { Controller, useForm } from "react-hook-form"
 import { Button } from "@/components/ui/button"
 import {
   Field,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -165,11 +166,14 @@ export function ContactForm() {
         />
 
         <div className="flex flex-col gap-2 @md/field-group:flex-row @md/field-group:items-center @md/field-group:justify-between">
-          <p aria-live="polite" className="text-xs text-muted-foreground">
+          <FieldDescription
+            aria-live="polite"
+            className="text-xs last:mt-0 nth-last-2:mt-0"
+          >
             {submitted
               ? "Opening your email app with the message prefilled..."
               : "Opens your default email app with the message prefilled."}
-          </p>
+          </FieldDescription>
           <Button type="submit" className="w-full @md/field-group:w-auto">
             Send message
             <SendHorizontal aria-hidden="true" />

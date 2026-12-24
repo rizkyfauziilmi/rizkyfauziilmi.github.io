@@ -3,10 +3,12 @@ import { Power, Settings, Sun, Volume2, type LucideIcon } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { Field } from "@/components/ui/field"
 import {
   Item,
   ItemActions,
   ItemContent,
+  ItemDescription,
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item"
@@ -33,8 +35,11 @@ function SliderRow({
   onValueChange: (value: number) => void
 }) {
   return (
-    <div className="flex items-center gap-3 px-1">
-      <Icon className="size-4 shrink-0 text-muted-foreground" />
+    <Field orientation="horizontal" className="gap-3 px-1">
+      <Icon
+        aria-hidden="true"
+        className="size-4 shrink-0 text-muted-foreground"
+      />
       <Slider
         variant={accent}
         value={[value]}
@@ -44,7 +49,7 @@ function SliderRow({
         aria-label={label}
         className="flex-1"
       />
-    </div>
+    </Field>
   )
 }
 
@@ -130,38 +135,40 @@ export function ControlCenterCard({
 
         <Separator />
 
-        <div className="flex items-center gap-2.5 px-0.5">
-          <Avatar className="size-9">
-            <AvatarImage src={USER.avatarUrl} alt={USER.name} />
-            <AvatarFallback className="text-xs">
-              {getInitials(USER.name)}
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{USER.displayName}</p>
-            <p className="truncate text-xs text-muted-foreground">
-              {USER.role}
-            </p>
-          </div>
-          <Button
-            variant="tile"
-            size="icon-lg"
-            shape="circle"
-            aria-label="Settings"
-          >
-            <Settings />
-          </Button>
-          <Button
-            variant="tileDanger"
-            size="icon-lg"
-            shape="circle"
-            aria-label="Session options"
-            aria-haspopup="dialog"
-            onClick={onSessionOpen}
-          >
-            <Power />
-          </Button>
-        </div>
+        <Item className="gap-2.5 p-0">
+          <ItemMedia>
+            <Avatar className="size-9">
+              <AvatarImage src={USER.avatarUrl} alt={USER.name} />
+              <AvatarFallback className="text-xs">
+                {getInitials(USER.name)}
+              </AvatarFallback>
+            </Avatar>
+          </ItemMedia>
+          <ItemContent className="min-w-0 gap-0">
+            <ItemTitle>{USER.displayName}</ItemTitle>
+            <ItemDescription className="text-xs">{USER.role}</ItemDescription>
+          </ItemContent>
+          <ItemActions>
+            <Button
+              variant="tile"
+              size="icon-lg"
+              shape="circle"
+              aria-label="Settings"
+            >
+              <Settings />
+            </Button>
+            <Button
+              variant="tileDanger"
+              size="icon-lg"
+              shape="circle"
+              aria-label="Session options"
+              aria-haspopup="dialog"
+              onClick={onSessionOpen}
+            >
+              <Power />
+            </Button>
+          </ItemActions>
+        </Item>
       </CardContent>
     </Card>
   )

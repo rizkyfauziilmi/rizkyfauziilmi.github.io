@@ -9,6 +9,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item"
 import { ContactForm } from "@/features/mail/components/contact-form"
 import { PlatformLogo } from "@/features/mail/components/platform-logo"
 import { getInitials } from "@/lib/common/initials"
@@ -37,21 +44,25 @@ export function MailContact() {
 
           <Card size="sm" className="gap-3 ring-border/70">
             <CardContent className="flex flex-col gap-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <Avatar size="lg" className="size-11">
-                  <AvatarImage src={USER.avatarUrl} alt={USER.name} />
-                  <AvatarFallback>{getInitials(USER.name)}</AvatarFallback>
-                </Avatar>
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <p className="truncate text-sm font-semibold">{USER.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">
+              <Item className="flex-nowrap items-center gap-3 p-0">
+                <ItemMedia>
+                  <Avatar size="lg" className="size-11">
+                    <AvatarImage src={USER.avatarUrl} alt={USER.name} />
+                    <AvatarFallback>{getInitials(USER.name)}</AvatarFallback>
+                  </Avatar>
+                </ItemMedia>
+                <ItemContent className="min-w-0 gap-0.5">
+                  <ItemTitle className="text-sm font-semibold">
+                    {USER.name}
+                  </ItemTitle>
+                  <ItemDescription className="text-xs">
                     {USER.role}
-                  </p>
-                  <p className="text-xs break-all text-muted-foreground">
+                  </ItemDescription>
+                  <ItemDescription className="text-xs break-all">
                     {CONTACT_EMAIL}
-                  </p>
-                </div>
-              </div>
+                  </ItemDescription>
+                </ItemContent>
+              </Item>
 
               <div className="flex flex-wrap gap-1.5">
                 <Button

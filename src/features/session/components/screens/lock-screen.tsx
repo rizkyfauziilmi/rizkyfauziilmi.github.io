@@ -4,6 +4,7 @@ import { Eye, EyeOff, Fingerprint, Users } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import { Field, FieldDescription, FieldError } from "@/components/ui/field"
 import {
   InputGroup,
   InputGroupAddon,
@@ -103,72 +104,73 @@ export function LockScreen({ user }: LockScreenProps) {
         <LockIdentity user={user} deviceName={getDeviceName()} />
 
         <form onSubmit={handleSubmit} className="w-full">
-          <InputGroup variant="glass">
-            <InputGroupAddon
-              aria-hidden="true"
-              className="w-[4.75rem] shrink-0"
-            />
-            <InputGroupInput
-              ref={inputRef}
-              type={showPassword ? "text" : "password"}
-              name="password"
-              value={password}
-              onChange={(event) => {
-                setPassword(event.target.value)
-                setError(false)
-              }}
-              placeholder="Password"
-              aria-label="Password"
-              aria-invalid={error || undefined}
-              autoComplete="current-password"
-              onKeyDown={(event) => {
-                if (event.key !== "Enter") return
-                event.preventDefault()
-                void tryUnlock()
-              }}
-            />
-            <InputGroupAddon
-              align="inline-end"
-              className="shrink-0 gap-0 pr-3 has-[>button]:mr-0"
-            >
-              <InputGroupButton
-                type="button"
-                variant="glass"
-                size="icon-sm"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                onClick={() => setShowPassword((visible) => !visible)}
+          <Field data-invalid={error || undefined}>
+            <InputGroup variant="glass">
+              <InputGroupAddon
+                aria-hidden="true"
+                className="w-[4.75rem] shrink-0"
+              />
+              <InputGroupInput
+                ref={inputRef}
+                type={showPassword ? "text" : "password"}
+                name="password"
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value)
+                  setError(false)
+                }}
+                placeholder="Password"
+                aria-label="Password"
+                aria-invalid={error || undefined}
+                autoComplete="current-password"
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return
+                  event.preventDefault()
+                  void tryUnlock()
+                }}
+              />
+              <InputGroupAddon
+                align="inline-end"
+                className="shrink-0 gap-0 pr-3 has-[>button]:mr-0"
               >
-                {showPassword ? <EyeOff /> : <Eye />}
-              </InputGroupButton>
-              <InputGroupButton
-                type="submit"
-                variant="glass"
-                size="icon-sm"
-                disabled={!fingerprintEnabled}
-                aria-label={
-                  fingerprintEnabled
-                    ? "Unlock with fingerprint"
-                    : "Fingerprint not active yet"
-                }
-                title={
-                  fingerprintEnabled ? undefined : "Fingerprint not active yet"
-                }
-              >
-                <Fingerprint />
-              </InputGroupButton>
-            </InputGroupAddon>
-          </InputGroup>
-          {error ? (
-            <p
-              role="alert"
-              className="mt-2 text-center text-xs text-destructive"
-            >
-              Incorrect password
-            </p>
-          ) : null}
-          <p className="mt-3 text-center text-xs text-muted-foreground">
-            {`Hint: ${user.lockScreen.hint}`}
-          </p>
+                <InputGroupButton
+                  type="button"
+                  variant="glass"
+                  size="icon-sm"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                >
+                  {showPassword ? <EyeOff /> : <Eye />}
+                </InputGroupButton>
+                <InputGroupButton
+                  type="submit"
+                  variant="glass"
+                  size="icon-sm"
+                  disabled={!fingerprintEnabled}
+                  aria-label={
+                    fingerprintEnabled
+                      ? "Unlock with fingerprint"
+                      : "Fingerprint not active yet"
+                  }
+                  title={
+                    fingerprintEnabled
+                      ? undefined
+                      : "Fingerprint not active yet"
+                  }
+                >
+                  <Fingerprint />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
+            {error ? (
+              <FieldError className="mt-2 text-center text-xs">
+                Incorrect password
+              </FieldError>
+            ) : null}
+            <FieldDescription className="mt-3 text-center text-xs last:mt-3">
+              {`Hint: ${user.lockScreen.hint}`}
+            </FieldDescription>
+          </Field>
         </form>
 
         <div className="flex flex-col items-center gap-4">

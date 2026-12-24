@@ -1,5 +1,6 @@
 import { ExternalLink, Info } from "lucide-react"
 
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -69,11 +70,16 @@ export function MailAccountCard({ platform }: MailAccountCardProps) {
           <ExternalLink aria-hidden="true" />
         </Button>
 
-        <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
-          <Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-          This email is simulated for the KyraOS portfolio. No real message was
-          sent.
-        </p>
+        <Alert
+          role="note"
+          className="border-0 bg-transparent p-0 text-[11px] leading-relaxed text-muted-foreground"
+        >
+          <Info aria-hidden="true" />
+          <AlertDescription className="text-[11px] leading-relaxed">
+            This email is simulated for the KyraOS portfolio. No real message
+            was sent.
+          </AlertDescription>
+        </Alert>
       </CardFooter>
     </Card>
   )

@@ -16,6 +16,13 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item"
 import { PlatformLogo } from "@/features/mail/components/platform-logo"
 import { MailAccountCard } from "@/features/mail/components/mail-account-card"
 import type { MailMessage } from "@/lib/mail/mail-data"
@@ -48,19 +55,17 @@ export function MailReader({
 }: MailReaderProps) {
   if (!message) {
     return (
-      <div className="flex h-full min-h-0 flex-col bg-card">
-        <Empty className="h-full flex-1 border-0">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <MailOpen aria-hidden="true" />
-            </EmptyMedia>
-            <EmptyTitle>Select a message</EmptyTitle>
-            <EmptyDescription>
-              Choose an email from the list to read it here.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      </div>
+      <Empty className="h-full flex-1 border-0 bg-card">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <MailOpen aria-hidden="true" />
+          </EmptyMedia>
+          <EmptyTitle>Select a message</EmptyTitle>
+          <EmptyDescription>
+            Choose an email from the list to read it here.
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     )
   }
 
@@ -141,23 +146,25 @@ export function MailReader({
             <h2 className="font-heading text-lg leading-snug font-semibold tracking-tight text-balance">
               {message.subject}
             </h2>
-            <div className="flex items-center gap-2.5">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-background">
+            <Item className="flex-nowrap items-center gap-2.5 p-0">
+              <ItemMedia className="size-8 rounded-lg border border-border/70 bg-background">
                 <PlatformLogo
                   platformId={message.platformId}
                   className="size-4"
                 />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{platform.name}</p>
-                <p className="truncate text-xs text-muted-foreground">
+              </ItemMedia>
+              <ItemContent className="min-w-0 gap-0">
+                <ItemTitle className="text-sm font-medium">
+                  {platform.name}
+                </ItemTitle>
+                <ItemDescription className="text-xs">
                   {platform.senderEmail}
-                </p>
-              </div>
+                </ItemDescription>
+              </ItemContent>
               <span className="shrink-0 text-[11px] text-muted-foreground">
                 {message.dateLabel}
               </span>
-            </div>
+            </Item>
           </header>
 
           <div className="flex flex-col gap-3 text-sm leading-relaxed text-foreground/90">

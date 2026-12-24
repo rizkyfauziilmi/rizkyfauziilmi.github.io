@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Lock, LogOut, Power } from "lucide-react"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { formatSessionTime } from "@/lib/common/date"
 import { MACHINE, USER } from "@/lib/session/profile"
@@ -111,10 +112,13 @@ function SessionActionsDialog({
         <h2 className="pl-[0.32em] text-lg font-medium tracking-[0.32em] text-foreground/90 uppercase">
           Session
         </h2>
-        <p className="rounded-full border border-foreground/10 bg-card/35 px-3 py-1 font-mono text-[10px] text-muted-foreground shadow-sm backdrop-blur-xl">
+        <Badge
+          variant="outline"
+          className="rounded-full border-foreground/10 bg-card/35 px-3 py-1 font-mono text-[10px] font-normal text-muted-foreground shadow-sm backdrop-blur-xl"
+        >
           {handle} <span className="mx-1 text-foreground/30">·</span>{" "}
           {formatSessionTime(now)}
-        </p>
+        </Badge>
       </header>
 
       <div className="relative flex h-full items-center justify-center px-6 py-24">

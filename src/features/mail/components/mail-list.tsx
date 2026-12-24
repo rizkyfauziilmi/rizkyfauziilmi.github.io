@@ -1,5 +1,6 @@
 import { Inbox, Search, X } from "lucide-react"
 
+import { Badge } from "@/components/ui/badge"
 import {
   Empty,
   EmptyDescription,
@@ -70,9 +71,12 @@ export function MailList({
           <h2 className="truncate text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             {label}
           </h2>
-          <span className="text-xs text-muted-foreground tabular-nums">
+          <Badge
+            variant="secondary"
+            className="h-5 min-w-5 justify-center px-1.5 text-[10px] font-normal tabular-nums"
+          >
             {messages.length}
-          </span>
+          </Badge>
         </div>
         <InputGroup className="h-8">
           <InputGroupAddon align="inline-start">

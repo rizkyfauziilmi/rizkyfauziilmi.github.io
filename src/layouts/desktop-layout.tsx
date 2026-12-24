@@ -1,5 +1,6 @@
 import * as React from "react"
 
+import { Spinner } from "@/components/ui/spinner"
 import { Dock } from "@/features/dock/components/dock"
 import { SettingOsd } from "@/features/osd/components/setting-osd"
 import { SessionOverlay } from "@/features/session/components/screens/session-overlay"
@@ -32,7 +33,8 @@ const MailApp = React.lazy(() =>
 
 function appFallback(label: string) {
   return (
-    <div className="flex h-full items-center justify-center bg-inset font-mono text-xs text-muted-foreground">
+    <div className="flex h-full items-center justify-center gap-2 bg-inset font-mono text-xs text-muted-foreground">
+      <Spinner aria-hidden="true" className="size-3.5" />
       Loading {label}...
     </div>
   )

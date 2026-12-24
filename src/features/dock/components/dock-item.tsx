@@ -1,11 +1,5 @@
 import * as React from "react"
-import {
-  AnimatePresence,
-  motion,
-  useSpring,
-  useTransform,
-  type MotionValue,
-} from "motion/react"
+import { motion, useSpring, useTransform, type MotionValue } from "motion/react"
 import type { LucideIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -15,6 +9,11 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import type { DockInstance } from "@/lib/window/dock"
 import { cn } from "@/lib/utils"
 
@@ -48,7 +47,6 @@ export function DockItem({
   onQuit?: () => void
 }) {
   const ref = React.useRef<HTMLLIElement>(null)
-  const [hovered, setHovered] = React.useState(false)
   const active = instances.length > 0
   const allMinimized =
     active && instances.every((instance) => instance.minimized)
@@ -75,20 +73,25 @@ export function DockItem({
       style={{ scale }}
       className="flex origin-bottom items-end justify-center"
     >
-      <Button
-        variant={dangerous ? "tileDanger" : "tile"}
-        size="dock"
-        aria-label={label}
-        aria-pressed={onSelect ? active : undefined}
-        onClick={onSelect}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        onFocus={() => setHovered(true)}
-        onBlur={() => setHovered(false)}
-        className={cn(allMinimized && "opacity-60")}
-      >
-        <Icon strokeWidth={1.75} />
-      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant={dangerous ? "tileDanger" : "tile"}
+              size="dock"
+              aria-label={label}
+              aria-pressed={onSelect ? active : undefined}
+              onClick={onSelect}
+              className={cn(allMinimized && "opacity-60")}
+            />
+          }
+        >
+          <Icon strokeWidth={1.75} />
+        </TooltipTrigger>
+        <TooltipContent side="top" sideOffset={8} className="text-xs">
+          {label}
+        </TooltipContent>
+      </Tooltip>
     </motion.div>
   )
 
@@ -98,19 +101,6 @@ export function DockItem({
       style={{ width }}
       className="relative flex h-11 shrink-0 items-end justify-center focus-within:z-10 hover:z-10"
     >
-      <AnimatePresence>
-        {hovered && (
-          <motion.span
-            initial={{ opacity: 0, y: 4, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 4, scale: 0.9 }}
-            transition={{ duration: 0.15 }}
-            className="pointer-events-none absolute -top-14 left-1/2 -translate-x-1/2 rounded-md bg-foreground px-2 py-1 text-xs font-medium whitespace-nowrap text-background shadow-md"
-          >
-            {label}
-          </motion.span>
-        )}
-      </AnimatePresence>
       {onNewWindow && onQuit ? (
         <ContextMenu>
           <ContextMenuTrigger className="flex items-end justify-center">

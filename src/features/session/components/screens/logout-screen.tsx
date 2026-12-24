@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import {
   Item,
   ItemActions,
@@ -42,41 +43,43 @@ export function LogoutScreen() {
         <h1 className="text-center text-xs font-medium tracking-[0.2em] text-muted-foreground uppercase">
           Choose a user
         </h1>
-        <ItemGroup className="gap-1.5 rounded-2xl border border-foreground/10 bg-card/30 p-1.5 shadow-2xl backdrop-blur-xl">
-          {USERS.map((user) => (
-            <Item
-              key={user.id}
-              variant="interactive"
-              render={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="auto"
-                  aria-label={`Sign in as ${user.name}`}
-                  onClick={() => selectUser(user.id)}
-                />
-              }
-            >
-              <ItemMedia>
-                <Avatar className="size-12">
-                  <AvatarImage src={user.avatarUrl} alt={user.name} />
-                  <AvatarFallback className="text-sm">
-                    {getInitials(user.name)}
-                  </AvatarFallback>
-                </Avatar>
-              </ItemMedia>
-              <ItemContent>
-                <ItemTitle>{user.name}</ItemTitle>
-                <ItemDescription className="text-xs">
-                  {deviceName}
-                </ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                <ChevronRight className="size-4 text-muted-foreground" />
-              </ItemActions>
-            </Item>
-          ))}
-        </ItemGroup>
+        <Card className="w-full gap-0 rounded-2xl border border-foreground/10 bg-card/30 p-1.5 shadow-2xl ring-0 backdrop-blur-xl">
+          <ItemGroup className="gap-1.5">
+            {USERS.map((user) => (
+              <Item
+                key={user.id}
+                variant="interactive"
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="auto"
+                    aria-label={`Sign in as ${user.name}`}
+                    onClick={() => selectUser(user.id)}
+                  />
+                }
+              >
+                <ItemMedia>
+                  <Avatar className="size-12">
+                    <AvatarImage src={user.avatarUrl} alt={user.name} />
+                    <AvatarFallback className="text-sm">
+                      {getInitials(user.name)}
+                    </AvatarFallback>
+                  </Avatar>
+                </ItemMedia>
+                <ItemContent>
+                  <ItemTitle>{user.name}</ItemTitle>
+                  <ItemDescription className="text-xs">
+                    {deviceName}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <ChevronRight className="size-4 text-muted-foreground" />
+                </ItemActions>
+              </Item>
+            ))}
+          </ItemGroup>
+        </Card>
       </motion.div>
       <ShutdownButton />
     </div>

@@ -1,6 +1,7 @@
 import * as React from "react"
 import { motion } from "motion/react"
 
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { WindowControls } from "@/features/window-manager/components/window-controls"
 import { WindowResizeHandles } from "@/features/window-manager/components/window-resize-handles"
 import { useWindowDrag } from "@/features/window-manager/hooks/use-window-drag"
@@ -139,16 +140,18 @@ export function AppWindow({
           {children}
         </div>
       ) : (
-        <div
+        <Empty
           className={cn(
-            "flex min-h-0 flex-1 items-center justify-center bg-background/50 p-6",
+            "min-h-0 flex-1 border-0 bg-background/50 p-6",
             interacting && "pointer-events-none"
           )}
         >
-          <span className="text-center text-lg font-medium text-muted-foreground">
-            {win.title}
-          </span>
-        </div>
+          <EmptyHeader>
+            <EmptyTitle className="text-lg font-medium text-muted-foreground">
+              {win.title}
+            </EmptyTitle>
+          </EmptyHeader>
+        </Empty>
       )}
 
       {!win.maximized && <WindowResizeHandles onResizeStart={startResize} />}

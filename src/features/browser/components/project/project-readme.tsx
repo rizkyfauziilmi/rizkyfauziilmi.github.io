@@ -9,6 +9,16 @@ import rehypeSanitize from "rehype-sanitize"
 import remarkGfm from "remark-gfm"
 
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Separator } from "@/components/ui/separator"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import {
   README_ORIGIN,
   resolveReadmeUrl,
@@ -258,40 +268,43 @@ export function ProjectReadme({
       )
     },
     input: (props) => {
-      const { checked, ...rest } = withoutNode(props)
+      const { checked, disabled, className } = withoutNode(props)
       return (
-        <input
-          {...rest}
+        <Checkbox
+          disabled={disabled}
           defaultChecked={Boolean(checked)}
-          className={cn("mr-1.5 size-3.5 accent-primary", rest.className)}
+          className={cn("mr-1.5 size-3.5 align-middle", className)}
         />
       )
     },
     table: (props) => {
       const rest = withoutNode(props)
       return (
-        <div className="my-4 overflow-x-auto rounded-xl border border-border">
-          <table
+        <div className="my-4 rounded-xl border border-border">
+          <Table
             {...rest}
-            className={cn(
-              "w-full border-collapse text-left text-sm",
-              rest.className
-            )}
+            className={cn("border-collapse text-left", rest.className)}
           />
         </div>
       )
     },
     thead: (props) => {
       const rest = withoutNode(props)
-      return <thead {...rest} className={cn("bg-muted/50", rest.className)} />
+      return (
+        <TableHeader {...rest} className={cn("bg-muted/50", rest.className)} />
+      )
+    },
+    tbody: (props) => {
+      const rest = withoutNode(props)
+      return <TableBody {...rest} />
     },
     tr: (props) => {
       const rest = withoutNode(props)
       return (
-        <tr
+        <TableRow
           {...rest}
           className={cn(
-            "border-b border-border/70 last:border-0",
+            "border-b border-border/70 hover:bg-transparent",
             rest.className
           )}
         />
@@ -300,7 +313,7 @@ export function ProjectReadme({
     th: (props) => {
       const rest = withoutNode(props)
       return (
-        <th
+        <TableHead
           {...rest}
           className={cn(
             "px-3 py-2 text-xs font-semibold text-foreground",
@@ -312,20 +325,18 @@ export function ProjectReadme({
     td: (props) => {
       const rest = withoutNode(props)
       return (
-        <td
+        <TableCell
           {...rest}
           className={cn(
-            "px-3 py-2 align-top text-sm text-foreground/85",
+            "px-3 py-2 align-top text-sm whitespace-normal text-foreground/85",
             rest.className
           )}
         />
       )
     },
     hr: (props) => {
-      const rest = withoutNode(props)
-      return (
-        <hr {...rest} className={cn("my-6 border-border", rest.className)} />
-      )
+      const { className } = withoutNode(props)
+      return <Separator className={cn("my-6 bg-border", className)} />
     },
     section: (props) => {
       const rest = withoutNode(props)
