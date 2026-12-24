@@ -30,6 +30,7 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 - **Naming:** `kebab-case` for files; `PascalCase` named exports for components (only `App` uses default export for `main.tsx`); `useX` for hooks; `camelCase` named functions for helpers. Avoid barrel files unless preventing deep import cycles.
 - **Layer boundaries (one-way):** `lib` (no app imports) -> `store` (acyclic) -> `features` (`lib`, `store`, shared `components`) -> `layouts` (`features`) -> `App` (`layouts`, shared `components`, shared hooks).
 - **Feature ownership:** Features must not import other features. Put shared providers, hooks, components, helpers, and stores at the root (`src/components`, `src/hooks`, `src/lib`, `src/store`); coordinate cross-feature UI in `layouts/` via transient store state (for example `SessionActionsHost`). Keep single-feature logic in `features/<feature>/{lib,hooks}/` and promote it only when multiple features need it.
+- **Per-window state:** Every spawned app window must own independent state; never store per-window view state in flat shared store fields. Pass `windowId` from `renderAppContent` into the app and follow the per-window session architecture in `### State & Persistence` (or component-local state for ephemeral UI).
 - **Pure `lib`:** Put pure helpers, formatters, parsers, validators, constants, and domain math in `src/lib/<domain>/<name>.ts` (shared helpers in `src/lib/common/` or `src/lib/utils.ts`) without React, Lucide icons, UI components, or Zustand state. Icon-to-app/domain mappings belong in shared components (`app-icon`, `wifi-signal-icon`).
 - **Formatting:** Prettier with no semicolons, double quotes, LF, 80-col width, and `prettier-plugin-tailwindcss` (`src/index.css`, `cn`, `cva`).
 - **Styling & UI primitives:**
@@ -71,6 +72,9 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
   - `skills/`:
     - `skills.ts`: skill categories (`SKILL_CATEGORIES`, `Skill`), and aggregate helpers.
     - `files.ts`: deterministic JSON, YAML, Markdown, and aggregate serializers plus generated `SKILL_FILES`.
+  - `library/`:
+    - `books.ts`: `Book`, `BookStatus`, and the 18 seeded `READING_BOOKS` entries (13 finished, 5 reading) with ratings, reviews, covers, and Goodreads links; unfinished books store `rating: null` and `review: null`.
+    - `library.ts`: pure shelf/sort/layout metadata, search/shelf filtering, combined filtering and sorting, stats/average rating, rating labels, summary copy, and synopsis/review paragraph splitting.
   - `mail/`:
     - `platforms.ts`: sender metadata for GitHub, LinkedIn, and Instagram, real profile URLs, the WhatsApp contact URL, and contact link list.
     - `mail-data.ts`: 6 seeded notification emails, `getMailMessage`, and `MAIL_MESSAGES`.
@@ -94,6 +98,7 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 - `src/features/<feature>/components/`:
   - `browser/`: `shell/`, `pages/` (`ErrorPage`, `SnakeGame`, etc.), `search/`, `project/`, `shared/`.
   - `code/`: `code-app` (store connector), `code-workspace` (resizable split, terminal panel, status bar), `code-explorer`, `code-tab-strip`, `code-file-viewer`, `code-terminal-panel` (terminal tabs and split layout), `code-terminal`, `highlighted-code`, `highlighter` (Shiki loader), and `file-type-icon`.
+  - `library/`: `library-app` (store-connected container-query three-pane layout with compact catalog/detail panes), `library-rail`, `library-catalog` (search, sort menu, grid/list layout toggles, empty states), `book-card` (shadcn `Card` grid cells or compact `Item` list rows), `book-cover` (lazy remote image with typographic fallback), `rating-stars` (fractional fill), and `book-detail` (synopsis, review, Goodreads link).
   - `mail/`: `mail-app` (container-query layout and local selection), `mail-rail`, `mail-list`/`mail-list-item`, `mail-reader`, `mail-account-card`, `mail-contact`/`contact-form`, and `platform-logo` (SVGL sender icons plus a Lucide WhatsApp glyph).
   - `session/`: `screens/` and `actions/` (including `SessionActionsHost` connected to the session store).
   - `theme/`: `brightness`, `night-light` overlays.
@@ -102,7 +107,7 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 - `src/features/<feature>/lib/`: pure feature-local helpers: `browser/lib/{readme,snake}.ts` (README fetching and Snake logic), `mail/lib/contact.ts` (Zod `contactFormSchema`/`ContactFormValues`, `CONTACT_EMAIL`, `buildMailtoUrl`), `dock/lib/dock.ts` (dock instances), and `window-manager/lib/resize-config.ts` (resize cursors/handles).
 - `src/layouts/`: shell layout (`desktop-layout.tsx`) and lazy app content registry (`app-content.tsx`).
 - `src/hooks/`: shared hooks (`use-mobile.ts`, `use-xterm.ts`, `use-theme.ts`, `use-terminal-host.ts`).
-- `src/store/`: Zustand stores (`settings`, `windows`, `session`, `browser`, `editor`, `terminal`, `mail`, `storage`).
+- `src/store/`: Zustand stores (`settings`, `windows`, `session`, `browser`, `editor`, `terminal`, `library`, `mail`, `storage`).
 
 ## Architecture
 
@@ -111,7 +116,7 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 - Single-page desktop app (`src/main.tsx` wraps `App` in `ThemeProvider`). Below `768px` (`useIsMobile`), `App` shows a mobile-unavailable alert.
 - `DesktopLayout` renders `TopBar`, `WindowLayer`, and `Dock` over `--wallpaper` (`/orb-light.webp` and `/orb-dark.png` via `.light`/`.dark`), hosts `SessionOverlay`/`SessionActionsHost`, and runs `useAutoLock`/`useShutdownSite`; lazy app rendering lives in `layouts/app-content.tsx`.
 - `WindowLayer` supports drag, resize, edge/corner snap previews (half/quarter), top-edge maximize, unsnap on drag, and neighbor resize along shared snap edges.
-- `Dock` uses `motion/react`, displays window indicators, auto-hides when overlapping a window, and reveals on pointer proximity.
+- `Dock` uses `motion/react`, sizes its card to the content (`w-fit`), measures the rendered card with `ResizeObserver` for overlap and peek bounds, displays window indicators, auto-hides when overlapping a window, and reveals on pointer proximity.
 
 ### Theme, OSD & Control Center
 
@@ -122,12 +127,14 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 
 ### State & Persistence
 
+- **Per-window state architecture:** Each spawned window owns independent state. Persisted window state lives in a store as `sessions: Record<windowId, Session>`; app components receive `windowId`, select/update only their own session, and store actions take `windowId` as the first argument. `windows.ts` creates sessions with `ensureSession(windowId)` when opening an app window and removes them with `removeSessions(windowIds)` on `closeWindow`, `quitApp`, and `resetWindows`; apps idempotently ensure their session on mount so restored windows and first renders work. Use component-local state for ephemeral per-window UI that need not survive unmount (Mail navigation: folder, query, selection, compact pane) and the shared persisted store only for deliberately cross-window data (Mail read/starred/trashed ids). Browser, Code, Terminal, and Library follow persisted per-window sessions. Test multi-window independence and session cleanup.
 - Zustand stores use `persist` with `localStorage` (memory fallback in tests) and exclude transient fields. Fresh sessions start on the lock screen; `shutdown` persists as `lock`.
 - `settings.ts`: toggles (`wifi`, `bluetooth`, `airplane`, `nightLight`, `caffeine`), audio/brightness, `wifiNetworkId` (default `KyraNet`), `unlockedWifiIds` (IDs only, no passwords), `wifiAutoConnect`, `lastWifiNetworkId`, and `fingerprintEnabled`. Airplane mode disables Wi-Fi/Bluetooth and clears `wifiNetworkId` without restoring prior state; Wi-Fi/Bluetooth remain toggleable while airplane mode is active. Device settings and unlocked networks survive lock/logout/shutdown.
-- `windows.ts`: layout, z-order, bounds; initializes browser/editor sessions on open; cleans up browser/terminal/editor sessions on close; resets all on quit/shutdown/reset.
+- `windows.ts`: layout, z-order, bounds; initializes browser/editor/library sessions on open; cleans up browser/terminal/editor/library sessions on close; resets all on quit/shutdown/reset.
 - `browser.ts`: persists `sessions` under `"browser"` (history capped at 50 per tab); keeps transient `loads` (`{ networkId, revision }`) and per-window `visitedPages` (capped at 200 URLs/window) in memory.
 - `editor.ts`: persists per-window `openFiles`, `activeFileId`, `expandedFolders`, `terminalOpen`, `explorerSize`, and `terminalSize` under `"editor"` (`localStorage`/memory fallback); normalizes stale paths, sanitizes panel state/sizes, and removes sessions on close/quit/reset.
 - `terminal.ts`: persists per-window terminal transcripts/state in `localStorage`; clears on close/quit/reset or when active username changes.
+- `library.ts`: persists per-window `sessions` keyed by window id under `"library"` (`localStorage`/memory fallback), each holding the Library shelf, search query, sort order, catalog layout, selected book, and compact pane so windows stay independent while minimizing, restoring, or reloading preserves each view; sessions are cleaned up on close/quit/reset.
 - `session.ts`: tracks active user and lock/logout/shutdown state (`USER.username@MACHINE.hostname`, `getInitials`).
 
 ### KSE Browser
@@ -140,9 +147,16 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 - `ErrorPage` handles `not-found`, `blocked`, and `offline` (`ERR_INTERNET_DISCONNECTED`) via `ERROR_PAGE_CONTENT`. Only `offline` exposes `Feeling bored?` to toggle `SnakeGame` (`AnimatePresence`, respects reduced motion).
 - Search supports empty/all-projects listing, `Combobox` multi-filter by `theme`/`stack` (synced to URL params via history replace), barrel-roll spin on `do a barrel roll`, and lucky project open on empty query. Tabs support add/close/pin, back/forward (50), reload, and address-bar URL-vs-search routing.
 
+### Library
+
+- Lazy-loaded via `LibraryApp` (receives `windowId` from `renderAppContent` and ensures its session) over the persisted per-window `useLibraryStore` (`"library"`). Shelf, search query, sort order, catalog layout, selected book, and compact pane are keyed by window id so multiple Library windows are independent, while minimizing/remounting and reloading preserve each window's view; sessions are removed on window close/quit/reset.
+- Data comes from `src/lib/library/books.ts` (reading hobby entries). The rail shows All Books, Reading, and Finished counts; catalog search matches title, author, review, and synopsis tokens, the sort menu orders by added, title, rating, or year, and the toolbar toggles grid cards or compact list rows.
+- `LibraryApp` uses `@container/library` and `SidebarProvider`/`Sidebar` rail (`52px`) matched to the Mail pattern: below `@2xl/library` (672px) the catalog and detail panes swap via card selection and the Back button; wider windows show rail, catalog, and detail together. Selecting a shelf resets search and selects the first visible book; filtering keeps the current selection when still visible, otherwise selects the first result or clears it. Store actions update selection, pane, shelf, search, and sort atomically.
+- `BookCover` loads remote covers lazily with `referrerPolicy="no-referrer"` and swaps to a deterministic typographic fallback on error; `RatingStars` renders unrated copy or a 5-star fractional fill with accessible rating label. `BookDetail` shows status badge, cover, year, author, rating, Goodreads link (new tab), synopsis paragraphs, and review or reading/no-review fallback.
+
 ### Mail
 
-- Lazy-loaded via `MailApp` from `DesktopLayout` for the `mail` app; state is a shared persisted store with no per-window cleanup.
+- Lazy-loaded via `MailApp` from `DesktopLayout` for the `mail` app; per-window navigation state (folder, query, selection, compact pane) lives in component-local state, while shared mailbox flags persist globally in `useMailStore` with no per-window cleanup.
 - Seed data in `src/lib/mail/`: 6 simulated account emails (two each from GitHub, LinkedIn, and Instagram), platform metadata with real profile URLs and a WhatsApp contact URL (`wa.me/6289627030604`), and pure folder/search helpers; a Zod contact schema with mailto helpers lives in `src/features/mail/lib/contact.ts`. No real messages are sent.
 - `MailApp` uses container queries on the window root (`@container/mail`): below `@xl/mail` (576px) the rail swaps between list and reader panes (`Back` returns to the list); wider windows show rail, list, and reader together. Do not use viewport `useIsMobile` here.
 - `useMailStore` persists only `readIds`, `starredIds`, and `trashedIds` in `"mail"` (`localStorage`/memory fallback). Opening an unread message marks it read; reader actions toggle read/star and trash/restore, selecting the next visible message after removal. Search filters across subject, body, bullets, and platform metadata.
@@ -162,7 +176,7 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 
 ### Terminal & Session
 
-- **Terminal:** Lazy-loaded in `AppWindow` through shared `TerminalSurface` + `useXterm` (with `useTerminalHost` sharing effect-to-store wiring between the Terminal app and Code terminal panes) (`@xterm/xterm` + `@xterm/addon-fit`, `ResizeObserver`, and `MutationObserver`) over `src/lib/terminal/terminal-shell.ts`; the same surface is embedded in Code. Supports line editing, history, tab completion, fake filesystem, and commands `theme` (`light`/`dark`), `open` (finder, browser, code, notes, mail), `exit`, and `skills`. Shares generated skill files from `src/lib/skills/files.ts`: `ls` lists `skills/` and `skills.json`, `ls skills` lists category filenames, `cat skills.json`/`cat skills/<file>` prints generated contents, and `skills` defaults to `--list` with `--json` and `--category <frontend|backend|tools>` options plus usage errors for bad flags/categories. `skills` is in `COMMAND_NAMES` and help.
+- **Terminal:** Lazy-loaded in `AppWindow` through shared `TerminalSurface` + `useXterm` (with `useTerminalHost` sharing effect-to-store wiring between the Terminal app and Code terminal panes) (`@xterm/xterm` + `@xterm/addon-fit`, `ResizeObserver`, and `MutationObserver`) over `src/lib/terminal/terminal-shell.ts`; the same surface is embedded in Code. Supports line editing, history, tab completion, fake filesystem, and commands `theme` (`light`/`dark`), `open` (finder, browser, code, library, mail), `exit`, and `skills`. Shares generated skill files from `src/lib/skills/files.ts`: `ls` lists `skills/` and `skills.json`, `ls skills` lists category filenames, `cat skills.json`/`cat skills/<file>` prints generated contents, and `skills` defaults to `--list` with `--json` and `--category <frontend|backend|tools>` options plus usage errors for bad flags/categories. `skills` is in `COMMAND_NAMES` and help.
 - **Session:** Control center Settings/Session opens the Lock/Logout/Shutdown overlay (`Esc`/`L`/`O`/`S`; Logout/Shutdown require a second click to confirm). Overlay open state is transient in `useSessionStore` (`sessionActionsOpen`) and reset on screen transitions. Lock screen validates password via `isPasswordHash`, displays `getDeviceName()`, and notes fingerprint status (`fingerprintEnabled`). Auto-lock runs after `AUTO_LOCK_MS` (15 min) via `useAutoLock` unless `caffeine` is active, persisting activity in `"auto-lock-activity"`. Shutdown tries `window.close()` and falls back to `about:blank`.
 
 ## Testing & Deployment

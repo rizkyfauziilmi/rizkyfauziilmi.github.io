@@ -7,10 +7,7 @@ import { Card } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { DockItem } from "@/features/dock/components/dock-item"
-import {
-  DOCK_WIDTH,
-  useDockVisibility,
-} from "@/features/dock/hooks/use-dock-visibility"
+import { useDockVisibility } from "@/features/dock/hooks/use-dock-visibility"
 import { APPS } from "@/lib/window/apps"
 import { getDockInstances } from "@/features/dock/lib/dock"
 import { cn } from "@/lib/utils"
@@ -41,14 +38,16 @@ export function Dock() {
       <Card
         ref={cardRef}
         variant="dock"
-        style={{ width: DOCK_WIDTH }}
         onMouseMove={(event) => {
           if (!hidden) mouseX.set(event.clientX)
         }}
         onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
         aria-hidden={hidden}
         inert={hidden}
-        className={cn(hidden ? "pointer-events-none" : "pointer-events-auto")}
+        className={cn(
+          "w-fit",
+          hidden ? "pointer-events-none" : "pointer-events-auto"
+        )}
       >
         <TooltipProvider>
           <ul

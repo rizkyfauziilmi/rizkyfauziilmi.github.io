@@ -1,6 +1,6 @@
 /** Identifiers for every app that can appear in the dock or window manager. */
 export type AppId =
-  "finder" | "browser" | "code" | "terminal" | "notes" | "mail"
+  "finder" | "browser" | "code" | "terminal" | "library" | "mail"
 
 export type DockApp = {
   id: AppId
@@ -27,9 +27,8 @@ export const APPS: DockApp[] = [
     label: "Terminal",
   },
   {
-    id: "notes",
-    label: "Notes",
-    // TODO: notes app with bio, work history, and short write-ups.
+    id: "library",
+    label: "Library",
   },
   {
     id: "mail",

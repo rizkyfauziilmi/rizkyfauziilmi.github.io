@@ -32,11 +32,11 @@ describe("useTerminalHost", () => {
     expect(result.current.username).toBe(USER.username)
 
     act(() => {
-      result.current.onEffect({ type: "openApp", appId: "notes" })
+      result.current.onEffect({ type: "openApp", appId: "library" })
     })
     expect(
       Object.values(useWindowStore.getState().windows).some(
-        (win) => win.appId === "notes"
+        (win) => win.appId === "library"
       )
     ).toBe(true)
 

@@ -100,7 +100,7 @@ describe("WindowLayer", () => {
   })
 
   it("renders visible windows, focus state, snap previews, and locked body styles", () => {
-    useWindowStore.getState().openWindow("notes")
+    useWindowStore.getState().openWindow("library")
     useWindowStore.getState().openWindow("browser")
     const [first, second] = Object.values(useWindowStore.getState().windows)
     useWindowStore.getState().minimizeWindow(second.id)
@@ -140,9 +140,9 @@ describe("WindowLayer", () => {
   })
 
   it("renders the default content without a renderApp callback", () => {
-    useWindowStore.getState().openWindow("notes")
+    useWindowStore.getState().openWindow("library")
     render(<WindowLayer />)
 
-    expect(screen.getByRole("dialog", { name: "Notes" })).toBeInTheDocument()
+    expect(screen.getByRole("dialog", { name: "Library" })).toBeInTheDocument()
   })
 })

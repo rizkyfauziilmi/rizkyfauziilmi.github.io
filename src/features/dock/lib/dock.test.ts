@@ -26,7 +26,7 @@ describe("getDockInstances", () => {
       a: makeWindow("a", { zIndex: 3 }),
       b: makeWindow("b", { zIndex: 2 }),
       c: makeWindow("c", { zIndex: 1, minimized: true }),
-      other: makeWindow("other", { appId: "notes" }),
+      other: makeWindow("other", { appId: "library" }),
     }
 
     expect(getDockInstances(windows, "a", "finder")).toEqual([

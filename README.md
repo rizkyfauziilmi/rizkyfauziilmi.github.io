@@ -48,8 +48,9 @@
 - **Code** — lazy VS Code–style virtual workspace for skills with file explorer, tabs, Shiki syntax highlighting (JSON, YAML, Markdown, TypeScript), sanitized Markdown README preview, and an integrated lazy terminal panel (`Ctrl+\`` or status bar toggle) with multiple terminal tabs, horizontal/vertical split panes, a status-bar terminal count badge, and remembered open state, terminal list, split pane sizes, and panel sizes across minimize/restore.
 - **Terminal** — lazy xterm.js shell with fake filesystem, history, tab completion, persistent sessions, shared skill files (`ls`, `cat`, `skills`), and `theme`/`open`/`exit` commands.
 - **Mail** — simulated inbox from GitHub, LinkedIn, and Instagram with folder rail, search, read/unread and star actions, account cards linking real profiles, and a contact view with WhatsApp plus a validated `mailto:` form and social links.
+- **Library** — personal reading journal with shelf rail, searchable and sortable book catalog, grid/list layout toggle, cover fallbacks, synopsis, ratings, reviews, and per-window persisted shelf/search/sort/layout/selection state across minimize and reload.
 - **Session** — lock screen with SHA-256 password, user chooser, logout, shutdown, 15-minute auto-lock, and persisted settings/theme/session.
-- **Pending** — Finder and Notes apps, workspace isolation, settings app, Bluetooth submenu, fingerprint unlock, mobile layout.
+- **Pending** — Finder app, workspace isolation, settings app, Bluetooth submenu, fingerprint unlock, mobile layout.
 
 ## Getting started
 
@@ -76,7 +77,7 @@ No environment variables are required.
 | `pnpm typecheck`                   | Run `tsc --noEmit` (root config only; see note)   |
 | `pnpm check`                       | Format check, typecheck, lint, coverage, build    |
 
-Notes:
+Good to know:
 
 - `pnpm build` runs `tsc -b`, which is the real type-check against `src/`. The root `tsconfig.json` only holds project references, so `pnpm typecheck` checks no source files.
 - `pnpm install` sets `core.hooksPath` to `.githooks`; the pre-commit hook runs `pnpm check`.
@@ -100,6 +101,7 @@ src/
     browser/         KSE fake browser: shell, pages (with integrated error page), search, project, shared components; lib/ (readme, snake), hooks/ (project README, synthetic load)
     code/            virtual IDE: explorer, tabs, highlighted file viewer, Markdown preview, Shiki highlighter, terminal panel
     dock/            dock rendering, items, visibility; lib/dock
+    library/         reading journal with shelf rail, catalog, covers, ratings, and book detail
     mail/            simulated inbox rail, list, reader, contact view, and contact form; lib/contact validation
     osd/             setting-change OSD
     session/         lock, logout, shutdown, auto-lock, session actions host (screens, actions components)
@@ -113,6 +115,7 @@ src/
     browser/         browser, projects
     code/            virtual workspace files and editor session helpers
     common/          date, initials, markdown, DOM helpers
+    library/         reading list data and shelf/filter/sort helpers
     mail/            platforms, seeded emails, folder/search helpers
     session/         password, profile, session
     skills/          skill data and generated JSON/YAML/Markdown files
@@ -120,7 +123,7 @@ src/
     terminal/        terminal shell
     window/          apps, window geometry/layout
     utils.ts         shared `cn` helper
-  store/             Zustand stores and persistence (`settings`, `windows`, `session`, `browser`, `editor`, `terminal`, `mail`, `storage`)
+  store/             Zustand stores and persistence (`settings`, `windows`, `session`, `browser`, `editor`, `terminal`, `library`, `mail`, `storage`)
   App.tsx            desktop/mobile gate
   main.tsx           entry, wraps `App` in `ThemeProvider`
   index.css          Tailwind v4 styles, theme tokens, wallpaper variable

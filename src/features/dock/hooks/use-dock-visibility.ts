@@ -3,22 +3,21 @@ import * as React from "react"
 import { rectsOverlap, type Bounds } from "@/lib/window/window-geometry"
 import type { AppWindow } from "@/store/windows"
 
-/** Fixed width of the dock card in viewport pixels. */
-export const DOCK_WIDTH = 416
 // Matches `bottom-3` on the dock wrapper.
 const DOCK_BOTTOM_OFFSET = 12
+const INITIAL_CARD_SIZE = { width: 0, height: 0 }
 
 /**
- * Measures the dock against the viewport and hides it when a visible window
- * overlaps it. The dock peeks back when the pointer approaches its hidden
- * area. Returns a ref for the dock card and the current hidden state.
+ * Measures the content-sized dock card against the viewport and hides it when
+ * a visible window overlaps it. The dock peeks back when the pointer approaches
+ * its hidden area. Returns a ref for the dock card and the current hidden state.
  */
 export function useDockVisibility(
   windows: Record<string, AppWindow>,
   bounds: Bounds
 ) {
   const cardRef = React.useRef<HTMLDivElement>(null)
-  const [cardHeight, setCardHeight] = React.useState(0)
+  const [cardSize, setCardSize] = React.useState(INITIAL_CARD_SIZE)
   const [viewport, setViewport] = React.useState(() => ({
     width: typeof window === "undefined" ? 1280 : window.innerWidth,
     height: typeof window === "undefined" ? 720 : window.innerHeight,
@@ -27,7 +26,14 @@ export function useDockVisibility(
   React.useEffect(() => {
     const card = cardRef.current
     if (!card) return
-    const update = () => setCardHeight(card.offsetHeight)
+    const update = () =>
+      setCardSize((current) => {
+        const width = card.offsetWidth
+        const height = card.offsetHeight
+        return current.width === width && current.height === height
+          ? current
+          : { width, height }
+      })
     update()
     const observer = new ResizeObserver(update)
     observer.observe(card)
@@ -50,13 +56,13 @@ export function useDockVisibility(
   // Window rects are relative to the desktop bounds; the dock is measured in
   // viewport pixels, so add bounds.left/top before testing overlap.
   const dockRect = {
-    x: (viewport.width - DOCK_WIDTH) / 2,
-    y: viewport.height - DOCK_BOTTOM_OFFSET - cardHeight,
-    width: DOCK_WIDTH,
-    height: cardHeight,
+    x: (viewport.width - cardSize.width) / 2,
+    y: viewport.height - DOCK_BOTTOM_OFFSET - cardSize.height,
+    width: cardSize.width,
+    height: cardSize.height,
   }
   const overlaps =
-    cardHeight > 0 &&
+    cardSize.height > 0 &&
     Object.values(windows).some(
       (win) =>
         !win.minimized &&

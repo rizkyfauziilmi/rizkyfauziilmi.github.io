@@ -172,14 +172,17 @@ describe("terminal shell", () => {
     state = result.state
     expect(result.output).toContain("show this help")
     expect(result.output).toContain("Profile details stay")
+    expect(result.output).toContain("finder | browser | code | library | mail")
 
     result = run(state, "ls")
     state = result.state
+    expect(result.output).toContain("library/")
     expect(result.output).toContain("secret.txt")
 
     result = run(state, "cat secret.txt")
     state = result.state
     expect(result.output).toContain("You found the terminal.")
+    expect(result.output).toContain("Finder, Library, Mail, and Browser.")
 
     result = run(state, "cat nope")
     state = result.state
@@ -265,8 +268,8 @@ describe("terminal shell", () => {
     expect(result.effects).toEqual([])
     expect(result.output).toContain("usage: theme [light|dark]")
 
-    result = run(result.state, "open notes")
-    expect(result.effects).toEqual([{ type: "openApp", appId: "notes" }])
+    result = run(result.state, "open library")
+    expect(result.effects).toEqual([{ type: "openApp", appId: "library" }])
 
     result = run(result.state, "open code")
     expect(result.effects).toEqual([{ type: "openApp", appId: "code" }])
@@ -275,6 +278,9 @@ describe("terminal shell", () => {
     result = run(result.state, "open terminal")
     expect(result.effects).toEqual([])
     expect(result.output).toContain("open: unknown app 'terminal'")
+    expect(result.output).toContain(
+      "Try finder, browser, code, library, or mail."
+    )
 
     result = run(result.state, "exit")
     expect(result.effects).toEqual([{ type: "closeWindow" }])

@@ -1,6 +1,7 @@
 import type { AppId } from "@/lib/window/apps"
 
 import { useEditorStore } from "@/store/editor"
+import { useLibraryStore } from "@/store/library"
 import { useWindowStore, type AppWindow } from "@/store/windows"
 
 function windowsList() {
@@ -57,7 +58,7 @@ describe("window store", () => {
   })
 
   it("saves restore rect on maximize and restores it on unmaximize", () => {
-    const win = open("notes")
+    const win = open("library")
     const original = {
       x: win.x,
       y: win.y,
@@ -78,7 +79,7 @@ describe("window store", () => {
   })
 
   it("restores maximized and snapped windows without a saved restore rect", () => {
-    const win = open("notes")
+    const win = open("library")
     useWindowStore.setState((state) => ({
       windows: {
         ...state.windows,
@@ -118,7 +119,7 @@ describe("window store", () => {
   })
 
   it("restores a maximized window to an explicit rect when anchored", () => {
-    const win = open("notes")
+    const win = open("library")
     useWindowStore.getState().toggleMaximize(win.id)
     useWindowStore.getState().toggleMaximize(win.id, {
       x: 420,
@@ -132,7 +133,7 @@ describe("window store", () => {
   })
 
   it("snaps, keeps the original restore rect, and unsnaps", () => {
-    const win = open("notes")
+    const win = open("library")
     const original = {
       x: win.x,
       y: win.y,
@@ -171,7 +172,7 @@ describe("window store", () => {
   })
 
   it("recomputes snapped windows when bounds change", () => {
-    const win = open("notes")
+    const win = open("library")
     useWindowStore.getState().snapWindow(win.id, "top-left")
     useWindowStore.getState().setBounds({
       left: 0,
@@ -189,7 +190,7 @@ describe("window store", () => {
   })
 
   it("maximizes a snapped window and restores to the snapped rect", () => {
-    const win = open("notes")
+    const win = open("library")
     useWindowStore.getState().snapWindow(win.id, "left")
     useWindowStore.getState().toggleMaximize(win.id)
     expect(useWindowStore.getState().windows[win.id]).toMatchObject({
@@ -212,7 +213,7 @@ describe("window store", () => {
   })
 
   it("clears snapped state when resized", () => {
-    const win = open("notes")
+    const win = open("library")
     useWindowStore.getState().snapWindow(win.id, "left")
     useWindowStore.getState().resizeWindow(win.id, {
       x: 0,
@@ -238,7 +239,7 @@ describe("window store", () => {
   })
 
   it("resizes adjacent snapped windows on the dragged edge", () => {
-    const left = open("notes")
+    const left = open("library")
     const right = open("browser")
     useWindowStore.getState().snapWindow(left.id, "left")
     useWindowStore.getState().snapWindow(right.id, "right")
@@ -265,7 +266,7 @@ describe("window store", () => {
   })
 
   it("resizes stacked and three-window snap layouts together", () => {
-    const left = open("notes")
+    const left = open("library")
     const topRight = open("browser")
     const bottomRight = open("terminal")
     useWindowStore.getState().snapWindow(left.id, "left")
@@ -328,7 +329,7 @@ describe("window store", () => {
   })
 
   it("stops coupled resize at the neighbor minimum size", () => {
-    const left = open("notes")
+    const left = open("library")
     const right = open("browser")
     useWindowStore.getState().snapWindow(left.id, "left")
     useWindowStore.getState().snapWindow(right.id, "right")
@@ -341,7 +342,7 @@ describe("window store", () => {
   })
 
   it("clamps normal and maximized windows when bounds shrink", () => {
-    const normal = open("notes")
+    const normal = open("library")
     const maximized = open("mail")
     useWindowStore.getState().toggleMaximize(maximized.id)
     useWindowStore.getState().setBounds({
@@ -362,7 +363,7 @@ describe("window store", () => {
   })
 
   it("clamps stored restore rects when bounds shrink", () => {
-    const normal = open("notes")
+    const normal = open("library")
     const maximized = open("mail")
     const snapped = open("code")
     useWindowStore.getState().toggleMaximize(maximized.id)
@@ -487,6 +488,24 @@ describe("window store", () => {
     expect(useEditorStore.getState().sessions).toEqual({})
   })
 
+  it("creates library sessions with library windows and cleans them up", () => {
+    const first = open("library")
+    const second = open("library")
+    expect(useLibraryStore.getState().sessions[first.id]).toBeDefined()
+    expect(useLibraryStore.getState().sessions[second.id]).toBeDefined()
+
+    useWindowStore.getState().closeWindow(first.id)
+    expect(useLibraryStore.getState().sessions[first.id]).toBeUndefined()
+    expect(useLibraryStore.getState().sessions[second.id]).toBeDefined()
+
+    useWindowStore.getState().quitApp("library")
+    expect(useLibraryStore.getState().sessions).toEqual({})
+
+    open("library")
+    useWindowStore.getState().resetWindows()
+    expect(useLibraryStore.getState().sessions).toEqual({})
+  })
+
   it("allows dragging past edges while keeping the title bar reachable", () => {
     const win = open("finder")
     useWindowStore.getState().moveWindow(win.id, -5000, 5000)
@@ -575,7 +594,7 @@ describe("window store guards", () => {
     useWindowStore.getState().openWindow("missing" as AppId)
     expect(windowsList()).toHaveLength(0)
 
-    const win = open("notes")
+    const win = open("library")
     const before = { ...useWindowStore.getState().windows[win.id] }
     useWindowStore.getState().closeWindow("missing")
     useWindowStore.getState().minimizeWindow("missing")
@@ -594,7 +613,7 @@ describe("window store guards", () => {
   })
 
   it("ignores geometry and focus changes for minimized or maximized windows", () => {
-    const win = open("notes")
+    const win = open("library")
     useWindowStore.getState().minimizeWindow(win.id)
     const minimized = { ...useWindowStore.getState().windows[win.id] }
     useWindowStore.getState().minimizeWindow(win.id)
@@ -651,7 +670,7 @@ describe("window store guards", () => {
   })
 
   it("keeps snapped geometry unchanged when a coupled resize is a no-op", () => {
-    const left = open("notes")
+    const left = open("library")
     const right = open("browser")
     useWindowStore.getState().snapWindow(left.id, "left")
     useWindowStore.getState().snapWindow(right.id, "right")

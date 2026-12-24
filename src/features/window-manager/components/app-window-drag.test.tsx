@@ -70,7 +70,7 @@ describe("AppWindow motion drag handlers", () => {
       })
     )
 
-    useWindowStore.getState().openWindow("notes")
+    useWindowStore.getState().openWindow("library")
     const win = Object.values(useWindowStore.getState().windows)[0]
 
     render(<AppWindow win={win} bounds={bounds} focused interacting={false} />)

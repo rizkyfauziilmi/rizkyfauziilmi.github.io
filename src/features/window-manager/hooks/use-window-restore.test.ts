@@ -7,7 +7,7 @@ import { useWindowRestore } from "@/features/window-manager/hooks/use-window-res
 import type { AppId } from "@/lib/window/apps"
 import { useWindowStore } from "@/store/windows"
 
-function openWindow(appId: AppId = "notes") {
+function openWindow(appId: AppId = "library") {
   useWindowStore.getState().openWindow(appId)
   return Object.values(useWindowStore.getState().windows).at(-1)!
 }
@@ -198,7 +198,7 @@ describe("useWindowRestore", () => {
   })
 
   it("aborts the drag when the window disappears or changes state", () => {
-    const first = openWindow("notes")
+    const first = openWindow("library")
     useWindowStore.getState().toggleMaximize(first.id)
     const { motion } = createMotion()
     const startDrag = vi.fn()

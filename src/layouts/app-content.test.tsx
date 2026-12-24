@@ -20,6 +20,11 @@ vi.mock("@/features/code/components/code-app", () => ({
     <p>{`code:${windowId}:${String(focused)}`}</p>
   ),
 }))
+vi.mock("@/features/library/components/library-app", () => ({
+  LibraryApp: ({ windowId }: { windowId: string }) => (
+    <p>{`library:${windowId}`}</p>
+  ),
+}))
 vi.mock("@/features/mail/components/mail-app", () => ({
   MailApp: () => <p>mail-app</p>,
 }))
@@ -66,6 +71,12 @@ describe("renderAppContent", () => {
     expect(await screen.findByText("code:window-1:false")).toBeInTheDocument()
   })
 
+  it("loads the library app", async () => {
+    render(renderAppContent(makeWindow("library"), false))
+    expect(screen.getByText(/Loading library\.\.\./)).toBeInTheDocument()
+    expect(await screen.findByText("library:window-1")).toBeInTheDocument()
+  })
+
   it("loads the mail app", async () => {
     render(renderAppContent(makeWindow("mail"), false))
     expect(screen.getByText(/Loading mail\.\.\./)).toBeInTheDocument()
@@ -73,12 +84,7 @@ describe("renderAppContent", () => {
   })
 
   it("renders nothing for apps without content", () => {
-    const { container } = render(
-      <>
-        {renderAppContent(makeWindow("finder"), false)}
-        {renderAppContent(makeWindow("notes"), false)}
-      </>
-    )
+    const { container } = render(renderAppContent(makeWindow("finder"), false))
     expect(container).toBeEmptyDOMElement()
   })
 })
