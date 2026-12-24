@@ -1,5 +1,3 @@
-import { describe, expect, it } from "vitest"
-
 import { decodeHash, slugifyHeading } from "@/lib/common/markdown"
 
 describe("slugifyHeading", () => {

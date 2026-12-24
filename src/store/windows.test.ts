@@ -1,5 +1,3 @@
-import { describe, expect, it } from "vitest"
-
 import type { AppId } from "@/lib/window/apps"
 
 import { useEditorStore } from "@/store/editor"

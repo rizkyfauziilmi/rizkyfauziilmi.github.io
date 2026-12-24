@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, it } from "vitest"
 
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { MailApp } from "@/features/mail/components/mail-app"

@@ -1,5 +1,3 @@
-import { describe, expect, it } from "vitest"
-
 import { MACHINE, USER } from "@/lib/session/profile"
 import { SKILL_FILES, SKILL_FILE_BY_PATH } from "@/lib/skills/files"
 import { SKILL_CATEGORIES } from "@/lib/skills/skills"

@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
 
 import { SnakeGame } from "@/features/browser/components/pages/snake-game"
 

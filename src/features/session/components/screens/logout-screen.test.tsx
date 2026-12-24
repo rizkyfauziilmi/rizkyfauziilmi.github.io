@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
 
 import { LogoutScreen } from "@/features/session/components/screens/logout-screen"
 import { getInitials } from "@/lib/common/initials"

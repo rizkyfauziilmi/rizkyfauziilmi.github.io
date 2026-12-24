@@ -1,5 +1,3 @@
-import { describe, expect, it } from "vitest"
-
 import { MACHINE, USER } from "@/lib/session/profile"
 import { useTerminalStore } from "@/store/terminal"
 import { useWindowStore } from "@/store/windows"

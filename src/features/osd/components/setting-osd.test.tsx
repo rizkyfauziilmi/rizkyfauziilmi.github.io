@@ -7,7 +7,6 @@ import {
   WifiLow,
   WifiOff,
 } from "lucide-react"
-import { describe, expect, it } from "vitest"
 
 import {
   getSettingOsdContent,

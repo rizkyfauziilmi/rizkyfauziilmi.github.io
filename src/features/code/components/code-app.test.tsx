@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { render, screen, within } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
 
 import { CodeApp } from "@/features/code/components/code-app"
 import { CodeFileViewer } from "@/features/code/components/code-file-viewer"

@@ -1,6 +1,5 @@
 import "@testing-library/jest-dom/vitest"
 import { cleanup } from "@testing-library/react"
-import { afterEach, vi } from "vitest"
 
 // Load __mocks__/zustand.ts so every store resets after each test.
 vi.mock("zustand")

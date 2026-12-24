@@ -1,5 +1,3 @@
-import { describe, expect, it } from "vitest"
-
 import {
   buildSearchUrl,
   EMPTY_SITE_FILTERS,

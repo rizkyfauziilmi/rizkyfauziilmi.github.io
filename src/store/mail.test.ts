@@ -1,5 +1,3 @@
-import { describe, expect, it } from "vitest"
-
 import { createInitialMailState } from "@/lib/mail/mail"
 import { useMailStore } from "@/store/mail"
 

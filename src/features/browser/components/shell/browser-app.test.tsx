@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { render, screen, within } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
 
 import { BrowserWorkspace } from "@/features/browser/components/shell/browser-app"
 import {

@@ -1,5 +1,3 @@
-import { describe, expect, it } from "vitest"
-
 import { createInitialEditorSession } from "@/lib/code/session"
 import { useEditorStore } from "@/store/editor"
 

@@ -1,5 +1,3 @@
-import { describe, expect, it } from "vitest"
-
 import { KSE_HOME_URL, buildSearchUrl } from "@/lib/browser/browser"
 import { useBrowserStore } from "@/store/browser"
 import { useSettingsStore } from "@/store/settings"

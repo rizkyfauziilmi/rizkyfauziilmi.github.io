@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
 
 import { ProjectReadme } from "@/features/browser/components/project/project-readme"
 import {
