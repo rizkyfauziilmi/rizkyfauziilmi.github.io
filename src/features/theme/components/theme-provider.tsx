@@ -7,7 +7,7 @@ import {
   getSystemTheme,
   isTheme,
   type Theme,
-} from "@/lib/theme"
+} from "@/lib/system/theme"
 
 type ThemeProviderProps = {
   children: React.ReactNode

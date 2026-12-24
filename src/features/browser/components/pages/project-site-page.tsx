@@ -12,9 +12,9 @@ import {
   ACCENT_TILE,
   SiteMark,
 } from "@/features/browser/components/shared/site-mark"
-import { buildSearchUrl, getSiteAddress } from "@/lib/browser"
-import type { SiteEntry } from "@/lib/projects"
-import { fetchProjectReadme } from "@/lib/readme"
+import { buildSearchUrl, getSiteAddress } from "@/lib/browser/browser"
+import type { SiteEntry } from "@/lib/browser/projects"
+import { fetchProjectReadme } from "@/lib/browser/readme"
 import { cn } from "@/lib/utils"
 
 type ProjectSitePageProps = {

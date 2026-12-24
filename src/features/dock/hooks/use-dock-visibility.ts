@@ -1,6 +1,6 @@
 import * as React from "react"
 
-import { rectsOverlap, type Bounds } from "@/lib/window-geometry"
+import { rectsOverlap, type Bounds } from "@/lib/window/window-geometry"
 import type { AppWindow } from "@/store/windows"
 
 export const DOCK_WIDTH = 360

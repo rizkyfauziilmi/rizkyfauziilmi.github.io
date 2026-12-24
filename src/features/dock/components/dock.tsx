@@ -8,8 +8,8 @@ import {
   DOCK_WIDTH,
   useDockVisibility,
 } from "@/features/dock/hooks/use-dock-visibility"
-import { APPS } from "@/lib/apps"
-import { getDockInstances } from "@/lib/dock"
+import { APPS } from "@/lib/window/apps"
+import { getDockInstances } from "@/lib/window/dock"
 import { cn } from "@/lib/utils"
 import { useWindowStore } from "@/store/windows"
 

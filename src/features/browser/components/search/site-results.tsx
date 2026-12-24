@@ -3,8 +3,8 @@ import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { SiteMark } from "@/features/browser/components/shared/site-mark"
 import { StackBadge } from "@/features/browser/components/project/stack-badge"
-import { getSiteAddress, highlightTerms } from "@/lib/browser"
-import type { SiteEntry } from "@/lib/projects"
+import { getSiteAddress, highlightTerms } from "@/lib/browser/browser"
+import type { SiteEntry } from "@/lib/browser/projects"
 
 type SiteResultsProps = {
   sites: SiteEntry[]

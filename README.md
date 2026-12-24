@@ -97,7 +97,14 @@ src/
     window-manager/  window layer, drag/resize/restore hooks
   hooks/             shared hooks (`use-mobile`)
   layouts/           desktop shell composition
-  lib/               framework-free domain logic (apps, browser, dock, initials, network, password, profile, projects, readme, snake, terminal shell, window geometry/layout, session, theme, date)
+  lib/               framework-free domain logic
+    browser/         browser, projects, readme, snake
+    common/          date, initials
+    session/         password, profile, session
+    system/          network, theme
+    terminal/        terminal shell
+    window/          apps, dock, window geometry/layout
+    utils.ts         shared `cn` helper
   store/             Zustand stores and persistence (`settings`, `windows`, `session`, `browser`, `terminal`, `storage`)
   App.tsx            desktop/mobile gate
   main.tsx           entry, wraps `App` in `ThemeProvider`

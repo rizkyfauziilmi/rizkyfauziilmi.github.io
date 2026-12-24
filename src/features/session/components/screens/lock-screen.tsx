@@ -11,9 +11,9 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 import { ShutdownButton } from "@/features/session/components/actions/shutdown-button"
-import { getInitials } from "@/lib/initials"
-import { getDeviceName, type SessionUser } from "@/lib/profile"
-import { isLockScreenPassword } from "@/lib/session"
+import { getInitials } from "@/lib/common/initials"
+import { getDeviceName, type SessionUser } from "@/lib/session/profile"
+import { isLockScreenPassword } from "@/lib/session/session"
 import { useSessionStore } from "@/store/session"
 import { useSettingsStore } from "@/store/settings"
 

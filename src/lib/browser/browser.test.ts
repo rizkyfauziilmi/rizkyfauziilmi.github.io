@@ -16,14 +16,14 @@ import {
   resolveBrowserInput,
   resolveBrowserUrl,
   searchSites,
-} from "@/lib/browser"
+} from "@/lib/browser/browser"
 import {
   PROJECT_SITES,
   SITES,
   STACK_SLUGS,
   SUGGESTED_QUERIES,
   THEME_SLUGS,
-} from "@/lib/projects"
+} from "@/lib/browser/projects"
 
 describe("KSE URLs", () => {
   it("normalizes queries and encodes search URLs", () => {

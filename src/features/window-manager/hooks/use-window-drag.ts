@@ -3,7 +3,7 @@ import { useDragControls } from "motion/react"
 
 import type { WindowMotion } from "@/features/window-manager/hooks/use-window-motion"
 import { useWindowRestore } from "@/features/window-manager/hooks/use-window-restore"
-import { detectSnapZone } from "@/lib/window-geometry"
+import { detectSnapZone } from "@/lib/window/window-geometry"
 import { useWindowStore, type AppWindow } from "@/store/windows"
 
 export function useWindowDrag(win: AppWindow, motion: WindowMotion) {

@@ -23,7 +23,7 @@ import {
   formatTime,
   formatTriggerLabel,
   formatWeekdayName,
-} from "@/lib/date"
+} from "@/lib/common/date"
 
 export function CalendarMenu() {
   const [today] = React.useState(() => new Date())

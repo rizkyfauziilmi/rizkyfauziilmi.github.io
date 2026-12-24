@@ -14,7 +14,7 @@ import {
   useComboboxAnchor,
 } from "@/components/ui/combobox"
 import { TechIcon } from "@/features/browser/components/project/tech-icon"
-import type { SiteFilterOptions, SiteFilters } from "@/lib/browser"
+import type { SiteFilterOptions, SiteFilters } from "@/lib/browser/browser"
 
 type ProjectFiltersProps = {
   options: SiteFilterOptions

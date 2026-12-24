@@ -7,7 +7,7 @@ import {
   readLastActivity,
   resolveAutoLockStart,
   writeLastActivity,
-} from "@/lib/session"
+} from "@/lib/session/session"
 
 describe("session helpers", () => {
   it("uses a 15 minute auto-lock timeout", () => {

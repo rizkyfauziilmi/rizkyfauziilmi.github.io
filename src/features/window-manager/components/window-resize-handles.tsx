@@ -1,7 +1,7 @@
 import type { PointerEvent } from "react"
 
 import { RESIZE_HANDLES } from "@/features/window-manager/resize-config"
-import type { ResizeDirection } from "@/lib/window-geometry"
+import type { ResizeDirection } from "@/lib/window/window-geometry"
 import { cn } from "@/lib/utils"
 
 export function WindowResizeHandles({

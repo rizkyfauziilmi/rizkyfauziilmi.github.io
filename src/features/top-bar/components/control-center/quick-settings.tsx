@@ -47,7 +47,7 @@ import {
   getWifiSignalIcon,
   isWifiPassword,
   type WifiNetwork,
-} from "@/lib/network"
+} from "@/lib/system/network"
 import type { ToggleKey, ToggleState } from "@/store/settings"
 
 type QuickSetting = {

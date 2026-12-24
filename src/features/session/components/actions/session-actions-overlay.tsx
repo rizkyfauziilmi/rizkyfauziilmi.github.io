@@ -2,9 +2,9 @@ import * as React from "react"
 import { Lock, LogOut, Power } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { formatSessionTime } from "@/lib/date"
-import { MACHINE, USER } from "@/lib/profile"
-import { isEditableTarget } from "@/lib/theme"
+import { formatSessionTime } from "@/lib/common/date"
+import { MACHINE, USER } from "@/lib/session/profile"
+import { isEditableTarget } from "@/lib/system/theme"
 
 type SessionActionsOverlayProps = {
   open: boolean

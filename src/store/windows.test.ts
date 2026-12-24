@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest"
 
-import type { AppId } from "@/lib/apps"
+import type { AppId } from "@/lib/window/apps"
 
 import { useWindowStore, type AppWindow } from "@/store/windows"
 

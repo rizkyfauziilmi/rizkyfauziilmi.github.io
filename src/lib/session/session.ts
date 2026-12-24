@@ -1,5 +1,5 @@
-import { isPasswordHash } from "@/lib/password"
-import { USER, USERS, type SessionUser } from "@/lib/profile"
+import { isPasswordHash } from "@/lib/session/password"
+import { USER, USERS, type SessionUser } from "@/lib/session/profile"
 
 export const AUTO_LOCK_MS = 15 * 60 * 1000
 

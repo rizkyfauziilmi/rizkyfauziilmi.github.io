@@ -15,7 +15,7 @@ import {
   isBarrelRollQuery,
   searchSites,
   type SiteFilters,
-} from "@/lib/browser"
+} from "@/lib/browser/browser"
 
 type KseSearchPageProps = {
   query: string

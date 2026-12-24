@@ -13,8 +13,8 @@ import {
   ItemTitle,
 } from "@/components/ui/item"
 import { ShutdownButton } from "@/features/session/components/actions/shutdown-button"
-import { getInitials } from "@/lib/initials"
-import { getDeviceName, USERS } from "@/lib/profile"
+import { getInitials } from "@/lib/common/initials"
+import { getDeviceName, USERS } from "@/lib/session/profile"
 import { useSessionStore } from "@/store/session"
 
 export function LogoutScreen() {

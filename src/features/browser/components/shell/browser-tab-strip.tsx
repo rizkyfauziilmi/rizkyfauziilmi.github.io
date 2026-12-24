@@ -16,7 +16,7 @@ import {
   getPageTitle,
   resolveBrowserUrl,
   type BrowserPage,
-} from "@/lib/browser"
+} from "@/lib/browser/browser"
 import { cn } from "@/lib/utils"
 import { useBrowserStore, type BrowserSession } from "@/store/browser"
 

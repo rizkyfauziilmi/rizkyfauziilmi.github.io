@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { getInitials } from "@/lib/initials"
+import { getInitials } from "@/lib/common/initials"
 
 describe("getInitials", () => {
   it("builds initials from each word in the name", () => {

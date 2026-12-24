@@ -1,4 +1,4 @@
-import type { ResizeDirection } from "@/lib/window-geometry"
+import type { ResizeDirection } from "@/lib/window/window-geometry"
 
 export const RESIZE_CURSORS: Record<ResizeDirection, string> = {
   n: "ns-resize",

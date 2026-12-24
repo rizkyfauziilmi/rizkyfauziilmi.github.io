@@ -15,7 +15,7 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu"
-import type { DockInstance } from "@/lib/dock"
+import type { DockInstance } from "@/lib/window/dock"
 import { cn } from "@/lib/utils"
 
 const BASE_ITEM_WIDTH = 44

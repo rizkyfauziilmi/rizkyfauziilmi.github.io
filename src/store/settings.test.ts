@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest"
 
-import { DEFAULT_WIFI_NETWORK_ID } from "@/lib/network"
+import { DEFAULT_WIFI_NETWORK_ID } from "@/lib/system/network"
 import { useSettingsStore } from "@/store/settings"
 
 describe("useSettingsStore", () => {

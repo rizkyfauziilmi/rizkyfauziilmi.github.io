@@ -13,9 +13,9 @@ import {
   KSE_HOME_URL,
   resolveBrowserUrl,
   type SiteFilters,
-} from "@/lib/browser"
-import { getWifiLatency } from "@/lib/network"
-import { PROJECT_SITES } from "@/lib/projects"
+} from "@/lib/browser/browser"
+import { getWifiLatency } from "@/lib/system/network"
+import { PROJECT_SITES } from "@/lib/browser/projects"
 import { useBrowserStore, type BrowserSession } from "@/store/browser"
 import { useSettingsStore } from "@/store/settings"
 

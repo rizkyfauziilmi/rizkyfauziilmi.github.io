@@ -4,7 +4,7 @@ import {
   SNAP_GAP,
   type Rect,
   type ResizeDirection,
-} from "@/lib/window-geometry"
+} from "@/lib/window/window-geometry"
 
 export type LayoutWindow = Rect & {
   id: string

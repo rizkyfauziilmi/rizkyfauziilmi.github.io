@@ -2,8 +2,8 @@ import { renderToString } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
 import { LogoutScreen } from "@/features/session/components/screens/logout-screen"
-import { getInitials } from "@/lib/initials"
-import { USER } from "@/lib/profile"
+import { getInitials } from "@/lib/common/initials"
+import { USER } from "@/lib/session/profile"
 
 describe("LogoutScreen", () => {
   it("renders only user selection items with the shadcn Item primitive", () => {

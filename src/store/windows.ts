@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
-import { APPS, type AppId } from "@/lib/apps"
+import { APPS, type AppId } from "@/lib/window/apps"
 import {
   clampMoveRect,
   clampRect,
@@ -12,8 +12,8 @@ import {
   type ResizeDirection,
   type SnapTarget,
   type SnapZone,
-} from "@/lib/window-geometry"
-import { resizeSnappedWindows } from "@/lib/window-layout"
+} from "@/lib/window/window-geometry"
+import { resizeSnappedWindows } from "@/lib/window/window-layout"
 import { useBrowserStore } from "@/store/browser"
 import { createPersistStorage } from "@/store/storage"
 import { useTerminalStore } from "@/store/terminal"

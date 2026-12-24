@@ -9,8 +9,12 @@ import rehypeSanitize from "rehype-sanitize"
 import remarkGfm from "remark-gfm"
 
 import { Button } from "@/components/ui/button"
-import { README_ORIGIN, resolveReadmeUrl, slugifyHeading } from "@/lib/readme"
-import type { SiteEntry } from "@/lib/projects"
+import {
+  README_ORIGIN,
+  resolveReadmeUrl,
+  slugifyHeading,
+} from "@/lib/browser/readme"
+import type { SiteEntry } from "@/lib/browser/projects"
 import { cn } from "@/lib/utils"
 
 type ProjectReadmeProps = {

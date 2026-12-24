@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 async function loadProfile() {
   vi.resetModules()
-  return import("@/lib/profile")
+  return import("@/lib/session/profile")
 }
 
 describe("profile machine detection", () => {

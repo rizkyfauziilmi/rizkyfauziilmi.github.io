@@ -22,8 +22,8 @@ import {
   getWifiNetwork,
   getWifiSignalIcon,
   type WifiStrength,
-} from "@/lib/network"
-import { getSystemTheme, type Theme } from "@/lib/theme"
+} from "@/lib/system/network"
+import { getSystemTheme, type Theme } from "@/lib/system/theme"
 import { useSettingsStore, type SettingsData } from "@/store/settings"
 
 const OSD_DURATION_MS = 1800

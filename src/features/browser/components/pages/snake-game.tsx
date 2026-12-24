@@ -18,8 +18,8 @@ import {
   stepSnake,
   type Direction,
   type SnakeState,
-} from "@/lib/snake"
-import { isEditableTarget } from "@/lib/theme"
+} from "@/lib/browser/snake"
+import { isEditableTarget } from "@/lib/system/theme"
 import { cn } from "@/lib/utils"
 
 const KEY_DIRECTIONS: Record<string, Direction> = {

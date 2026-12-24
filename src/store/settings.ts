@@ -6,7 +6,7 @@ import {
   WIFI_NETWORKS,
   canConnectWifi,
   getWifiNetwork,
-} from "@/lib/network"
+} from "@/lib/system/network"
 import { createPersistStorage } from "@/store/storage"
 
 export type ToggleKey =

@@ -1,6 +1,6 @@
 import { Wifi, WifiHigh, WifiLow, type LucideIcon } from "lucide-react"
 
-import { isPasswordHash } from "@/lib/password"
+import { isPasswordHash } from "@/lib/session/password"
 
 export type WifiStrength = 1 | 2 | 3
 

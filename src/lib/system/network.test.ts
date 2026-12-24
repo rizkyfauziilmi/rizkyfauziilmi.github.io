@@ -9,7 +9,7 @@ import {
   getWifiNetwork,
   getWifiSignalIcon,
   isWifiPassword,
-} from "@/lib/network"
+} from "@/lib/system/network"
 
 describe("wifi networks", () => {
   it("resolves networks and their synthetic load latency", () => {

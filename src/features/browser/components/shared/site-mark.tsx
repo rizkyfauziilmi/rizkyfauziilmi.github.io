@@ -1,4 +1,4 @@
-import type { SiteAccent } from "@/lib/projects"
+import type { SiteAccent } from "@/lib/browser/projects"
 import { cn } from "@/lib/utils"
 
 export const ACCENT_TILE: Record<SiteAccent, string> = {

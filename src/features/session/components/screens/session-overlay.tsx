@@ -1,7 +1,7 @@
 import { LockScreen } from "@/features/session/components/screens/lock-screen"
 import { LogoutScreen } from "@/features/session/components/screens/logout-screen"
 import { ShutdownScreen } from "@/features/session/components/screens/shutdown-screen"
-import { getUser } from "@/lib/session"
+import { getUser } from "@/lib/session/session"
 import { useSessionStore } from "@/store/session"
 
 export function SessionOverlay() {

@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
-import type { ResolvedTheme } from "@/lib/theme"
+import type { ResolvedTheme } from "@/lib/system/theme"
 import {
   appendTranscript,
   createInitialShellState,
@@ -9,7 +9,7 @@ import {
   handleTerminalInput,
   type TerminalEffect,
   type TerminalShellState,
-} from "@/lib/terminal-shell"
+} from "@/lib/terminal/terminal-shell"
 import { createPersistStorage } from "@/store/storage"
 
 export type TerminalSession = {

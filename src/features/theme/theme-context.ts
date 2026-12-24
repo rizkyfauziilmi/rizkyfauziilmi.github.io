@@ -1,6 +1,6 @@
 import * as React from "react"
 
-import type { Theme } from "@/lib/theme"
+import type { Theme } from "@/lib/system/theme"
 
 export type ThemeProviderState = {
   theme: Theme

@@ -6,7 +6,7 @@ import {
   readLastActivity,
   resolveAutoLockStart,
   writeLastActivity,
-} from "@/lib/session"
+} from "@/lib/session/session"
 import { useSessionStore } from "@/store/session"
 import { useSettingsStore } from "@/store/settings"
 

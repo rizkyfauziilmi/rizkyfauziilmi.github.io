@@ -4,7 +4,7 @@ import {
   STACK_SLUGS,
   THEME_SLUGS,
   type SiteEntry,
-} from "@/lib/projects"
+} from "@/lib/browser/projects"
 
 export const KSE_ORIGIN = "https://www.kse.com"
 export const KSE_HOME_URL = KSE_ORIGIN

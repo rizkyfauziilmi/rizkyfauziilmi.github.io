@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
-import { KSE_HOME_URL } from "@/lib/browser"
+import { KSE_HOME_URL } from "@/lib/browser/browser"
 import { useSettingsStore } from "@/store/settings"
 import { createPersistStorage } from "@/store/storage"
 

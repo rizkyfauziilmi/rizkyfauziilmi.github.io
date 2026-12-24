@@ -2,8 +2,8 @@ import * as React from "react"
 import { FitAddon } from "@xterm/addon-fit"
 import { Terminal, type ITheme } from "@xterm/xterm"
 
-import type { ResolvedTheme } from "@/lib/theme"
-import type { TerminalEffect } from "@/lib/terminal-shell"
+import type { ResolvedTheme } from "@/lib/system/theme"
+import type { TerminalEffect } from "@/lib/terminal/terminal-shell"
 import { useTerminalStore } from "@/store/terminal"
 
 type UseXtermOptions = {

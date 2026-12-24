@@ -1,7 +1,7 @@
 import * as React from "react"
 import { useMotionValue, type MotionValue } from "motion/react"
 
-import type { Rect } from "@/lib/window-geometry"
+import type { Rect } from "@/lib/window/window-geometry"
 
 export type WindowMotion = {
   x: MotionValue<number>

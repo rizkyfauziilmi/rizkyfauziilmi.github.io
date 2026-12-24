@@ -7,7 +7,7 @@ import {
   clampMoveRect,
   clampRect,
   type Rect,
-} from "@/lib/window-geometry"
+} from "@/lib/window/window-geometry"
 import { useWindowStore } from "@/store/windows"
 
 export function useWindowRestore(

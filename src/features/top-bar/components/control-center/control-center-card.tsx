@@ -15,8 +15,8 @@ import { Slider } from "@/components/ui/slider"
 import { BatteryIcon } from "@/features/top-bar/components/status/battery-icon"
 import { QuickSettingsGrid } from "@/features/top-bar/components/control-center/quick-settings"
 import { useBattery } from "@/features/top-bar/hooks/use-battery"
-import { getInitials } from "@/lib/initials"
-import { USER } from "@/lib/profile"
+import { getInitials } from "@/lib/common/initials"
+import { USER } from "@/lib/session/profile"
 import type { ToggleKey, ToggleState } from "@/store/settings"
 
 function SliderRow({

@@ -1,6 +1,6 @@
-import type { AppId } from "@/lib/apps"
-import { MACHINE, USER } from "@/lib/profile"
-import type { ResolvedTheme, Theme } from "@/lib/theme"
+import type { AppId } from "@/lib/window/apps"
+import { MACHINE, USER } from "@/lib/session/profile"
+import type { ResolvedTheme, Theme } from "@/lib/system/theme"
 
 const RESET = "\x1b[0m"
 const CLEAR_SCREEN = "\x1b[2J\x1b[H"

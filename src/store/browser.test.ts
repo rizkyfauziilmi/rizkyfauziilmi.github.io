@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 
-import { KSE_HOME_URL, buildSearchUrl } from "@/lib/browser"
-import { DEFAULT_WIFI_NETWORK_ID } from "@/lib/network"
+import { KSE_HOME_URL, buildSearchUrl } from "@/lib/browser/browser"
+import { DEFAULT_WIFI_NETWORK_ID } from "@/lib/system/network"
 import { useBrowserStore } from "@/store/browser"
 import { useSettingsStore } from "@/store/settings"
 import { useWindowStore } from "@/store/windows"

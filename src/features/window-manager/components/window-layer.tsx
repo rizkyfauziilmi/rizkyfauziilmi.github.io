@@ -2,7 +2,7 @@ import * as React from "react"
 import { AnimatePresence, motion } from "motion/react"
 
 import { AppWindow } from "@/features/window-manager/components/app-window"
-import { snapRect } from "@/lib/window-geometry"
+import { snapRect } from "@/lib/window/window-geometry"
 import { cn } from "@/lib/utils"
 import {
   useWindowStore,

@@ -6,12 +6,12 @@ import { WindowResizeHandles } from "@/features/window-manager/components/window
 import { useWindowDrag } from "@/features/window-manager/hooks/use-window-drag"
 import { useWindowMotion } from "@/features/window-manager/hooks/use-window-motion"
 import { useWindowResize } from "@/features/window-manager/hooks/use-window-resize"
-import { APPS } from "@/lib/apps"
+import { APPS } from "@/lib/window/apps"
 import {
   MIN_VISIBLE_WIDTH,
   TITLE_BAR_HEIGHT,
   type Bounds,
-} from "@/lib/window-geometry"
+} from "@/lib/window/window-geometry"
 import { cn } from "@/lib/utils"
 import {
   useWindowStore,

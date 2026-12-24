@@ -8,7 +8,7 @@ import { Brightness } from "@/features/theme/components/brightness"
 import { NightLight } from "@/features/theme/components/night-light"
 import { TopBar } from "@/features/top-bar/components/top-bar"
 import { WindowLayer } from "@/features/window-manager/components/window-layer"
-import { shutdownSite } from "@/lib/session"
+import { shutdownSite } from "@/lib/session/session"
 import { useSessionStore } from "@/store/session"
 import type { AppWindow } from "@/store/windows"
 

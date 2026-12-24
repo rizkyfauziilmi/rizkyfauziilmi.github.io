@@ -6,7 +6,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group"
-import { normalizeQuery } from "@/lib/browser"
+import { normalizeQuery } from "@/lib/browser/browser"
 import { cn } from "@/lib/utils"
 
 type KseSearchFormProps = {

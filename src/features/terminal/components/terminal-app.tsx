@@ -3,8 +3,8 @@ import * as React from "react"
 
 import { useTheme } from "@/features/theme/hooks/use-theme"
 import { useXterm } from "@/features/terminal/hooks/use-xterm"
-import { getUser } from "@/lib/session"
-import type { TerminalEffect } from "@/lib/terminal-shell"
+import { getUser } from "@/lib/session/session"
+import type { TerminalEffect } from "@/lib/terminal/terminal-shell"
 import { useSessionStore } from "@/store/session"
 import { useWindowStore } from "@/store/windows"
 

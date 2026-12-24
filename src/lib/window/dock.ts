@@ -1,4 +1,4 @@
-import type { AppId } from "@/lib/apps"
+import type { AppId } from "@/lib/window/apps"
 
 type DockWindow = {
   id: string
