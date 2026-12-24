@@ -88,6 +88,9 @@ Add shadcn components with `pnpm dlx shadcn@latest add <component>`.
 ```text
 src/
   components/        shared composite components
+    theme-provider.tsx    shared ThemeProvider + context
+    app-icon.tsx          shared app-id to Lucide icon mapping
+    wifi-signal-icon.tsx  shared Wi-Fi strength icon mapping
     markdown-preview.tsx  shared sanitized Markdown renderer (project README + Code preview)
     terminal-surface.tsx  shared xterm surface (Terminal window + Code terminal panel)
     ui/              shadcn/Base UI primitives (presentational, reusable)
@@ -97,17 +100,17 @@ src/
     dock/            dock rendering, items, visibility; lib/dock
     mail/            simulated inbox rail, list, reader, contact view, and contact form; lib/contact validation
     osd/             setting-change OSD
-    session/         lock, logout, shutdown, auto-lock (screens, actions components)
+    session/         lock, logout, shutdown, auto-lock, session actions host (screens, actions components)
     terminal/        lazy xterm.js easter egg
-    theme/           theme provider, night light, brightness
-    top-bar/         top bar with status and control-center components
+    theme/           night light, brightness
+    top-bar/         top bar with status and control-center components (quick settings, Wi-Fi panel)
     window-manager/  window layer, drag/resize/restore hooks; lib/resize-config
-  hooks/             shared hooks (`use-mobile`, `use-xterm`)
-  layouts/           desktop shell composition
+  hooks/             shared hooks (`use-mobile`, `use-xterm`, `use-theme`, `use-terminal-host`)
+  layouts/           desktop shell composition and lazy app content registry
   lib/               framework-free domain logic shared across features and stores
     browser/         browser, projects
     code/            virtual workspace files and editor session helpers
-    common/          date, initials, markdown helpers
+    common/          date, initials, markdown, DOM helpers
     mail/            platforms, seeded emails, folder/search helpers
     session/         password, profile, session
     skills/          skill data and generated JSON/YAML/Markdown files

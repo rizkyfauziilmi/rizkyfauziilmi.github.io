@@ -53,7 +53,7 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
   - `code/`:
     - `workspace.ts`: virtual workspace files (`README.md`, `profile.ts`, and generated skill files), path lookup, and explorer tree (`WORKSPACE_TREE`).
     - `session.ts`: pure per-window editor session helpers (initial state, normalize, open/select/close file, toggle folder).
-  - `common/`: `date.ts`, `initials.ts`, `markdown.ts` (heading slugs and anchor-hash decoding).
+  - `common/`: `date.ts`, `initials.ts`, `markdown.ts` (heading slugs and anchor-hash decoding), `dom.ts` (`isEditableTarget`).
   - `skills/`:
     - `skills.ts`: skill categories (`SKILL_CATEGORIES`, `Skill`), and aggregate helpers.
     - `files.ts`: deterministic JSON, YAML, Markdown, and aggregate serializers plus generated `SKILL_FILES`.
@@ -66,11 +66,14 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
     - `profile.ts`: `USER`, `MACHINE`, and `getDeviceName()`.
     - `session.ts`: auto-lock timing/activity persistence, shutdown helper, and `isLockScreenPassword`.
   - `system/`:
-    - `network.ts`: Wi-Fi catalog, latency, signal icons (`WifiLow`/`WifiHigh`/`Wifi`/`WifiOff`), password check (`isWifiPassword`), and connection eligibility (`canConnectWifi`).
+    - `network.ts`: Wi-Fi catalog, latency, password check (`isWifiPassword`), and connection eligibility (`canConnectWifi`).
     - `theme.ts`: theme types, system theme detection, and transition suppression.
   - `terminal/`: `terminal-shell.ts`.
   - `window/`: `apps.ts`, `window-geometry.ts`, `window-layout.ts`.
   - `utils.ts`: shared `cn` helper (kept at root for shadcn).
+- `src/components/theme-provider.tsx`: shared `ThemeProvider`, context, and theme state type used by the app entry and features (consumed via `useTheme`).
+- `src/components/app-icon.tsx`: shared app-id to Lucide icon mapping (`AppIcon`/`getAppIcon`) for dock and window titles.
+- `src/components/wifi-signal-icon.tsx`: shared Wi-Fi strength to Lucide signal icon mapping for OSD and control center.
 - `src/components/markdown-preview.tsx`: shared sanitized Markdown renderer for project READMEs and Code previews.
 - `src/components/terminal-surface.tsx`: shared xterm surface hosted by the Terminal app and the Code panel.
 - `src/components/ui/`: shadcn/Base UI primitives only.
@@ -78,12 +81,13 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
   - `browser/`: `shell/`, `pages/` (`ErrorPage`, `SnakeGame`, etc.), `search/`, `project/`, `shared/`.
   - `code/`: `code-app` (store connector), `code-workspace` (resizable split, terminal panel, status bar), `code-explorer`, `code-tab-strip`, `code-file-viewer`, `code-terminal-panel` (terminal tabs and split layout), `code-terminal`, `highlighted-code`, `highlighter` (Shiki loader), and `file-type-icon`.
   - `mail/`: `mail-app` (container-query layout and local selection), `mail-rail`, `mail-list`/`mail-list-item`, `mail-reader`, `mail-account-card`, `mail-contact`/`contact-form`, and `platform-logo` (SVGL sender icons plus a Lucide WhatsApp glyph).
-  - `session/`: `screens/` and `actions/`.
-  - Top bar: `top-bar.tsx` with `status/` and `control-center/`.
-- `src/features/<feature>/hooks/`: state, effects, and gesture hooks (no JSX in hooks); `browser/hooks/` (`use-project-readme`, `use-synthetic-load`); `code/hooks/use-highlighted-code.ts` loads Shiki from `features/code/components/highlighter.tsx`.
+  - `session/`: `screens/` and `actions/` (including `SessionActionsHost` connected to the session store).
+  - `theme/`: `brightness`, `night-light` overlays.
+  - Top bar: `top-bar.tsx` with `status/` and `control-center/` (`quick-settings`, `wifi-network-panel`, `control-center-card`, `control-center-menu`).
+- `src/features/<feature>/hooks/`: state, effects, and gesture hooks (no JSX in hooks); `browser/hooks/` (`use-project-readme`, `use-synthetic-load`); `session/hooks/` (`use-auto-lock`, `use-shutdown-site`); `code/hooks/use-highlighted-code.ts` loads Shiki from `features/code/components/highlighter.tsx`.
 - `src/features/<feature>/lib/`: pure feature-local helpers: `browser/lib/{readme,snake}.ts` (README fetching and Snake logic), `mail/lib/contact.ts` (Zod `contactFormSchema`/`ContactFormValues`, `CONTACT_EMAIL`, `buildMailtoUrl`), `dock/lib/dock.ts` (dock instances), and `window-manager/lib/resize-config.ts` (resize cursors/handles).
-- `src/layouts/`: shell layout (`desktop-layout.tsx`).
-- `src/hooks/`: small shared hooks (`use-mobile.ts`, `use-xterm.ts`).
+- `src/layouts/`: shell layout (`desktop-layout.tsx`) and lazy app content registry (`app-content.tsx`).
+- `src/hooks/`: shared hooks (`use-mobile.ts`, `use-xterm.ts`, `use-theme.ts`, `use-terminal-host.ts`).
 - `src/store/`: Zustand stores (`settings`, `windows`, `session`, `browser`, `editor`, `terminal`, `mail`, `storage`).
 
 ## Architecture
@@ -91,16 +95,16 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 ### Desktop & Windows
 
 - Single-page desktop app (`src/main.tsx` wraps `App` in `ThemeProvider`). Below `768px` (`useIsMobile`), `App` shows a mobile-unavailable alert.
-- `DesktopLayout` renders `TopBar`, `WindowLayer`, and `Dock` over `--wallpaper` (`/orb-light.webp` and `/orb-dark.png` via `.light`/`.dark`).
+- `DesktopLayout` renders `TopBar`, `WindowLayer`, and `Dock` over `--wallpaper` (`/orb-light.webp` and `/orb-dark.png` via `.light`/`.dark`), hosts `SessionOverlay`/`SessionActionsHost`, and runs `useAutoLock`/`useShutdownSite`; lazy app rendering lives in `layouts/app-content.tsx`.
 - `WindowLayer` supports drag, resize, edge/corner snap previews (half/quarter), top-edge maximize, unsnap on drag, and neighbor resize along shared snap edges.
 - `Dock` uses `motion/react`, displays window indicators, auto-hides when overlapping a window, and reveals on pointer proximity.
 
 ### Theme, OSD & Control Center
 
-- `ThemeProvider` toggles `.light`/`.dark` on `<html>`, persists to `"theme"`, and follows `prefers-color-scheme` in `system` mode (`src/lib/system/theme.ts`).
+- Shared `ThemeProvider` (`src/components/theme-provider.tsx`, consumed via `useTheme` in `src/hooks/use-theme.ts`) toggles `.light`/`.dark` on `<html>`, persists to `"theme"`, and follows `prefers-color-scheme` in `system` mode (`src/lib/system/theme.ts`); features never import the theme feature directly.
 - `NightLight` applies a pointer-events-none warm overlay (`strength` 0-100, default 80); `Brightness` adds a dim layer above it (up to `0.75` opacity at `0`).
 - `SettingOsd` listens to settings and theme changes to show a contextual top-center card for `1.8s` (airplane mode takes precedence over induced Wi-Fi/Bluetooth changes).
-- Control center Wi-Fi tile expands (`Collapsible`) to list `WIFI_NETWORKS` and `Auto-connect`. Open/unlocked networks connect on click; locked networks without saved unlock show an inline password form with hint; clicking the active network disconnects.
+- Control center Wi-Fi tile expands (`Collapsible`) to list `WIFI_NETWORKS` and `Auto-connect` inside `wifi-network-panel.tsx`. Open/unlocked networks connect on click; locked networks without saved unlock show an inline password form with hint; clicking the active network disconnects. `SessionActionsOverlay` opens via transient `sessionActionsOpen` state in `store/session.ts` and is hosted by `DesktopLayout`, keeping top-bar decoupled from the session feature.
 
 ### State & Persistence
 
@@ -144,8 +148,8 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 
 ### Terminal & Session
 
-- **Terminal:** Lazy-loaded in `AppWindow` through shared `TerminalSurface` + `useXterm` (`@xterm/xterm` + `@xterm/addon-fit`, `ResizeObserver`, and `MutationObserver`) over `src/lib/terminal/terminal-shell.ts`; the same surface is embedded in Code. Supports line editing, history, tab completion, fake filesystem, and commands `theme` (`light`/`dark`), `open` (finder, browser, code, notes, mail), `exit`, and `skills`. Shares generated skill files from `src/lib/skills/files.ts`: `ls` lists `skills/` and `skills.json`, `ls skills` lists category filenames, `cat skills.json`/`cat skills/<file>` prints generated contents, and `skills` defaults to `--list` with `--json` and `--category <frontend|backend|tools>` options plus usage errors for bad flags/categories. `skills` is in `COMMAND_NAMES` and help.
-- **Session:** Control center Settings/Session opens Lock/Logout/Shutdown overlay (`Esc`/`L`/`O`/`S`; Logout/Shutdown require a second click to confirm). Lock screen validates password via `isPasswordHash`, displays `getDeviceName()`, and notes fingerprint status (`fingerprintEnabled`). Auto-lock runs after `AUTO_LOCK_MS` (15 min) via `useAutoLock` unless `caffeine` is active, persisting activity in `"auto-lock-activity"`. Shutdown tries `window.close()` and falls back to `about:blank`.
+- **Terminal:** Lazy-loaded in `AppWindow` through shared `TerminalSurface` + `useXterm` (with `useTerminalHost` sharing effect-to-store wiring between the Terminal app and Code terminal panes) (`@xterm/xterm` + `@xterm/addon-fit`, `ResizeObserver`, and `MutationObserver`) over `src/lib/terminal/terminal-shell.ts`; the same surface is embedded in Code. Supports line editing, history, tab completion, fake filesystem, and commands `theme` (`light`/`dark`), `open` (finder, browser, code, notes, mail), `exit`, and `skills`. Shares generated skill files from `src/lib/skills/files.ts`: `ls` lists `skills/` and `skills.json`, `ls skills` lists category filenames, `cat skills.json`/`cat skills/<file>` prints generated contents, and `skills` defaults to `--list` with `--json` and `--category <frontend|backend|tools>` options plus usage errors for bad flags/categories. `skills` is in `COMMAND_NAMES` and help.
+- **Session:** Control center Settings/Session opens the Lock/Logout/Shutdown overlay (`Esc`/`L`/`O`/`S`; Logout/Shutdown require a second click to confirm). Overlay open state is transient in `useSessionStore` (`sessionActionsOpen`) and reset on screen transitions. Lock screen validates password via `isPasswordHash`, displays `getDeviceName()`, and notes fingerprint status (`fingerprintEnabled`). Auto-lock runs after `AUTO_LOCK_MS` (15 min) via `useAutoLock` unless `caffeine` is active, persisting activity in `"auto-lock-activity"`. Shutdown tries `window.close()` and falls back to `about:blank`.
 
 ## Testing & Deployment
 

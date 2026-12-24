@@ -1,13 +1,13 @@
 import * as React from "react"
 import { motion } from "motion/react"
 
+import { AppIcon } from "@/components/app-icon"
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { WindowControls } from "@/features/window-manager/components/window-controls"
 import { WindowResizeHandles } from "@/features/window-manager/components/window-resize-handles"
 import { useWindowDrag } from "@/features/window-manager/hooks/use-window-drag"
 import { useWindowMotion } from "@/features/window-manager/hooks/use-window-motion"
 import { useWindowResize } from "@/features/window-manager/hooks/use-window-resize"
-import { APPS } from "@/lib/window/apps"
 import {
   MIN_VISIBLE_WIDTH,
   TITLE_BAR_HEIGHT,
@@ -54,7 +54,6 @@ export function AppWindow({
   const closeWindow = useWindowStore((state) => state.closeWindow)
   const minimizeWindow = useWindowStore((state) => state.minimizeWindow)
   const toggleMaximize = useWindowStore((state) => state.toggleMaximize)
-  const AppIcon = APPS.find((app) => app.id === win.appId)?.icon
 
   return (
     <motion.div
@@ -115,9 +114,12 @@ export function AppWindow({
             focused ? "text-foreground" : "text-muted-foreground"
           )}
         >
-          {AppIcon && (
-            <AppIcon size={14} strokeWidth={2} className="shrink-0" />
-          )}
+          <AppIcon
+            appId={win.appId}
+            size={14}
+            strokeWidth={2}
+            className="shrink-0"
+          />
           <span className="truncate text-left text-xs font-medium select-none">
             {win.title}
           </span>

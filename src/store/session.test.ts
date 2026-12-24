@@ -10,6 +10,7 @@ describe("useSessionStore", () => {
     useSessionStore.setState({
       screen: "desktop",
       activeUserId: USER.id,
+      sessionActionsOpen: false,
     })
     useWindowStore.setState({
       windows: {},
@@ -40,6 +41,18 @@ describe("useSessionStore", () => {
       volume: 20,
       brightness: 30,
     })
+  })
+
+  it("tracks the transient session actions overlay", () => {
+    useSessionStore.getState().openSessionActions()
+    expect(useSessionStore.getState().sessionActionsOpen).toBe(true)
+
+    useSessionStore.getState().closeSessionActions()
+    expect(useSessionStore.getState().sessionActionsOpen).toBe(false)
+
+    useSessionStore.getState().openSessionActions()
+    useSessionStore.getState().lock()
+    expect(useSessionStore.getState().sessionActionsOpen).toBe(false)
   })
 
   it("defaults fresh sessions to the lock screen", () => {

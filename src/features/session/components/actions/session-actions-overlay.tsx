@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { formatSessionTime } from "@/lib/common/date"
 import { MACHINE, USER } from "@/lib/session/profile"
-import { isEditableTarget } from "@/lib/system/theme"
+import { isEditableTarget } from "@/lib/common/dom"
 
 type SessionActionsOverlayProps = {
   open: boolean

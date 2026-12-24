@@ -12,12 +12,15 @@ export type SessionScreen = "desktop" | "lock" | "logout" | "shutdown"
 type SessionStore = {
   screen: SessionScreen
   activeUserId: string
+  sessionActionsOpen: boolean
   lock: () => void
   logout: () => void
   chooseUser: () => void
   selectUser: (userId: string) => void
   unlock: () => void
   shutdown: () => void
+  openSessionActions: () => void
+  closeSessionActions: () => void
 }
 
 type PersistedSession = Pick<SessionStore, "screen" | "activeUserId">
@@ -31,21 +34,25 @@ export const useSessionStore = create<SessionStore>()(
     (set) => ({
       screen: "lock",
       activeUserId: USER.id,
-      lock: () => set({ screen: "lock" }),
+      sessionActionsOpen: false,
+      lock: () => set({ screen: "lock", sessionActionsOpen: false }),
       logout: () => {
         useWindowStore.getState().resetWindows()
-        set({ screen: "logout" })
+        set({ screen: "logout", sessionActionsOpen: false })
       },
-      chooseUser: () => set({ screen: "logout" }),
-      selectUser: (activeUserId) => set({ screen: "lock", activeUserId }),
+      chooseUser: () => set({ screen: "logout", sessionActionsOpen: false }),
+      selectUser: (activeUserId) =>
+        set({ screen: "lock", activeUserId, sessionActionsOpen: false }),
       unlock: () => {
         writeLastActivity(Date.now())
-        set({ screen: "desktop" })
+        set({ screen: "desktop", sessionActionsOpen: false })
       },
       shutdown: () => {
         useWindowStore.getState().resetWindows()
-        set({ screen: "shutdown" })
+        set({ screen: "shutdown", sessionActionsOpen: false })
       },
+      openSessionActions: () => set({ sessionActionsOpen: true }),
+      closeSessionActions: () => set({ sessionActionsOpen: false }),
     }),
     {
       name: "session",

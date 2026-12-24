@@ -2,6 +2,7 @@ import { renderToString } from "react-dom/server"
 import { beforeEach, describe, expect, it } from "vitest"
 
 import App from "@/App"
+import { ThemeProvider } from "@/components/theme-provider"
 import { useSessionStore } from "@/store/session"
 
 describe("App", () => {
@@ -10,7 +11,11 @@ describe("App", () => {
   })
 
   it("renders the top bar and dock by default", () => {
-    const html = renderToString(<App />)
+    const html = renderToString(
+      <ThemeProvider>
+        <App />
+      </ThemeProvider>
+    )
 
     expect(html).toContain('aria-label="Open calendar"')
     expect(html).toContain('aria-label="Workspace 1"')
@@ -28,7 +33,11 @@ describe("App", () => {
   })
 
   it("shows slashed icons for off wifi and bluetooth, and hides inactive extras", () => {
-    const html = renderToString(<App />)
+    const html = renderToString(
+      <ThemeProvider>
+        <App />
+      </ThemeProvider>
+    )
 
     expect(html).toContain('class="lucide lucide-wifi size-3.5"')
     expect(html).toContain('class="lucide lucide-bluetooth-off size-3.5"')
