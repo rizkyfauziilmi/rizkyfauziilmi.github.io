@@ -33,15 +33,6 @@ export function resolveReadmeUrl(url: string, repo: string): string {
   }
 }
 
-/** Converts a heading into a lowercase GitHub-style anchor slug. */
-export function slugifyHeading(text: string): string {
-  return text
-    .trim()
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, "")
-    .replace(/\s/g, "-")
-}
-
 /**
  * Fetches and trims a project's README.
  * Returns `null` for non-OK responses, empty files, network failures, or aborts.

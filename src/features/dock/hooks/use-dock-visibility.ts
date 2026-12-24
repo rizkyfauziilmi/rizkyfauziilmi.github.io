@@ -4,7 +4,7 @@ import { rectsOverlap, type Bounds } from "@/lib/window/window-geometry"
 import type { AppWindow } from "@/store/windows"
 
 /** Fixed width of the dock card in viewport pixels. */
-export const DOCK_WIDTH = 360
+export const DOCK_WIDTH = 416
 // Matches `bottom-3` on the dock wrapper.
 const DOCK_BOTTOM_OFFSET = 12
 

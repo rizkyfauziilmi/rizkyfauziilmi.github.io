@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 
 import type { AppId } from "@/lib/window/apps"
 
+import { useEditorStore } from "@/store/editor"
 import { useWindowStore, type AppWindow } from "@/store/windows"
 
 function resetStore() {
@@ -359,6 +360,25 @@ describe("window store", () => {
     useWindowStore.getState().toggleAppMinimize("terminal")
     expect(windowsList()).toHaveLength(1)
     expect(windowsList()[0].appId).toBe("terminal")
+  })
+
+  it("creates editor sessions with code windows and cleans them up", () => {
+    useEditorStore.setState({ sessions: {} })
+    const first = open("code")
+    const second = open("code")
+    expect(useEditorStore.getState().sessions[first.id]).toBeDefined()
+    expect(useEditorStore.getState().sessions[second.id]).toBeDefined()
+
+    useWindowStore.getState().closeWindow(first.id)
+    expect(useEditorStore.getState().sessions[first.id]).toBeUndefined()
+    expect(useEditorStore.getState().sessions[second.id]).toBeDefined()
+
+    useWindowStore.getState().quitApp("code")
+    expect(useEditorStore.getState().sessions).toEqual({})
+
+    open("code")
+    useWindowStore.getState().resetWindows()
+    expect(useEditorStore.getState().sessions).toEqual({})
   })
 
   it("allows dragging past edges while keeping the title bar reachable", () => {

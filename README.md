@@ -45,7 +45,8 @@
 - **Theme & OSD** — light/dark/system theme, night light, brightness dimming, and contextual setting OSD.
 - **Browser (KSE)** — fake search engine with tabs, per-tab history, address bar, project pages with sanitized GitHub READMEs, theme/stack filters, and integrated error pages (404, blocked, offline).
 - **Browser extras** — Wi-Fi latency page spinner, per-window page cache, offline error page Snake game behind a `Feeling bored?` button in the connection `Item` actions with animated reveal, `do a barrel roll`, and "I'm Feeling Lucky".
-- **Terminal** — lazy xterm.js shell with fake filesystem, history, tab completion, persistent sessions, and `theme`/`open`/`exit` commands.
+- **Code** — lazy VS Code–style virtual workspace for skills with file explorer, tabs, Shiki syntax highlighting (JSON, YAML, Markdown, TypeScript), sanitized Markdown README preview, and an integrated lazy terminal panel (`Ctrl+\`` or status bar toggle) with multiple terminal tabs, horizontal/vertical split panes, a status-bar terminal count badge, and remembered open state, terminal list, split pane sizes, and panel sizes across minimize/restore.
+- **Terminal** — lazy xterm.js shell with fake filesystem, history, tab completion, persistent sessions, shared skill files (`ls`, `cat`, `skills`), and `theme`/`open`/`exit` commands.
 - **Mail** — simulated inbox from GitHub, LinkedIn, and Instagram with folder rail, search, read/unread and star actions, account cards linking real profiles, and a contact view with WhatsApp plus a validated `mailto:` form and social links.
 - **Session** — lock screen with SHA-256 password, user chooser, logout, shutdown, 15-minute auto-lock, and persisted settings/theme/session.
 - **Pending** — Finder and Notes apps, workspace isolation, settings app, Bluetooth submenu, fingerprint unlock, mobile layout.
@@ -86,9 +87,13 @@ Add shadcn components with `pnpm dlx shadcn@latest add <component>`.
 
 ```text
 src/
-  components/ui/     shadcn/Base UI primitives (presentational, reusable)
+  components/        shared composite components
+    markdown-preview.tsx  shared sanitized Markdown renderer (project README + Code preview)
+    terminal-surface.tsx  shared xterm surface (Terminal window + Code terminal panel)
+    ui/              shadcn/Base UI primitives (presentational, reusable)
   features/          feature UI and hooks
     browser/         KSE fake browser: shell, pages (with integrated error page), search, project, shared components
+    code/            virtual IDE: explorer, tabs, highlighted file viewer, Markdown preview, Shiki highlighter, terminal panel
     dock/            dock rendering, items, visibility
     mail/            simulated inbox rail, list, reader, contact view, and contact form
     osd/             setting-change OSD
@@ -97,18 +102,20 @@ src/
     theme/           theme provider, night light, brightness
     top-bar/         top bar with status and control-center components
     window-manager/  window layer, drag/resize/restore hooks
-  hooks/             shared hooks (`use-mobile`)
+  hooks/             shared hooks (`use-mobile`, `use-xterm`)
   layouts/           desktop shell composition
   lib/               framework-free domain logic
     browser/         browser, projects, readme, snake
-    common/          date, initials
+    code/            virtual workspace files and editor session helpers
+    common/          date, initials, markdown helpers
     mail/            platforms, seeded emails, folder/search helpers, contact validation
     session/         password, profile, session
+    skills/          skill data and generated JSON/YAML/Markdown files
     system/          network, theme
     terminal/        terminal shell
     window/          apps, dock, window geometry/layout
     utils.ts         shared `cn` helper
-  store/             Zustand stores and persistence (`settings`, `windows`, `session`, `browser`, `terminal`, `mail`, `storage`)
+  store/             Zustand stores and persistence (`settings`, `windows`, `session`, `browser`, `editor`, `terminal`, `mail`, `storage`)
   App.tsx            desktop/mobile gate
   main.tsx           entry, wraps `App` in `ThemeProvider`
   index.css          Tailwind v4 styles, theme tokens, wallpaper variable

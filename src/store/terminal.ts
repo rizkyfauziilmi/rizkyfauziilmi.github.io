@@ -108,9 +108,13 @@ export const useTerminalStore = create<TerminalStore>()(
           }
           const sessions = { ...state.sessions }
           let changed = false
-          for (const windowId of windowIds) {
-            if (windowId in sessions) {
-              delete sessions[windowId]
+          for (const sessionId of Object.keys(sessions)) {
+            const owned = windowIds.some(
+              (windowId) =>
+                sessionId === windowId || sessionId.startsWith(`${windowId}:`)
+            )
+            if (owned) {
+              delete sessions[sessionId]
               changed = true
             }
           }

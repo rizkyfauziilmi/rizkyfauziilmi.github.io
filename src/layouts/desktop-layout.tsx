@@ -25,6 +25,12 @@ const BrowserApp = React.lazy(() =>
   }))
 )
 
+const CodeApp = React.lazy(() =>
+  import("@/features/code/components/code-app").then((module) => ({
+    default: module.CodeApp,
+  }))
+)
+
 const MailApp = React.lazy(() =>
   import("@/features/mail/components/mail-app").then((module) => ({
     default: module.MailApp,
@@ -40,7 +46,7 @@ function appFallback(label: string) {
   )
 }
 
-/** Lazy-loads the browser, terminal, and mail apps; other apps have no content yet. */
+/** Lazy-loads the browser, code, terminal, and mail apps; other apps have no content yet. */
 function renderAppContent(win: AppWindow, focused: boolean) {
   if (win.appId === "terminal") {
     return (
@@ -54,6 +60,14 @@ function renderAppContent(win: AppWindow, focused: boolean) {
     return (
       <React.Suspense fallback={appFallback("browser")}>
         <BrowserApp windowId={win.id} />
+      </React.Suspense>
+    )
+  }
+
+  if (win.appId === "code") {
+    return (
+      <React.Suspense fallback={appFallback("code")}>
+        <CodeApp windowId={win.id} focused={focused} />
       </React.Suspense>
     )
   }

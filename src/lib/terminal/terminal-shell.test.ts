@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import { MACHINE, USER } from "@/lib/session/profile"
+import { SKILL_FILES, SKILL_FILE_BY_PATH } from "@/lib/skills/files"
+import { SKILL_CATEGORIES } from "@/lib/skills/skills"
 import {
   appendTranscript,
   createInitialShellState,
@@ -189,6 +191,62 @@ describe("terminal shell", () => {
     expect(result.output).toContain("hello world")
   })
 
+  it("serves generated skill files and the skills command", () => {
+    let state = createInitialShellState()
+    let result = run(state, "ls")
+    state = result.state
+    expect(result.output).toContain("skills/")
+    expect(result.output).toContain("skills.json")
+
+    result = run(state, "ls skills")
+    state = result.state
+    expect(result.output).toContain("frontend.json")
+    expect(result.output).toContain("backend.yaml")
+    expect(result.output).toContain("tools.md")
+
+    for (const file of SKILL_FILES) {
+      result = run(state, `cat ${file.path}`)
+      state = result.state
+      const output = stripAnsi(result.output).replace(/\r\n/g, "\n")
+      expect(output).toContain(file.content)
+    }
+
+    result = run(state, "skills --list")
+    state = result.state
+    const listed = stripAnsi(result.output)
+    for (const category of SKILL_CATEGORIES) {
+      expect(listed).toContain(category.title)
+      for (const skill of category.skills) {
+        expect(listed).toContain(skill.name)
+      }
+    }
+
+    result = run(state, "skills --json")
+    state = result.state
+    const jsonOutput = stripAnsi(result.output).replace(/\r\n/g, "\n")
+    expect(jsonOutput).toContain(SKILL_FILE_BY_PATH["skills.json"].content)
+
+    result = run(state, "skills --category backend")
+    state = result.state
+    const backendOutput = stripAnsi(result.output)
+    expect(backendOutput).toContain("Backend")
+    expect(backendOutput).toContain("Node.js")
+    expect(backendOutput).not.toContain("React")
+
+    result = run(state, "skills --category nope")
+    state = result.state
+    expect(result.output).toContain("unknown category 'nope'")
+    expect(result.output).toContain("usage: skills")
+
+    result = run(state, "skills --category")
+    state = result.state
+    expect(result.output).toContain("requires an id")
+
+    result = run(state, "skills --bogus")
+    expect(result.output).toContain("unknown option '--bogus'")
+    expect(result.output).toContain("usage: skills")
+  })
+
   it("formats date from the supplied clock", () => {
     const result = run(createInitialShellState(), "date")
     expect(result.output).toContain("2026-12-23 12:34:56 UTC")
@@ -211,6 +269,10 @@ describe("terminal shell", () => {
 
     result = run(result.state, "open notes")
     expect(result.effects).toEqual([{ type: "openApp", appId: "notes" }])
+
+    result = run(result.state, "open code")
+    expect(result.effects).toEqual([{ type: "openApp", appId: "code" }])
+    expect(result.output).toContain("Opening code...")
 
     result = run(result.state, "open terminal")
     expect(result.effects).toEqual([])
