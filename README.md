@@ -72,6 +72,7 @@ No environment variables are required.
 | `pnpm format` / `pnpm format:check` | Format / check formatting with Prettier         |
 | `pnpm lint`                        | Run ESLint                                       |
 | `pnpm test` / `pnpm test:watch`    | Run Vitest once / in watch mode                  |
+| `pnpm test:coverage`               | Run Vitest with V8 coverage report               |
 | `pnpm typecheck`                   | Run `tsc --noEmit` (root config only; see note)  |
 | `pnpm check`                       | Format check, typecheck, lint, test, and build   |
 
