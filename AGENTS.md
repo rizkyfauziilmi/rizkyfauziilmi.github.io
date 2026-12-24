@@ -1,62 +1,105 @@
 # AGENTS.md
 
-Personal portfolio site: React 19 + TypeScript + Vite 8 + Tailwind CSS 4 + shadcn/ui (Base UI). Node 22, pnpm 12.
+Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4, and shadcn/ui (Base UI). Runtime & package manager: Node 22, pnpm 12.
 
 ## Commands
 
-- `pnpm check` is the full gate: `format:check && typecheck && lint && test && build`. CI and deploy both run it.
-- `pnpm test -- src/App.test.tsx` runs one test file (or `pnpm vitest run <file>`).
-- `pnpm format` rewrites only `**/*.{ts,tsx}`; `pnpm format:check` fails CI on Prettier drift.
-- Gotcha: `pnpm typecheck` (`tsc --noEmit` against root `tsconfig.json`) checks zero source files because the root config only holds project references. Real type-checking happens in `pnpm build` via `tsc -b`. Treat `pnpm build` as the typecheck; do not assume `pnpm typecheck` covers `src/`.
-- Git `prepare` script sets `core.hooksPath .githooks`; pre-commit runs `pnpm check`.
+- `pnpm check`: full gate (`format:check && typecheck && lint && test && build`) used in CI, deploy, and pre-commit (`.githooks` via `prepare`).
+- `pnpm test -- src/App.test.tsx` (or `pnpm vitest run <file>`): run a single test file.
+- `pnpm format`: format `**/*.{ts,tsx}` with Prettier; `pnpm format:check` enforces formatting in CI.
+- **Typecheck gotcha:** `pnpm typecheck` (`tsc --noEmit` on root `tsconfig.json`) checks zero source files because root only holds project references. Run `pnpm build` (`tsc -b`) for real type-checking.
 
-## Agent Rules
+## Workflow & Rules
 
-- If a change makes this file stale, update `AGENTS.md` in the same change.
-- If a change makes `README.md` stale (features, scripts, setup, structure, dependencies), update `README.md` in the same change.
-- If you need library best practices or API docs, use Context7 when available.
-- Bump `version` in `package.json` once per logical change set, not per edit. Keep follow-up fixes and polish to the same feature under the existing bump (for example, all window-management tweaks stay `0.7.0`). Bump again only for a new distinct feature or fix batch. Follow SemVer: PATCH for fixes, chores, and docs; MINOR for backward-compatible features; MAJOR for breaking changes. Before 1.0.0, a breaking change may use MINOR. Use `pnpm pkg set version=<x.y.z>` (works with a dirty tree; `pnpm version` refuses one), then include the bump in the same commit. Do not create tags or publish from this repo.
-- **Do not commit, push, or open a PR unless the user explicitly asks for it.** Leave changes uncommitted and report what changed.
+- **Update only when needed:** Only edit files, docs, or configs when needed for the task; do not break existing structure, contracts, or conventions.
+- Keep refactors behavior-preserving: move code in small steps, update imports/tests, and run `pnpm check`. Do not change UI/API contracts or add features during cleanup unless fixing a clear bug.
+- Update `README.md` only when features, scripts, setup, structure, or dependencies actually change. Keep the README feature list short; put technical details here.
+- Bump `version` in `package.json` once per logical change set (not per edit; keep follow-up fixes under the same bump) using SemVer:
+  - `PATCH`: fixes, docs, chores
+  - `MINOR`: backward-compatible features or pre-1.0 breaking changes
+  - `MAJOR`: breaking changes
+  - Run `pnpm pkg set version=<x.y.z>` (works on a dirty tree) in the same commit. Do not create tags or publish.
+- Follow Conventional Commits (`feat(dashboard): ...`, `chore(ci): ...`).
+- **Do not commit, push, or open a PR unless explicitly asked.** Leave changes uncommitted and report what changed.
 
-## Conventions
+## Code Conventions
 
-- Imports use `@/*` alias to `src/` (configured in both `vite.config.ts` and tsconfig). Use `@/` for all internal imports, including tests.
-- File names use kebab-case; React components export PascalCase named exports (only `App` keeps a default export for `main.tsx`), hooks export `useX`, and helpers export camelCase named functions. Avoid barrel files unless they prevent repeated deep imports without cycles.
-- Keep dependency direction one-way: `lib` -> no app imports; `store` -> `lib` (stores may coordinate, but keep imports acyclic); `features` -> `lib`, `store`, `components/ui`; `layouts` -> `features`; `App` -> `layouts`, `components/ui`, shared hooks. Do not create circular imports between features, stores, or lib helpers.
-- Put pure helpers, formatters, parsers, validators, constants, and domain math in `src/lib/<domain>.ts`. Do not put React or Zustand state in `lib`.
-- Formatting: Prettier with no semicolons, double quotes, LF, 80 cols, `prettier-plugin-tailwindcss` (stylesheet `src/index.css`, class sorters `cn`, `cva`).
-- `cn` comes from the `cn` package via `src/lib/utils.ts`; UI components import `cn` from `"cn"`. Do not introduce `clsx`/`tailwind-merge`.
-- shadcn config in `components.json` uses style `base-nova`; primitives wrap `@base-ui/react`, not Radix. Add components with `pnpm dlx shadcn@latest add <component>`.
-- Use shadcn primitives from `src/components/ui/` for interactive controls (`Button`, `InputGroup`, `Input`, `Textarea`, etc.) instead of styled raw `<button>`, `<input>`, or `<textarea>` elements. Put custom styling in `cva` variants on the primitive (for example `glass` on `Button`/`InputGroup`, `windowControl` on `Button`), not as feature-local raw-element classes.
-- Move reusable or component-specific styles into `cva` variants on the shadcn primitive (`Button`, `Card`, `PopoverContent`, `Item`, etc.) instead of feature-local `className` blocks. Keep `className` only for layout, positioning, or one-off state; add a variant first when styling is reusable.
-- Commit messages follow Conventional Commits (`feat(dashboard): ...`, `chore(ci): ...`).
+- **Imports:** Always use `@/*` (`src/`), including in tests.
+- **Naming:** `kebab-case` for files; `PascalCase` named exports for components (only `App` uses default export for `main.tsx`); `useX` for hooks; `camelCase` named functions for helpers. Avoid barrel files unless preventing deep import cycles.
+- **Layer boundaries (one-way):** `lib` (no app imports) -> `store` (acyclic) -> `features` (`lib`, `store`, `components/ui`) -> `layouts` (`features`) -> `App` (`layouts`, `components/ui`, shared hooks).
+- **Pure `lib`:** Put pure helpers, formatters, parsers, validators, constants, and domain math in `src/lib/<domain>.ts` without React or Zustand state.
+- **Formatting:** Prettier with no semicolons, double quotes, LF, 80-col width, and `prettier-plugin-tailwindcss` (`src/index.css`, `cn`, `cva`).
+- **Styling & UI primitives:**
+  - `components.json` uses `base-nova` wrapping `@base-ui/react`. Add components via `pnpm dlx shadcn@latest add <component>`.
+  - Use `cn` from `src/lib/utils.ts` (and `"cn"` in UI components); do not add `clsx` or `tailwind-merge`.
+  - Use primitives from `src/components/ui/` for interactive controls (`Button`, `InputGroup`, `Input`, `Textarea`, etc.) instead of styled raw HTML elements.
+  - Put reusable or component-specific styles in `cva` variants on the UI primitive; keep `className` for layout, positioning, or one-off state.
+- **Modularity:** Keep components roughly under 200-300 lines and avoid single-caller abstractions.
 
-## Structure
+## Project Structure
 
-- `src/lib/`: framework-free helpers and domain logic (`apps.ts`, `date.ts`, `dock.ts`, `initials.ts`, `profile.ts`, `terminal-shell.ts`, `theme.ts`, `window-geometry.ts`, `window-layout.ts`, `utils.ts`). `profile.ts` holds the single source of truth for `USER` (identity, role, avatar, lock-screen SHA-256 hash/hint) and `MACHINE` (hostname, OS, codename, kernel, architecture, shell, prompt, home path), and exports `getDeviceName()`; `MACHINE.codename` follows `getDeviceName()`, while `MACHINE.kernel`/`architecture` use browser platform/user-agent hints with made-up fallbacks. `initials.ts` derives avatar initials from `name`.
-- `src/components/ui/`: shadcn/Base UI primitives only; keep presentational and reusable.
-- `src/features/<feature>/components/`: feature UI (`top-bar`, `dock`, `window-manager`, `terminal`, `theme`).
-- `src/features/<feature>/hooks/`: feature state/effects and gesture hooks; keep JSX out of hooks (`terminal/hooks/use-xterm.ts`).
-- `src/layouts/`: page/desktop shell composition (`desktop-layout.tsx`).
-- `src/hooks/`: small shared hooks used across features (`use-mobile.ts`).
-- `src/store/`: shared client state (Zustand).
-- Keep components under roughly 200-300 lines; split by responsibility before adding another concern. Do not add generic abstractions used by only one caller.
+- `src/lib/`: framework-free helpers and domain logic:
+  - `apps.ts`: dock apps and Lucide icons.
+  - `browser.ts`: KSE URL resolution, search/ranking/filtering/highlighting, titles, barrel-roll check, and canonical `theme`/`stack` slug parsing via `projects.ts` maps.
+  - `projects.ts`: KSE registry (`PROJECT_SITES`, `SITES`, `SUGGESTED_QUERIES`).
+  - `readme.ts`: raw GitHub README fetching, relative asset/anchor URL handling, and unsafe-scheme rejection.
+  - `snake.ts`: Snake game state/step/wrap/collision/food logic.
+  - `network.ts`: Wi-Fi catalog, latency, signal icons (`WifiLow`/`WifiHigh`/`Wifi`/`WifiOff`), password check (`isWifiPassword`), and connection eligibility (`canConnectWifi`).
+  - `password.ts`: shared Web Crypto SHA-256 verification (`isPasswordHash`).
+  - `profile.ts`: `USER`, `MACHINE`, and `getDeviceName()`.
+  - `session.ts`: auto-lock timing/activity persistence, shutdown helper, and `isLockScreenPassword`.
+  - Other helpers: `date.ts`, `dock.ts`, `initials.ts`, `terminal-shell.ts`, `theme.ts`, `window-geometry.ts`, `window-layout.ts`, `utils.ts`.
+- `src/components/ui/`: shadcn/Base UI primitives only.
+- `src/features/<feature>/components/`:
+  - `browser/`: `shell/`, `pages/` (`ErrorPage`, `SnakeGame`, etc.), `search/`, `project/`, `shared/`.
+  - `session/`: `screens/` and `actions/`.
+  - Top bar: `top-bar.tsx` with `status/` and `control-center/`.
+- `src/features/<feature>/hooks/`: state, effects, and gesture hooks (no JSX in hooks).
+- `src/layouts/`: shell layout (`desktop-layout.tsx`).
+- `src/hooks/`: small shared hooks (`use-mobile.ts`).
+- `src/store/`: Zustand stores (`settings`, `windows`, `session`, `browser`, `terminal`, `storage`).
 
 ## Architecture
 
-- Single-page app, no router. Entry: `src/main.tsx` wraps `App` in `ThemeProvider`.
-- `App` is desktop-only: below 768px (`useIsMobile`) it renders a "Mobile view is not available yet" alert. Default desktop view renders `DesktopLayout` (`src/layouts/desktop-layout.tsx`): `TopBar` (`src/features/top-bar/`), a `WindowLayer` (`src/features/window-manager/components/window-layer.tsx`, draggable/resizable windows backed by `src/store/windows.ts` with geometry helpers in `src/lib/window-geometry.ts` and tiling math in `src/lib/window-layout.ts`), and a bottom `Dock` (`src/features/dock/components/dock.tsx`, animated with `motion/react`, synced to window state, shows per-window status dots, hidden when it overlaps a window, and revealed when the pointer approaches its area) over a wallpaper (`--wallpaper` in `src/index.css` swaps `/orb-light.webp` and `/orb-dark.png` via `.light`/`.dark`). Dragging a window to a screen edge or corner shows a snap preview and snaps it to a half or quarter; dragging to the top edge maximizes it, and dragging a snapped window restores it under the cursor. Resizing a snapped window moves every snapped window along the dragged boundary line (across the gap and aligned on the same edge).
-- `ThemeProvider` (`src/features/theme/components/theme-provider.tsx`) toggles `.light`/`.dark` on `<html>`, persists to localStorage key `"theme"`, follows `prefers-color-scheme` in `system` mode, and binds plain `d` key (ignored in editable targets/modifier keys) to toggle theme. Theme helpers live in `src/lib/theme.ts`; context and hook are under `src/features/theme/`. `NightLight` (`night-light.tsx`) fades a pointer-events-none warm blend overlay over `DesktopLayout` when the `nightLight` setting is on; its optional `strength` prop is a clamped 0-100 percentage defaulting to 80. `Brightness` (`brightness.tsx`) adds a black dim layer above it whose opacity scales inversely with the clamped `brightness` setting (max dim 0.75 at 0). `SettingOsd` (`src/features/osd/components/setting-osd.tsx`) subscribes to `useSettingsStore.subscribe` and the theme context, showing a top-center contextual card (icon + title + state/percent) for 1.8s; airplane mode changes take precedence over the wifi/bluetooth changes they cause.
-- `src/components/ui/*` are generated and locally extended shadcn primitives; feature UI belongs under `src/features/<feature>/components/`. Reusable component styling lives in primitive cva variants (for example `Button` glass/windowControl/shape/dock, `InputGroup` glass, `Card` bar/panel/dock, `PopoverContent` panel, `Item` interactive); use `className` only for layout or one-off state. Session lock uses `InputGroup variant="glass"` with `InputGroupInput`/`InputGroupButton`, and window controls use `Button variant="windowControl"`.
-- Shared client state lives in zustand stores under `src/store/` (`settings.ts` for top-bar status icons, control center toggles, volume, brightness, and persisted `fingerprintEnabled` defaulting to false for future biometric unlock; device settings persist across lock/logout/shutdown, and enabling airplane mode turns off wifi and bluetooth without restoring them when disabled while wifi/bluetooth remain togglable independently while airplane mode stays on; `windows.ts` for window layout; `session.ts` for lock/logout/shutdown screen state and active user; `terminal.ts` for persisted terminal sessions keyed by window id, cleared on close/quit/reset). Stores persist through zustand `persist` with `localStorage` (memory fallback in tests); transient window fields are excluded, fresh sessions default to the lock screen, and the `shutdown` screen is persisted as `lock` so reloading after shutdown returns to the lock screen. Theme still persists separately under the `theme` localStorage key. Profile identity and machine data live in `src/lib/profile.ts`; control center shows `USER.displayName`/`USER.role`, session screens use `USER` avatar/name/lock-screen data, avatar initials come from `getInitials(name)` in `src/lib/initials.ts`, and the session actions handle uses `USER.username@MACHINE.hostname`.
-- Terminal is a lazy-loaded easter egg: `DesktopLayout` passes `renderApp` to `WindowLayer`, and `AppWindow` renders provided children full-bleed while other apps keep the placeholder. `src/features/terminal/` mounts xterm.js (`@xterm/xterm` + `@xterm/addon-fit`) in `use-xterm.ts`, fits with `ResizeObserver`, syncs theme colors from CSS variables via a `MutationObserver`, and delegates input to the pure shell in `src/lib/terminal-shell.ts` (line editor, history, tab completion, fake filesystem, commands for `theme` (`light`/`dark` only), `open`, `exit`). Prompt, hostname, home path, OS/kernel/architecture/codename, shell name/version, and welcome/help branding come from `MACHINE` in `src/lib/profile.ts`; prompt and identity commands (`whoami`, `pwd`, `neofetch`, `sudo` errors) use the active session user's `USER.username` (`getUser(activeUserId)`) from `src/store/session.ts`. Session transcript and shell state persist in `localStorage` and survive minimize/reload through `src/store/terminal.ts` (replayed on remount and removed on window close/quit/reset; the session resets if the active username changes). Keep portfolio content in the dedicated apps; terminal commands stay an easter egg.
-- Session controls live in `src/features/session/`: control center shows Settings and Session options button that opens a full-screen overlay with Lock/Logout/Shutdown cards (Esc/L/O/S shortcuts); Lock triggers `lock`, Logout/Shutdown arm inline button confirmation (second click runs, clicking the other swaps which action is armed), `logout` and `shutdown` reset the window store, while `chooseUser` only shows the chooser without resetting windows. The icon-only `ShutdownButton` (lock screen and choose-user/logout screen) still uses the shadcn `AlertDialog` `ShutdownDialog`. Lock and logout screens show an icon-only `ShutdownButton` at bottom right; both render their full-screen glass blur overlay immediately with no outer opacity fade (only inner content animates), so desktop never flashes during screen transitions or persisted reload. Lock (`LockScreen`) shows the active user's avatar, name, role, and device label from Web API (`getDeviceName()` using `navigator.userAgentData.platform` / `navigator.platform` fallback); password input validates against `USER.lockScreen.passwordHash` via Web Crypto SHA-256 and shows `USER.lockScreen.hint`, plus Choose user (`chooseUser`, returns to logout screen without logging out or resetting windows). Fingerprint unlock is disabled until `fingerprintEnabled` is true; while false the lock screen explains fingerprint is not active yet. Logout (`LogoutScreen`) renders shadcn `Item` user choices; selecting a user sets `activeUserId` and opens the lock screen for that user. Inactivity for `AUTO_LOCK_MS` (15 minutes) auto-locks via `useAutoLock` in `DesktopLayout` unless the `caffeine` toggle is on (manual lock still works; turning caffeine off restarts the timer from now); last activity persists in localStorage (`auto-lock-activity`) so reloads and closed tabs still expire, and unlock resets it. Shutdown attempts `window.close()` and falls back to `about:blank`.
-- Keep refactors behavior-preserving: move code in small steps, update all imports/tests, and run `pnpm check` (`format:check`, `typecheck`, `lint`, `test`, `build`). `pnpm build` runs the real `tsc -b` type-check; `pnpm typecheck` is a no-op against the root references config. Do not change UI/API contracts or add features during cleanup unless fixing a clear bug.
+### Desktop & Windows
 
-## Tests
+- Single-page desktop app (`src/main.tsx` wraps `App` in `ThemeProvider`). Below `768px` (`useIsMobile`), `App` shows a mobile-unavailable alert.
+- `DesktopLayout` renders `TopBar`, `WindowLayer`, and `Dock` over `--wallpaper` (`/orb-light.webp` and `/orb-dark.png` via `.light`/`.dark`).
+- `WindowLayer` supports drag, resize, edge/corner snap previews (half/quarter), top-edge maximize, unsnap on drag, and neighbor resize along shared snap edges.
+- `Dock` uses `motion/react`, displays window indicators, auto-hides when overlapping a window, and reveals on pointer proximity.
 
-- Vitest with default node environment (no jsdom setup). Tests live in `src/**/*.test.{ts,tsx}`; use `react-dom/server` `renderToString` rather than DOM rendering unless you add an environment.
+### Theme, OSD & Control Center
 
-## Deploy
+- `ThemeProvider` toggles `.light`/`.dark` on `<html>`, persists to `"theme"`, and follows `prefers-color-scheme` in `system` mode (`src/lib/theme.ts`).
+- `NightLight` applies a pointer-events-none warm overlay (`strength` 0-100, default 80); `Brightness` adds a dim layer above it (up to `0.75` opacity at `0`).
+- `SettingOsd` listens to settings and theme changes to show a contextual top-center card for `1.8s` (airplane mode takes precedence over induced Wi-Fi/Bluetooth changes).
+- Control center Wi-Fi tile expands (`Collapsible`) to list `WIFI_NETWORKS` and `Auto-connect`. Open/unlocked networks connect on click; locked networks without saved unlock show an inline password form with hint; clicking the active network disconnects.
 
-- GitHub Actions: `.github/workflows/ci.yml` runs `pnpm check` on PRs to `main`; `main.yml` reruns it and deploys `dist/` to GitHub Pages on push to `main` (only that branch), then smoke-tests the deployed URL.
+### State & Persistence
+
+- Zustand stores use `persist` with `localStorage` (memory fallback in tests) and exclude transient fields. Fresh sessions start on the lock screen; `shutdown` persists as `lock`.
+- `settings.ts`: toggles (`wifi`, `bluetooth`, `airplane`, `nightLight`, `caffeine`), audio/brightness, `wifiNetworkId` (default `KyraNet`), `unlockedWifiIds` (IDs only, no passwords), `wifiAutoConnect`, `lastWifiNetworkId`, and `fingerprintEnabled`. Airplane mode disables Wi-Fi/Bluetooth and clears `wifiNetworkId` without restoring prior state; Wi-Fi/Bluetooth remain toggleable while airplane mode is active. Device settings and unlocked networks survive lock/logout/shutdown.
+- `windows.ts`: layout, z-order, bounds; initializes browser session with one home tab; cleans up browser/terminal sessions on close; resets all on quit/shutdown/reset.
+- `browser.ts`: persists `sessions` under `"browser"` (history capped at 50 per tab); keeps transient `loads` (`{ networkId, revision }`) and per-window `visitedPages` (capped at 200 URLs/window) in memory.
+- `terminal.ts`: persists per-window terminal transcripts/state in `localStorage`; clears on close/quit/reset or when active username changes.
+- `session.ts`: tracks active user and lock/logout/shutdown state (`USER.username@MACHINE.hostname`, `getInitials`).
+
+### KSE Browser
+
+- Lazy-loaded via `BrowserApp` (connects store and ensures session) over `BrowserWorkspace` (renders from explicit session prop).
+- Renders declared local React views only—no `<iframe>`, external page embeds, or raw anchors in rendered content.
+- Routing on `https://www.kse.com` (`kse.com`): `/` (home), `/search?q=&theme=&stack=` (search), `/blocked?url=` (blocked page, internal URL resolution with 404 on unknown paths and recursion depth capped at 5). Project subdomains `https://{nida,terasandi,gambling-blocker,simba,quran-api,kyraos}.kse.com` serve project pages; unknown paths on KSE hosts return `not-found` (404). Invalid hosts/schemes/ports/credentials route to `blocked`.
+- Project pages fetch README from `raw.githubusercontent.com` (`HEAD/README.md`), sanitize markdown (`react-markdown`, `remark-gfm`, `rehype-raw`, `rehype-sanitize`), rewrite relative URLs, handle anchor scrolling, route external links to `blocked`, and render `ProjectMetaStrip` + `ProjectSiteDetails` fallback. Stack icons use `@ridemountainpig/svgl-react` with Lucide fallbacks.
+- Online state requires `wifi: true` and `wifiNetworkId` set. Snapshot `loads` prevents Wi-Fi/network/tab toggles from swapping loaded content; `useSyntheticLoad` simulates network latency unless cached in `visitedPages`.
+- `ErrorPage` handles `not-found`, `blocked`, and `offline` (`ERR_INTERNET_DISCONNECTED`) via `ERROR_PAGE_CONTENT`. Only `offline` exposes `Feeling bored?` to toggle `SnakeGame` (`AnimatePresence`, respects reduced motion).
+- Search supports empty/all-projects listing, `Combobox` multi-filter by `theme`/`stack` (synced to URL params via history replace), barrel-roll spin on `do a barrel roll`, and lucky project open on empty query. Tabs support add/close/pin, back/forward (50), reload, and address-bar URL-vs-search routing.
+
+### Terminal & Session
+
+- **Terminal:** Lazy-loaded in `AppWindow` using `@xterm/xterm` + `@xterm/addon-fit`, `ResizeObserver`, and `MutationObserver` over `src/lib/terminal-shell.ts`. Supports line editing, history, tab completion, fake filesystem, and commands `theme` (`light`/`dark`), `open`, and `exit`.
+- **Session:** Control center Settings/Session opens Lock/Logout/Shutdown overlay (`Esc`/`L`/`O`/`S`; Logout/Shutdown require a second click to confirm). Lock screen validates password via `isPasswordHash`, displays `getDeviceName()`, and notes fingerprint status (`fingerprintEnabled`). Auto-lock runs after `AUTO_LOCK_MS` (15 min) via `useAutoLock` unless `caffeine` is active, persisting activity in `"auto-lock-activity"`. Shutdown tries `window.close()` and falls back to `about:blank`.
+
+## Testing & Deployment
+
+- **Tests:** Vitest in Node environment (`src/**/*.test.{ts,tsx}`). Use `react-dom/server` `renderToString` unless a DOM environment is explicitly added.
+- **CI/CD:** `.github/workflows/ci.yml` runs `pnpm check` on PRs to `main`; `main.yml` runs `pnpm check`, deploys `dist/` to GitHub Pages on push to `main`, and smoke-tests the live URL.

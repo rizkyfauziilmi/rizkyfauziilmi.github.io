@@ -2,7 +2,7 @@ import * as React from "react"
 
 import { Dock } from "@/features/dock/components/dock"
 import { SettingOsd } from "@/features/osd/components/setting-osd"
-import { SessionOverlay } from "@/features/session/components/session-overlay"
+import { SessionOverlay } from "@/features/session/components/screens/session-overlay"
 import { useAutoLock } from "@/features/session/hooks/use-auto-lock"
 import { Brightness } from "@/features/theme/components/brightness"
 import { NightLight } from "@/features/theme/components/night-light"
@@ -18,22 +18,38 @@ const TerminalApp = React.lazy(() =>
   }))
 )
 
+const BrowserApp = React.lazy(() =>
+  import("@/features/browser/components/shell/browser-app").then((module) => ({
+    default: module.BrowserApp,
+  }))
+)
+
+function appFallback(label: string) {
+  return (
+    <div className="flex h-full items-center justify-center bg-inset font-mono text-xs text-muted-foreground">
+      Loading {label}...
+    </div>
+  )
+}
+
 function renderAppContent(win: AppWindow, focused: boolean) {
-  if (win.appId !== "terminal") {
-    return null
+  if (win.appId === "terminal") {
+    return (
+      <React.Suspense fallback={appFallback("terminal")}>
+        <TerminalApp windowId={win.id} focused={focused} />
+      </React.Suspense>
+    )
   }
 
-  return (
-    <React.Suspense
-      fallback={
-        <div className="flex h-full items-center justify-center bg-inset font-mono text-xs text-muted-foreground">
-          Loading terminal...
-        </div>
-      }
-    >
-      <TerminalApp windowId={win.id} focused={focused} />
-    </React.Suspense>
-  )
+  if (win.appId === "browser") {
+    return (
+      <React.Suspense fallback={appFallback("browser")}>
+        <BrowserApp windowId={win.id} />
+      </React.Suspense>
+    )
+  }
+
+  return null
 }
 
 export function DesktopLayout() {

@@ -1,4 +1,12 @@
-import { Coffee, MoonStar, Plane, Sun, Wifi, WifiOff } from "lucide-react"
+import {
+  Coffee,
+  MoonStar,
+  Plane,
+  Sun,
+  Wifi,
+  WifiLow,
+  WifiOff,
+} from "lucide-react"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -9,6 +17,10 @@ import type { SettingsData } from "@/store/settings"
 
 const BASE: SettingsData = {
   wifi: true,
+  wifiNetworkId: "kyranet",
+  unlockedWifiIds: [],
+  wifiAutoConnect: false,
+  lastWifiNetworkId: null,
   bluetooth: false,
   airplane: false,
   nightLight: false,
@@ -27,6 +39,22 @@ describe("SettingOsd events", () => {
     expect(getSettingOsdEvent(BASE, { ...BASE, wifi: false })).toEqual({
       type: "wifi",
       enabled: false,
+      networkName: "KyraNet",
+      strength: 3,
+    })
+    expect(
+      getSettingOsdEvent(BASE, { ...BASE, wifiNetworkId: "wifi-mantan" })
+    ).toEqual({
+      type: "wifi",
+      enabled: true,
+      networkName: "Wifi Mantan",
+      strength: 1,
+    })
+    expect(getSettingOsdEvent(BASE, { ...BASE, wifiNetworkId: null })).toEqual({
+      type: "wifi",
+      enabled: false,
+      networkName: "KyraNet",
+      strength: 3,
     })
     expect(getSettingOsdEvent(BASE, { ...BASE, caffeine: true })).toEqual({
       type: "caffeine",
@@ -40,6 +68,22 @@ describe("SettingOsd events", () => {
       type: "brightness",
       value: 90,
     })
+  })
+
+  it("reports Wi-Fi radio toggles without a connection", () => {
+    const off = { ...BASE, wifi: false, wifiNetworkId: null }
+
+    expect(getSettingOsdEvent(off, { ...off, wifi: true })).toEqual({
+      type: "wifi",
+      enabled: true,
+    })
+    expect(getSettingOsdContent({ type: "wifi", enabled: true })).toMatchObject(
+      {
+        Icon: Wifi,
+        title: "Wi-Fi",
+        detail: "Turned on",
+      }
+    )
   })
 
   it("reports only airplane mode when it changes wifi and bluetooth", () => {
@@ -72,9 +116,41 @@ describe("SettingOsd events", () => {
       title: "Wi-Fi",
       detail: "Turned off",
     })
-    expect(getSettingOsdContent({ type: "wifi", enabled: true }).Icon).toBe(
-      Wifi
-    )
+    expect(
+      getSettingOsdContent({
+        type: "wifi",
+        enabled: false,
+        networkName: "KyraNet",
+      })
+    ).toMatchObject({
+      Icon: WifiOff,
+      title: "Wi-Fi",
+      detail: "Disconnected from KyraNet",
+    })
+    expect(
+      getSettingOsdContent({
+        type: "wifi",
+        enabled: true,
+        networkName: "KyraNet",
+        strength: 3,
+      })
+    ).toMatchObject({
+      Icon: Wifi,
+      title: "Wi-Fi",
+      detail: "Connected to KyraNet",
+    })
+    expect(
+      getSettingOsdContent({
+        type: "wifi",
+        enabled: true,
+        networkName: "Wifi Mantan",
+        strength: 1,
+      })
+    ).toMatchObject({
+      Icon: WifiLow,
+      title: "Wi-Fi",
+      detail: "Connected to Wifi Mantan",
+    })
     expect(getSettingOsdContent({ type: "airplane", enabled: true }).Icon).toBe(
       Plane
     )

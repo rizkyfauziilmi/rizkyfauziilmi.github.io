@@ -14,6 +14,7 @@ import {
   type SnapZone,
 } from "@/lib/window-geometry"
 import { resizeSnappedWindows } from "@/lib/window-layout"
+import { useBrowserStore } from "@/store/browser"
 import { createPersistStorage } from "@/store/storage"
 import { useTerminalStore } from "@/store/terminal"
 
@@ -113,8 +114,10 @@ export const useWindowStore = create<WindowStore>()(
       openWindow: (appId) => {
         const app = APPS.find((candidate) => candidate.id === appId)
         if (!app) return
+        let openedId: string | null = null
         set((state) => {
           const id = createWindowId(state.windows)
+          openedId = id
           const rect = spawnRect(
             state.bounds,
             Object.keys(state.windows).length
@@ -137,12 +140,16 @@ export const useWindowStore = create<WindowStore>()(
             topZ: zIndex,
           }
         })
+        if (openedId && appId === "browser") {
+          useBrowserStore.getState().ensureSession(openedId)
+        }
       },
 
       closeWindow: (id) =>
         set((state) => {
           if (!state.windows[id]) return state
           useTerminalStore.getState().removeSessions([id])
+          useBrowserStore.getState().removeSessions([id])
           const windows = { ...state.windows }
           delete windows[id]
           return {
@@ -443,6 +450,7 @@ export const useWindowStore = create<WindowStore>()(
             .filter(([, win]) => win.appId === appId)
             .map(([id]) => id)
           useTerminalStore.getState().removeSessions(removedIds)
+          useBrowserStore.getState().removeSessions(removedIds)
           const windows = Object.fromEntries(remaining) as Record<
             string,
             AppWindow
@@ -510,6 +518,7 @@ export const useWindowStore = create<WindowStore>()(
 
       resetWindows: () => {
         useTerminalStore.getState().reset()
+        useBrowserStore.getState().reset()
         set({
           windows: {},
           focusedId: null,

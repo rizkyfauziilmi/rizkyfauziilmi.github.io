@@ -1,7 +1,7 @@
 import { renderToString } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
-import { LockScreen } from "@/features/session/components/lock-screen"
+import { LockScreen } from "@/features/session/components/screens/lock-screen"
 import { getInitials } from "@/lib/initials"
 import { USER } from "@/lib/profile"
 

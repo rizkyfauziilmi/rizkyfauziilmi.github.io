@@ -40,31 +40,14 @@
 
 ## Features
 
-- [x] 🖥️ **Desktop shell**
-  - [x] Wallpaper, top bar, dock, window layer.
-  - [x] Desktop-only; unavailable notice below 768px.
-- [x] 🪟 **Window management**
-  - [x] Drag, resize, minimize, maximize, close.
-  - [x] Snap to halves/quarters; resizing snapped windows moves neighbours.
-- [x] 🧲 **Dock** — reflects open windows, hides when overlapping.
-- [x] 🎛️ **Control center**
-  - [x] Calendar, workspace buttons, battery status.
-  - [x] Wi-Fi, Bluetooth, airplane, night light, dark mode, caffeine toggles.
-  - [x] Volume and brightness sliders.
-- [x] 🎨 **Theme**
-  - [x] Light/dark/system (`d` key).
-  - [x] Night light and brightness dimming.
-- [x] 🔔 **OSD** — contextual feedback for setting changes.
-- [x] 💻 **Terminal (easter egg)**
-  - [x] Lazy-loaded xterm.js shell with fake filesystem, jokes, history, tab completion, profile-driven prompt/system info, and `theme` (light/dark), `open`, `exit` commands.
-  - [x] Session survives minimize and reload; prompt and identity commands follow the active session user; cleaned up on window close, quit, and reset.
-- [x] 🔒 **Session**
-  - [x] Lock (profile SHA-256 password hash + hint), logout/user chooser, shutdown.
-  - [x] Profile-driven control center identity, avatar, and role.
-  - [x] 15-minute auto-lock; settings, theme, and session persist.
-- [ ] 🚧 **Pending**
-  - [ ] Workspace isolation, settings app, real app content.
-  - [ ] Wi-Fi/Bluetooth submenus, fingerprint unlock, real device control, mobile layout.
+- **Desktop shell** — wallpaper, top bar, dock, draggable/resizable windows, edge snap, and desktop-only layout.
+- **Control center** — Wi-Fi with signal strengths, synthetic latency, password challenges, click-to-disconnect, inline auto-connect toggle, and remembered unlocked networks; Bluetooth, airplane mode, night light, dark mode, caffeine, volume, brightness, calendar, workspace switcher, and battery.
+- **Theme & OSD** — light/dark/system theme, night light, brightness dimming, and contextual setting OSD.
+- **Browser (KSE)** — fake search engine with tabs, per-tab history, address bar, project pages with sanitized GitHub READMEs, theme/stack filters, and integrated error pages (404, blocked, offline).
+- **Browser extras** — Wi-Fi latency page spinner, per-window page cache, offline error page Snake game behind a `Feeling bored?` button in the connection `Item` actions with animated reveal, `do a barrel roll`, and "I'm Feeling Lucky".
+- **Terminal** — lazy xterm.js shell with fake filesystem, history, tab completion, persistent sessions, and `theme`/`open`/`exit` commands.
+- **Session** — lock screen with SHA-256 password, user chooser, logout, shutdown, 15-minute auto-lock, and persisted settings/theme/session.
+- **Pending** — workspace isolation, settings app, real app content, Bluetooth submenu, fingerprint unlock, mobile layout.
 
 ## Getting started
 
@@ -104,17 +87,18 @@ Add shadcn components with `pnpm dlx shadcn@latest add <component>`.
 src/
   components/ui/     shadcn/Base UI primitives (presentational, reusable)
   features/          feature UI and hooks
+    browser/         KSE fake browser: shell, pages (with integrated error page), search, project, shared components
     dock/            dock rendering, items, visibility
     osd/             setting-change OSD
-    session/         lock, logout, shutdown, auto-lock
+    session/         lock, logout, shutdown, auto-lock (screens, actions components)
     terminal/        lazy xterm.js easter egg
     theme/           theme provider, night light, brightness
-    top-bar/         calendar, workspace switcher, control center, battery
+    top-bar/         top bar with status and control-center components
     window-manager/  window layer, drag/resize/restore hooks
   hooks/             shared hooks (`use-mobile`)
   layouts/           desktop shell composition
-  lib/               framework-free domain logic (apps, dock, initials, profile, terminal shell, window geometry/layout, session, theme, date)
-  store/             Zustand stores and persistence (`settings`, `windows`, `session`, `terminal`, `storage`)
+  lib/               framework-free domain logic (apps, browser, dock, initials, network, password, profile, projects, readme, snake, terminal shell, window geometry/layout, session, theme, date)
+  store/             Zustand stores and persistence (`settings`, `windows`, `session`, `browser`, `terminal`, `storage`)
   App.tsx            desktop/mobile gate
   main.tsx           entry, wraps `App` in `ThemeProvider`
   index.css          Tailwind v4 styles, theme tokens, wallpaper variable

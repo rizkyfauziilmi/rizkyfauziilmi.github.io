@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -26,7 +26,7 @@ const buttonVariants = cva(
         glass:
           "rounded-full text-muted-foreground hover:bg-transparent hover:text-foreground",
         windowControl:
-          "cursor-pointer rounded-md text-primary transition-colors hover:bg-primary/10 focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+          "rounded-md text-primary transition-colors hover:bg-primary/10 focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
         sessionLock:
           "border-sky/35 bg-[linear-gradient(180deg,color-mix(in_oklab,var(--sky)_12%,transparent),color-mix(in_oklab,var(--card)_55%,transparent))] text-foreground shadow-[0_0_40px_-18px_var(--sky)] backdrop-blur-xl hover:border-sky/70 hover:bg-[linear-gradient(180deg,color-mix(in_oklab,var(--sky)_20%,transparent),color-mix(in_oklab,var(--card)_70%,transparent))] hover:shadow-[0_0_48px_-14px_var(--sky)] focus-visible:border-sky/70 focus-visible:ring-sky/25 [&_svg]:text-sky",
         sessionLogout:

@@ -1,3 +1,4 @@
+import { isPasswordHash } from "@/lib/password"
 import { USER, USERS, type SessionUser } from "@/lib/profile"
 
 export const AUTO_LOCK_MS = 15 * 60 * 1000
@@ -25,25 +26,11 @@ export function resolveAutoLockStart(
   return stored !== null && stored <= now ? stored : now
 }
 
-async function sha256Hex(value: string) {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(value)
-  )
-  return Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, "0")
-  ).join("")
-}
-
 export async function isLockScreenPassword(
   value: string,
   passwordHash: string = USER.lockScreen.passwordHash
 ) {
-  const normalizedHash = passwordHash.trim().toLowerCase()
-  if (!/^[0-9a-f]{64}$/.test(normalizedHash) || !globalThis.crypto?.subtle) {
-    return false
-  }
-  return (await sha256Hex(value)) === normalizedHash
+  return isPasswordHash(value, passwordHash)
 }
 
 export function readLastActivity(): number | null {

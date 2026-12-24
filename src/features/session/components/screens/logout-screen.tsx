@@ -12,7 +12,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item"
-import { ShutdownButton } from "@/features/session/components/shutdown-button"
+import { ShutdownButton } from "@/features/session/components/actions/shutdown-button"
 import { getInitials } from "@/lib/initials"
 import { getDeviceName, USERS } from "@/lib/profile"
 import { useSessionStore } from "@/store/session"

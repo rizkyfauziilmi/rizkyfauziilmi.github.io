@@ -8,8 +8,8 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import { ControlCenterCard } from "@/features/top-bar/components/control-center-card"
-import { SessionActionsOverlay } from "@/features/session/components/session-actions-overlay"
+import { ControlCenterCard } from "@/features/top-bar/components/control-center/control-center-card"
+import { SessionActionsOverlay } from "@/features/session/components/actions/session-actions-overlay"
 import { useSessionStore } from "@/store/session"
 import { useSettingsStore } from "@/store/settings"
 
@@ -51,7 +51,13 @@ function ControlCenterPopover() {
           <PopoverTitle className="sr-only">Control center</PopoverTitle>
           <ControlCenterCard
             quickSettings={settings}
+            wifiNetworkId={settings.wifiNetworkId}
+            unlockedWifiIds={settings.unlockedWifiIds}
+            wifiAutoConnect={settings.wifiAutoConnect}
             onToggle={settings.toggle}
+            onConnectWifi={settings.connectWifi}
+            onDisconnectWifi={settings.disconnectWifi}
+            onWifiAutoConnectChange={settings.setWifiAutoConnect}
             volume={settings.volume}
             brightness={settings.brightness}
             onVolumeChange={settings.setVolume}
