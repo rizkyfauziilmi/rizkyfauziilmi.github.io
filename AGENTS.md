@@ -27,11 +27,12 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 - **Imports:** Always use `@/*` (`src/`), including in tests.
 - **Naming:** `kebab-case` for files; `PascalCase` named exports for components (only `App` uses default export for `main.tsx`); `useX` for hooks; `camelCase` named functions for helpers. Avoid barrel files unless preventing deep import cycles.
 - **Layer boundaries (one-way):** `lib` (no app imports) -> `store` (acyclic) -> `features` (`lib`, `store`, shared `components`) -> `layouts` (`features`) -> `App` (`layouts`, shared `components`, shared hooks).
-- **Pure `lib`:** Put pure helpers, formatters, parsers, validators, constants, and domain math in `src/lib/<domain>/<name>.ts` (shared helpers in `src/lib/common/` or `src/lib/utils.ts`) without React or Zustand state.
+- **Feature ownership:** Features must not import other features. Put shared providers, hooks, components, helpers, and stores at the root (`src/components`, `src/hooks`, `src/lib`, `src/store`); coordinate cross-feature UI in `layouts/` via transient store state (for example `SessionActionsHost`). Keep single-feature logic in `features/<feature>/{lib,hooks}/` and promote it only when multiple features need it.
+- **Pure `lib`:** Put pure helpers, formatters, parsers, validators, constants, and domain math in `src/lib/<domain>/<name>.ts` (shared helpers in `src/lib/common/` or `src/lib/utils.ts`) without React, Lucide icons, UI components, or Zustand state. Icon-to-app/domain mappings belong in shared components (`app-icon`, `wifi-signal-icon`).
 - **Formatting:** Prettier with no semicolons, double quotes, LF, 80-col width, and `prettier-plugin-tailwindcss` (`src/index.css`, `cn`, `cva`).
 - **Styling & UI primitives:**
   - `components.json` uses `base-nova` wrapping `@base-ui/react`. Add components via `pnpm dlx shadcn@latest add <component>`.
-  - Use `cn` from `src/lib/utils.ts` (and `"cn"` in UI components); do not add `clsx` or `tailwind-merge`.
+  - Use `cn` from `@/lib/utils` in app/feature code; direct `"cn"` imports are limited to `src/components/ui/` primitives. Do not add `clsx` or `tailwind-merge`.
   - Use primitives from `src/components/ui/` for interactive controls (`Button`, `InputGroup`, `Input`, `Textarea`, etc.) instead of styled raw HTML elements.
   - Use structural and semantic primitives instead of raw equivalents whenever they fit: `Table*` for tables, `Checkbox` for checkboxes, `Separator` for `<hr>`/divider divs, `Label` for labels, `Field`/`FieldDescription`/`FieldError` for form hint/error wiring, `Tooltip*` for custom hover tooltips, `ScrollArea*` for styled scroll containers, and `Item*`/`Empty*`/`Alert*` for repeated row, empty, and notice patterns.
   - Prefer existing shadcn/Base UI primitives for UI patterns they already cover (`Card`, `Item`, `Empty`, `Alert`, `Badge`, `Button`, `Field`, `InputGroup`, `Sidebar`, etc.); do not hand-roll generic `div`/`section`/`aside`/`button` markup with duplicated Tailwind styling unless no suitable primitive exists or it is purely a layout/content wrapper.
@@ -43,6 +44,17 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
   - Put reusable or component-specific styles in `cva` variants on the UI primitive; keep `className` for layout, positioning, or one-off state.
 - **Modularity:** Keep components roughly under 200-300 lines and avoid single-caller abstractions.
 - **Documentation:** Document exported APIs (functions, hooks, stores, important types/constants) with concise English JSDoc. Use inline comments only for non-obvious logic, invariants, or “why”; skip generated `src/components/ui/**` and trivial JSX/styling/imports.
+
+## React & Performance Rules
+
+- **Hooks order:** Call all hooks unconditionally at the top of components/hooks, before any early return or conditional branch.
+- **Store subscriptions:** Never subscribe to an entire Zustand store with `useStore()`. Select only the slices/actions a component needs; use `useShallow` from `zustand/react/shallow` for multi-field selectors, and memoize derived collections/counts when inputs change independently.
+- **Render purity:** Do not read browser globals (`window`, `matchMedia`, `document`, `localStorage`) or the current time during render except guarded lazy state initializers or SSR-safe helpers. Track OS/browser state in effects and expose resolved values through context (for example `ThemeProvider`'s `resolvedTheme`); consumers must not recompute media queries in render.
+- **Stable render mappings:** Do not define component renderers, plugin arrays, or large config maps inside render. Hoist static Markdown/UI mappings and plugins to module scope; memoize only dynamic parts with `useMemo`/`useCallback`, and pass stable callbacks/resolvers to heavy children.
+- **Event listener effects:** Keep global/window/pointer/keyboard listener effects stable. Sync latest props/state into refs via an effect (never during render) instead of re-registering listeners on fast-changing state; use functional state updates that return the previous value when unchanged, and always remove listeners and cancel timers/rAFs on cleanup.
+- **High-frequency gestures:** Coalesce pointermove/resize/wheel work with `requestAnimationFrame`, use `{ passive: true }` for non-blocking listeners, and flush pending updates on pointerup/blur so the final gesture state is not lost.
+- **Effects & async:** Use effects only for external synchronization; combine dependent initialization into one sequenced effect instead of duplicate effects. Guard async updates against abort/unmount/stale results and handle promise rejections explicitly.
+- **Optimize deliberately:** Prioritize real subscription, listener, and remount problems over cosmetic `useMemo`/`useCallback` churn. Keep performance work behavior-preserving and avoid unrelated UI/API changes.
 
 ## Project Structure
 
@@ -101,7 +113,7 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 
 ### Theme, OSD & Control Center
 
-- Shared `ThemeProvider` (`src/components/theme-provider.tsx`, consumed via `useTheme` in `src/hooks/use-theme.ts`) toggles `.light`/`.dark` on `<html>`, persists to `"theme"`, and follows `prefers-color-scheme` in `system` mode (`src/lib/system/theme.ts`); features never import the theme feature directly.
+- Shared `ThemeProvider` (`src/components/theme-provider.tsx`, consumed via `useTheme` in `src/hooks/use-theme.ts`) toggles `.light`/`.dark` on `<html>`, persists to `"theme"`, exposes `theme`/`resolvedTheme`, and follows `prefers-color-scheme` in `system` mode (`src/lib/system/theme.ts`); features never import the theme feature directly.
 - `NightLight` applies a pointer-events-none warm overlay (`strength` 0-100, default 80); `Brightness` adds a dim layer above it (up to `0.75` opacity at `0`).
 - `SettingOsd` listens to settings and theme changes to show a contextual top-center card for `1.8s` (airplane mode takes precedence over induced Wi-Fi/Bluetooth changes).
 - Control center Wi-Fi tile expands (`Collapsible`) to list `WIFI_NETWORKS` and `Auto-connect` inside `wifi-network-panel.tsx`. Open/unlocked networks connect on click; locked networks without saved unlock show an inline password form with hint; clicking the active network disconnects. `SessionActionsOverlay` opens via transient `sessionActionsOpen` state in `store/session.ts` and is hosted by `DesktopLayout`, keeping top-bar decoupled from the session feature.
@@ -153,5 +165,5 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 
 ## Testing & Deployment
 
-- **Tests:** Vitest in Node environment (`src/**/*.test.{ts,tsx}`). Use `react-dom/server` `renderToString` unless a DOM environment is explicitly added.
+- **Tests:** Vitest in Node environment (`src/**/*.test.{ts,tsx}`). Use `react-dom/server` `renderToString` unless a DOM environment is explicitly added. Server/test renders must not require DOM globals; guard `window`/`matchMedia` usage in initializers and effects.
 - **CI/CD:** `.github/workflows/ci.yml` runs `pnpm check` on PRs to `main`; `main.yml` runs `pnpm check`, deploys `dist/` to GitHub Pages on push to `main`, and smoke-tests the live URL.
