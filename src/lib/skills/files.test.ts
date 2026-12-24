@@ -18,14 +18,10 @@ describe("skill serializers", () => {
     expect(parsed).toEqual(
       frontend.skills.map((skill) => ({
         name: skill.name,
-        level: skill.level,
-        years_of_experience: skill.years_of_experience,
       }))
     )
     expect(serializeSkillsJson(frontend.skills).endsWith("\n")).toBe(true)
-    expect(serializeSkillsJson(frontend.skills)).toContain(
-      '"years_of_experience": 4'
-    )
+    expect(serializeSkillsJson(frontend.skills)).toContain('"name": "React"')
   })
 
   it("serializes YAML in a stable block-list shape", () => {
@@ -35,17 +31,10 @@ describe("skill serializers", () => {
       [
         "skills:",
         '  - name: "Node.js"',
-        '    level: "advanced"',
-        "    years_of_experience: 4",
         '  - name: "PostgreSQL"',
-        '    level: "intermediate"',
-        "    years_of_experience: 3",
-        '  - name: "REST APIs"',
-        '    level: "advanced"',
-        "    years_of_experience: 4",
-        '  - name: "Prisma"',
-        '    level: "intermediate"',
-        "    years_of_experience: 2",
+        '  - name: "Express.js"',
+        '  - name: "NestJS"',
+        '  - name: "tRPC"',
         "",
       ].join("\n")
     )
@@ -55,11 +44,9 @@ describe("skill serializers", () => {
     const markdown = serializeSkillsMarkdown(tools)
 
     expect(markdown).toContain("# Tools & Workflow")
-    expect(markdown).toContain("| Skill | Level | Years |")
+    expect(markdown).toContain("| Skill |")
     for (const skill of tools.skills) {
-      expect(markdown).toContain(
-        `| ${skill.name} | ${skill.level} | ${skill.years_of_experience} |`
-      )
+      expect(markdown).toContain(`| ${skill.name} |`)
     }
   })
 })

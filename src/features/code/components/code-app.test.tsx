@@ -81,7 +81,7 @@ describe("CodeApp", () => {
 
     expect(html).toContain('aria-label="Editor for skills/frontend.json"')
     expect(html).toContain('data-numbered="true"')
-    expect(html).toContain("years_of_experience")
+    expect(html).toContain("&quot;name&quot;")
     expect(html).toContain("&quot;React&quot;")
     expect(html).toContain('aria-label="Wrap lines"')
     expect(html).toContain('aria-label="Copy"')
@@ -119,7 +119,7 @@ describe("CodeApp", () => {
     expect(html).toContain('data-slot="separator"')
     expect(html).toContain("skills/backend.yaml")
     expect(html).toContain("Read-only")
-    expect(html).toMatch(/13<!-- --> <!-- -->lines/)
+    expect(html).toMatch(/6<!-- --> <!-- -->lines/)
     expect(html).toContain(">yaml<")
   })
 
@@ -235,7 +235,7 @@ describe("CodeFileViewer", () => {
 
     expect(tools).toContain(">Tools &amp; Workflow</h1>")
     expect(tools).toContain("Git")
-    expect(tools).toContain("Figma")
+    expect(tools).toContain("Zed (Code Editor)")
   })
 
   it("highlights source code with line numbers and wrap state", () => {
@@ -246,7 +246,7 @@ describe("CodeFileViewer", () => {
     expect(html).toContain(">TS</")
     expect(html).toContain('data-numbered="true"')
     expect(html).toContain('data-wrap="true"')
-    expect(html).toContain("Full-Stack Developer")
+    expect(html).toContain("Software Engineer")
     expect(html).toContain('aria-label="Wrap lines"')
     expect(html).toContain('aria-pressed="true"')
     expect(html).not.toContain("Read-only")
@@ -254,7 +254,7 @@ describe("CodeFileViewer", () => {
 
     expect(yaml).toContain('aria-label="Editor for skills/backend.yaml"')
     expect(yaml).toContain("YAML")
-    expect(yaml).toContain("years_of_experience: 4")
+    expect(yaml).toContain("Node.js")
     expect(yaml).not.toContain('aria-label="Preview markdown"')
     expect(yaml).not.toContain("Read-only")
   })

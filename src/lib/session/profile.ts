@@ -101,7 +101,7 @@ export const USER = {
   username: "rizkyfauziilmi",
   name: "Rizky Fauzi Ilmi",
   displayName: "Rizky",
-  role: "Full-Stack Developer",
+  role: "Software Engineer",
   avatarUrl: "https://avatars.githubusercontent.com/u/104153142?v=4",
   lockScreen: {
     passwordHash:

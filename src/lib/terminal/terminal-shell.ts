@@ -1,10 +1,6 @@
 import type { AppId } from "@/lib/window/apps"
 import { SKILL_FILES, SKILL_FILE_BY_PATH } from "@/lib/skills/files"
-import {
-  SKILL_CATEGORIES,
-  SKILL_LEVELS,
-  type SkillCategory,
-} from "@/lib/skills/skills"
+import { SKILL_CATEGORIES, type SkillCategory } from "@/lib/skills/skills"
 import { MACHINE, USER } from "@/lib/session/profile"
 import type { ResolvedTheme, Theme } from "@/lib/system/theme"
 
@@ -222,7 +218,6 @@ const SKILL_NAME_WIDTH = Math.max(
     category.skills.map((skill) => skill.name.length)
   )
 )
-const SKILL_LEVEL_WIDTH = Math.max(...SKILL_LEVELS.map((level) => level.length))
 const SKILLS_USAGE = `usage: skills [--list | --json | --category <${SKILL_CATEGORIES.map((category) => category.id).join("|")}>]`
 
 function buildSkillsOutput(categories: SkillCategory[]) {
@@ -241,11 +236,7 @@ function buildSkillsOutput(categories: SkillCategory[]) {
   for (const category of categories) {
     lines.push("", bold(cyan(category.title)))
     for (const skill of category.skills) {
-      lines.push(
-        `  ${cyan(skill.name.padEnd(SKILL_NAME_WIDTH))}  ${dim(
-          skill.level.padEnd(SKILL_LEVEL_WIDTH)
-        )}  ${green(`${skill.years_of_experience} yrs`)}`
-      )
+      lines.push(`  ${cyan(skill.name.padEnd(SKILL_NAME_WIDTH))}`)
     }
   }
 

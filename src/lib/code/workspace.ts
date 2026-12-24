@@ -1,5 +1,5 @@
 import { SKILL_FILES } from "@/lib/skills/files"
-import type { SkillCategoryId } from "@/lib/skills/skills"
+import { SKILL_CATEGORIES, type SkillCategoryId } from "@/lib/skills/skills"
 
 /** Language identifiers supported by the Code workspace files. */
 export type WorkspaceLanguage = "json" | "yaml" | "markdown" | "typescript"
@@ -26,10 +26,14 @@ export type WorkspaceTree = {
   rootFiles: WorkspaceFile[]
 }
 
+const SKILL_NAMES = SKILL_CATEGORIES.flatMap((category) =>
+  category.skills.map((skill) => skill.name)
+)
+
 const README_LINES = [
   "# Rizky Fauzi Ilmi",
   "",
-  "Full-stack developer who likes turning ideas into fast, thoughtful interfaces.",
+  "Software Engineer who likes turning ideas into fast, thoughtful interfaces.",
   "",
   "This virtual workspace is a read-only showcase inside the desktop. Every skill file is generated from the same source as the terminal, so the explorer and `cat skills.json` always agree.",
   "",
@@ -45,9 +49,10 @@ const README_LINES = [
   "",
   "| Area | Focus |",
   "| --- | --- |",
-  "| Frontend | React, TypeScript, Tailwind CSS |",
-  "| Backend | Node.js, PostgreSQL, REST APIs |",
-  "| Tools | Git, Docker, Linux |",
+  ...SKILL_CATEGORIES.map(
+    (category) =>
+      `| ${category.title} | ${category.skills.map((skill) => skill.name).join(", ")} |`
+  ),
   "",
   "> Open the Terminal app and try `skills --list` or `cat skills/frontend.json`.",
   "",
@@ -59,9 +64,9 @@ const README_LINES = [
 const PROFILE_LINES = [
   "export const profile = {",
   '  name: "Rizky Fauzi Ilmi",',
-  '  role: "Full-Stack Developer",',
-  '  location: "Indonesia",',
-  '  focus: ["React", "TypeScript", "Node.js"],',
+  '  role: "Software Engineer",',
+  '  location: "Bandung, Indonesia",',
+  `  focus: ${JSON.stringify(SKILL_NAMES)},`,
   "  openToWork: true,",
   "} as const",
 ]

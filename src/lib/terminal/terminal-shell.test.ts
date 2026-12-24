@@ -218,8 +218,6 @@ describe("terminal shell", () => {
       expect(listed).toContain(category.title)
       for (const skill of category.skills) {
         expect(listed).toContain(skill.name)
-        expect(listed).toContain(skill.level)
-        expect(listed).toContain(`${skill.years_of_experience} yrs`)
       }
     }
 

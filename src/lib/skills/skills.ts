@@ -1,18 +1,6 @@
-/** Proficiency levels shared by the virtual skill files and terminal listing. */
-export const SKILL_LEVELS = [
-  "beginner",
-  "intermediate",
-  "advanced",
-  "expert",
-] as const
-
-export type SkillLevel = (typeof SKILL_LEVELS)[number]
-
 /** One skill row rendered into JSON, YAML, Markdown, and terminal output. */
 export type Skill = {
   name: string
-  level: SkillLevel
-  years_of_experience: number
 }
 
 export type SkillCategoryId = "frontend" | "backend" | "tools"
@@ -29,8 +17,8 @@ export type SkillCategory = {
 }
 
 /**
- * Placeholder skill showcase data. Replace with real values; the Code app,
- * README preview, and terminal commands all derive from this list.
+ * Skill showcase data. The Code app, README preview, and terminal commands all
+ * derive from this list.
  */
 export const SKILL_CATEGORIES: SkillCategory[] = [
   {
@@ -39,11 +27,10 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
     path: "skills/frontend.json",
     language: "json",
     skills: [
-      { name: "React", level: "advanced", years_of_experience: 4 },
-      { name: "TypeScript", level: "advanced", years_of_experience: 4 },
-      { name: "Tailwind CSS", level: "advanced", years_of_experience: 3 },
-      { name: "Next.js", level: "intermediate", years_of_experience: 2 },
-      { name: "Vite", level: "intermediate", years_of_experience: 2 },
+      { name: "React" },
+      { name: "TypeScript" },
+      { name: "Tailwind CSS" },
+      { name: "Next.js" },
     ],
   },
   {
@@ -52,10 +39,11 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
     path: "skills/backend.yaml",
     language: "yaml",
     skills: [
-      { name: "Node.js", level: "advanced", years_of_experience: 4 },
-      { name: "PostgreSQL", level: "intermediate", years_of_experience: 3 },
-      { name: "REST APIs", level: "advanced", years_of_experience: 4 },
-      { name: "Prisma", level: "intermediate", years_of_experience: 2 },
+      { name: "Node.js" },
+      { name: "PostgreSQL" },
+      { name: "Express.js" },
+      { name: "NestJS" },
+      { name: "tRPC" },
     ],
   },
   {
@@ -64,11 +52,12 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
     path: "skills/tools.md",
     language: "markdown",
     skills: [
-      { name: "Git", level: "advanced", years_of_experience: 4 },
-      { name: "Docker", level: "intermediate", years_of_experience: 3 },
-      { name: "Linux", level: "intermediate", years_of_experience: 3 },
-      { name: "Figma", level: "intermediate", years_of_experience: 2 },
-      { name: "Vitest", level: "intermediate", years_of_experience: 2 },
+      { name: "Git" },
+      { name: "Docker" },
+      { name: "Linux" },
+      { name: "T3 Code (Agent Orchestration)" },
+      { name: "OpenCode (Agent Harness)" },
+      { name: "Zed (Code Editor)" },
     ],
   },
 ]

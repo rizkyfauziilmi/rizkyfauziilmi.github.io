@@ -21,8 +21,6 @@ export type SkillFile = {
 function compactSkill(skill: Skill) {
   return {
     name: skill.name,
-    level: skill.level,
-    years_of_experience: skill.years_of_experience,
   }
 }
 
@@ -44,8 +42,6 @@ export function serializeSkillsYaml(skills: Skill[]): string {
   const lines = ["skills:"]
   for (const skill of skills) {
     lines.push(`  - name: ${JSON.stringify(skill.name)}`)
-    lines.push(`    level: ${JSON.stringify(skill.level)}`)
-    lines.push(`    years_of_experience: ${skill.years_of_experience}`)
   }
   return `${lines.join("\n")}\n`
 }
@@ -55,12 +51,9 @@ export function serializeSkillsMarkdown(category: SkillCategory): string {
   const lines = [
     `# ${category.title}`,
     "",
-    "| Skill | Level | Years |",
-    "| --- | --- | ---: |",
-    ...category.skills.map(
-      (skill) =>
-        `| ${escapeTableCell(skill.name)} | ${escapeTableCell(skill.level)} | ${skill.years_of_experience} |`
-    ),
+    "| Skill |",
+    "| --- |",
+    ...category.skills.map((skill) => `| ${escapeTableCell(skill.name)} |`),
   ]
   return `${lines.join("\n")}\n`
 }
