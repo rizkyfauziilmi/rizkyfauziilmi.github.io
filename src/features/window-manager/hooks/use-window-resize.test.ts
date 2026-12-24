@@ -7,7 +7,7 @@ import { useWindowResize } from "@/features/window-manager/hooks/use-window-resi
 import type { AppId } from "@/lib/window/apps"
 import { useWindowStore } from "@/store/windows"
 
-function openWindow(appId: AppId = "notes") {
+function openWindow(appId: AppId = "library") {
   useWindowStore.getState().openWindow(appId)
   return Object.values(useWindowStore.getState().windows).at(-1)!
 }
@@ -204,7 +204,7 @@ describe("useWindowResize", () => {
 
   it("mirrors clamped snapped-neighbor sizes back into motion values", () => {
     const raf = stubAnimationFrames()
-    const left = openWindow("notes")
+    const left = openWindow("library")
     const right = openWindow("browser")
     useWindowStore.getState().snapWindow(left.id, "left")
     useWindowStore.getState().snapWindow(right.id, "right")

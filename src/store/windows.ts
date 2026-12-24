@@ -16,6 +16,7 @@ import {
 import { resizeSnappedWindows } from "@/lib/window/window-layout"
 import { useBrowserStore } from "@/store/browser"
 import { useEditorStore } from "@/store/editor"
+import { useLibraryStore } from "@/store/library"
 import { createPersistStorage } from "@/store/storage"
 import { useTerminalStore } from "@/store/terminal"
 
@@ -110,7 +111,8 @@ function focusPatch(
 /**
  * Manages window layout, focus order, snapping, and resizing.
  * Persists window state/layout but not interactions or snap previews. Closing
- * windows, quitting apps, and resetting also clean up browser/terminal/editor state.
+ * windows, quitting apps, and resetting also clean up browser/terminal/editor/
+ * library state.
  */
 export const useWindowStore = create<WindowStore>()(
   persist(
@@ -157,6 +159,9 @@ export const useWindowStore = create<WindowStore>()(
         if (openedId && appId === "code") {
           useEditorStore.getState().ensureSession(openedId)
         }
+        if (openedId && appId === "library") {
+          useLibraryStore.getState().ensureSession(openedId)
+        }
       },
 
       closeWindow: (id) =>
@@ -165,6 +170,7 @@ export const useWindowStore = create<WindowStore>()(
           useTerminalStore.getState().removeSessions([id])
           useBrowserStore.getState().removeSessions([id])
           useEditorStore.getState().removeSessions([id])
+          useLibraryStore.getState().removeSessions([id])
           const windows = { ...state.windows }
           delete windows[id]
           return {
@@ -468,6 +474,7 @@ export const useWindowStore = create<WindowStore>()(
           useTerminalStore.getState().removeSessions(removedIds)
           useBrowserStore.getState().removeSessions(removedIds)
           useEditorStore.getState().removeSessions(removedIds)
+          useLibraryStore.getState().removeSessions(removedIds)
           const windows = Object.fromEntries(remaining) as Record<
             string,
             AppWindow
@@ -538,6 +545,7 @@ export const useWindowStore = create<WindowStore>()(
         useTerminalStore.getState().reset()
         useBrowserStore.getState().reset()
         useEditorStore.getState().reset()
+        useLibraryStore.getState().reset()
         set({
           windows: {},
           focusedId: null,

@@ -54,11 +54,11 @@ describe("TerminalApp", () => {
 
     const onEffect = xtermHook.calls[0].onEffect
     act(() => {
-      onEffect({ type: "openApp", appId: "notes" })
+      onEffect({ type: "openApp", appId: "library" })
     })
     expect(
       Object.values(useWindowStore.getState().windows).some(
-        (win) => win.appId === "notes"
+        (win) => win.appId === "library"
       )
     ).toBe(true)
 

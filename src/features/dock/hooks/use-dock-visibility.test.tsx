@@ -10,8 +10,8 @@ const bounds: Bounds = { left: 0, top: 0, width: 1280, height: 720 }
 function makeWindow(overrides: Partial<AppWindow> = {}): AppWindow {
   return {
     id: "window-1",
-    appId: "notes",
-    title: "Notes",
+    appId: "library",
+    title: "Library",
     x: 400,
     y: 690,
     width: 200,
@@ -59,6 +59,7 @@ describe("useDockVisibility", () => {
       }
     }
     vi.stubGlobal("ResizeObserver", ResizeObserverStub)
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(360)
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(64)
   })
 
@@ -106,6 +107,29 @@ describe("useDockVisibility", () => {
       fireEvent.pointerMove(window, { clientX: 10, clientY: 10 })
     })
     expect(screen.getByTestId("hidden")).toHaveTextContent("true")
+  })
+
+  it("tracks the measured card width when the content-sized dock changes", () => {
+    const width = vi
+      .spyOn(HTMLElement.prototype, "offsetWidth", "get")
+      .mockReturnValue(360)
+    const { unmount } = render(
+      <Harness
+        windows={{ a: makeWindow({ x: 270, y: 690, width: 50, height: 60 }) }}
+      />
+    )
+    // At the 1024px jsdom viewport a 360px dock spans x=332–692, so the window
+    // ending at x=320 misses it.
+    expect(screen.getByTestId("hidden")).toHaveTextContent("false")
+
+    width.mockReturnValue(500)
+    act(() => {
+      observer.callback([], {} as ResizeObserver)
+    })
+    // Growing to 500px moves the centered dock to x=262–762 and overlaps.
+    expect(screen.getByTestId("hidden")).toHaveTextContent("true")
+
+    unmount()
   })
 
   it("ignores a missing card ref without measuring or observing", () => {

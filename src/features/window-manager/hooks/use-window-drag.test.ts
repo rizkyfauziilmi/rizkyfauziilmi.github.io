@@ -10,7 +10,7 @@ import type { WindowMotion } from "@/features/window-manager/hooks/use-window-mo
 import type { AppId } from "@/lib/window/apps"
 import { useWindowStore } from "@/store/windows"
 
-function openWindow(appId: AppId = "notes") {
+function openWindow(appId: AppId = "library") {
   useWindowStore.getState().openWindow(appId)
   return Object.values(useWindowStore.getState().windows).at(-1)!
 }
@@ -92,7 +92,7 @@ afterEach(() => {
 
 describe("useWindowDrag", () => {
   it("focuses on title press and ignores non-primary presses and controls", () => {
-    const first = openWindow("notes")
+    const first = openWindow("library")
     openWindow("browser")
     const { motion } = createMotion()
     const { result } = renderHook(() => useWindowDrag(first, motion))

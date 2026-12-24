@@ -39,7 +39,7 @@ describe("Dock", () => {
       "Browser",
       "Code",
       "Terminal",
-      "Notes",
+      "Library",
       "Mail",
       "Trash",
     ]) {
@@ -92,6 +92,8 @@ describe("Dock", () => {
     const { container } = render(<Dock />)
     const card = container.querySelector("[data-slot=card]")!
     const list = screen.getByRole("list", { name: "Dock" })
+    expect(card).toHaveClass("w-fit")
+    expect((card as HTMLElement).style.width).toBe("")
 
     fireEvent.mouseMove(card, { clientX: 122 })
     fireEvent.mouseMove(card)
@@ -100,6 +102,7 @@ describe("Dock", () => {
   })
 
   it("hides when a window overlaps, peeks on pointer approach, and resets hidden state", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(360)
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(64)
     Object.defineProperty(window, "innerWidth", {
       configurable: true,
@@ -109,7 +112,7 @@ describe("Dock", () => {
       configurable: true,
       value: 768,
     })
-    useWindowStore.getState().openWindow("notes")
+    useWindowStore.getState().openWindow("library")
     const win = windows()[0]
     act(() => {
       useWindowStore.setState((state) => ({

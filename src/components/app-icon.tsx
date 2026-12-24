@@ -2,8 +2,8 @@ import {
   CodeXml,
   Compass,
   Folder,
+  LibraryBig,
   Mail,
-  NotebookPen,
   SquareTerminal,
   type LucideIcon,
   type LucideProps,
@@ -16,7 +16,7 @@ const APP_ICONS: Record<AppId, LucideIcon> = {
   browser: Compass,
   code: CodeXml,
   terminal: SquareTerminal,
-  notes: NotebookPen,
+  library: LibraryBig,
   mail: Mail,
 }
 
