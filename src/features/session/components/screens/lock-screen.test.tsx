@@ -6,6 +6,7 @@ import { LockScreen } from "@/features/session/components/screens/lock-screen"
 import { getInitials } from "@/lib/common/initials"
 import { USER } from "@/lib/session/profile"
 import { useSessionStore } from "@/store/session"
+import { useSettingsStore } from "@/store/settings"
 
 describe("LockScreen", () => {
   it("renders the lock screen with the user avatar, name, and password input", () => {
@@ -94,5 +95,35 @@ describe("LockScreen", () => {
     await waitFor(() => {
       expect(useSessionStore.getState().screen).toBe("desktop")
     })
+  })
+
+  it("enables fingerprint unlock and submits through the form button", async () => {
+    const user = userEvent.setup()
+    useSettingsStore.setState({ fingerprintEnabled: true })
+    render(<LockScreen user={USER} />)
+
+    expect(screen.getByText("Touch sensor or press Enter")).toBeInTheDocument()
+    const fingerprint = screen.getByRole("button", {
+      name: "Unlock with fingerprint",
+    })
+    expect(fingerprint).toBeEnabled()
+
+    await user.type(screen.getByLabelText("Password"), "rizky0806")
+    await user.click(fingerprint)
+
+    await waitFor(() => {
+      expect(useSessionStore.getState().screen).toBe("desktop")
+    })
+  })
+
+  it("clears an error when the password changes after a failed attempt", async () => {
+    const user = userEvent.setup()
+    render(<LockScreen user={USER} />)
+
+    await user.type(screen.getByLabelText("Password"), "wrong{Enter}")
+    expect(await screen.findByText("Incorrect password")).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText("Password"), "x")
+    expect(screen.queryByText("Incorrect password")).not.toBeInTheDocument()
   })
 })

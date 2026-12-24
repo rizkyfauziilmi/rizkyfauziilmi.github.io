@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 
 import { LogoutScreen } from "@/features/session/components/screens/logout-screen"
 import { getInitials } from "@/lib/common/initials"
 import { USER } from "@/lib/session/profile"
+import { useSessionStore } from "@/store/session"
 
 describe("LogoutScreen", () => {
   it("renders only user selection items with the shadcn Item primitive", () => {
@@ -31,5 +33,16 @@ describe("LogoutScreen", () => {
     ).toBeInTheDocument()
     expect(screen.queryByPlaceholderText("Password")).not.toBeInTheDocument()
     expect(screen.queryByLabelText("Password")).not.toBeInTheDocument()
+  })
+
+  it("returns to the lock screen when a user is selected", async () => {
+    const user = userEvent.setup()
+    render(<LogoutScreen />)
+
+    await user.click(
+      screen.getByRole("button", { name: `Sign in as ${USER.name}` })
+    )
+
+    expect(useSessionStore.getState().screen).toBe("lock")
   })
 })

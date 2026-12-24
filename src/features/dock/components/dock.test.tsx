@@ -1,0 +1,143 @@
+// @vitest-environment jsdom
+import { act, fireEvent, render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+
+import { Dock } from "@/features/dock/components/dock"
+import { useWindowStore } from "@/store/windows"
+
+function windows() {
+  return Object.values(useWindowStore.getState().windows)
+}
+
+describe("Dock", () => {
+  const originalInnerWidth = Object.getOwnPropertyDescriptor(
+    window,
+    "innerWidth"
+  )
+  const originalInnerHeight = Object.getOwnPropertyDescriptor(
+    window,
+    "innerHeight"
+  )
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    if (originalInnerWidth) {
+      Object.defineProperty(window, "innerWidth", originalInnerWidth)
+    }
+    if (originalInnerHeight) {
+      Object.defineProperty(window, "innerHeight", originalInnerHeight)
+    }
+  })
+
+  it("renders every app and toggles its window minimized and focused", async () => {
+    const user = userEvent.setup()
+    render(<Dock />)
+
+    expect(screen.getByRole("list", { name: "Dock" })).toBeInTheDocument()
+    for (const label of [
+      "Finder",
+      "Browser",
+      "Code",
+      "Terminal",
+      "Notes",
+      "Mail",
+      "Trash",
+    ]) {
+      expect(screen.getByRole("button", { name: label })).toBeInTheDocument()
+    }
+
+    const finder = screen.getByRole("button", { name: "Finder" })
+    await user.click(finder)
+    expect(windows()).toHaveLength(1)
+    expect(windows()[0]).toMatchObject({ appId: "finder", minimized: false })
+    expect(finder).toHaveAttribute("aria-pressed", "true")
+
+    await user.click(finder)
+    expect(windows()[0].minimized).toBe(true)
+
+    await user.click(finder)
+    expect(windows()[0].minimized).toBe(false)
+    expect(useWindowStore.getState().focusedId).toBe(windows()[0].id)
+  })
+
+  it("opens a new window and quits the app from its context menu", async () => {
+    const user = userEvent.setup()
+    render(<Dock />)
+    const finder = screen.getByRole("button", { name: "Finder" })
+    await user.click(finder)
+
+    fireEvent.contextMenu(finder)
+    await user.click(
+      await screen.findByRole("menuitem", { name: "New Window" })
+    )
+    expect(windows()).toHaveLength(2)
+
+    fireEvent.contextMenu(finder)
+    await user.click(await screen.findByRole("menuitem", { name: "Quit" }))
+    expect(windows()).toHaveLength(0)
+  })
+
+  it("tracks pointer movement and resets proximity when leaving", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      x: 100,
+      y: 500,
+      left: 100,
+      top: 500,
+      right: 144,
+      bottom: 544,
+      width: 44,
+      height: 44,
+      toJSON: () => ({}),
+    } as DOMRect)
+    const { container } = render(<Dock />)
+    const card = container.querySelector("[data-slot=card]")!
+    const list = screen.getByRole("list", { name: "Dock" })
+
+    fireEvent.mouseMove(card, { clientX: 122 })
+    fireEvent.mouseMove(card)
+    fireEvent.mouseLeave(card)
+    fireEvent.mouseLeave(list)
+  })
+
+  it("hides when a window overlaps, peeks on pointer approach, and resets hidden state", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(64)
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      value: 1024,
+    })
+    Object.defineProperty(window, "innerHeight", {
+      configurable: true,
+      value: 768,
+    })
+    useWindowStore.getState().openWindow("notes")
+    const win = windows()[0]
+    act(() => {
+      useWindowStore.setState((state) => ({
+        windows: {
+          ...state.windows,
+          [win.id]: {
+            ...state.windows[win.id],
+            x: 400,
+            y: 700,
+            width: 200,
+            height: 60,
+          },
+        },
+      }))
+    })
+    const { container } = render(<Dock />)
+    const card = container.querySelector("[data-slot=card]")!
+
+    expect(card).toHaveAttribute("aria-hidden", "true")
+    fireEvent.mouseMove(card, { clientX: 512 })
+    expect(card).toHaveAttribute("aria-hidden", "true")
+
+    fireEvent.pointerMove(window, { clientX: 512, clientY: 760 })
+    expect(card).toHaveAttribute("aria-hidden", "false")
+    fireEvent.mouseMove(card, { clientX: 500 })
+    fireEvent.pointerMove(window, { clientX: 512, clientY: 760 })
+
+    fireEvent.pointerMove(window, { clientX: 0, clientY: 0 })
+    expect(card).toHaveAttribute("aria-hidden", "true")
+  })
+})

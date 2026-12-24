@@ -67,6 +67,7 @@ describe("useWindowRestore", () => {
       result.current.beginRestoreGesture(pointerDown(100, 20), "maximize", true)
     })
     dispatchPointer("pointermove", { clientX: 102, clientY: 22 })
+    dispatchPointer("pointermove", { clientX: 400, clientY: 300, pointerId: 2 })
     dispatchPointer("pointerup", { pointerId: 2 })
     expect(useWindowStore.getState().windows[win.id].maximized).toBe(true)
 

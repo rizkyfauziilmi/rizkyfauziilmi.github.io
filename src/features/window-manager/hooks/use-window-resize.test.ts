@@ -288,6 +288,33 @@ describe("useWindowResize", () => {
     expect(useWindowStore.getState().interaction).toBeNull()
   })
 
+  it("mirrors the requested rect when the window closes mid-resize", () => {
+    const raf = stubAnimationFrames()
+    const win = openWindow()
+    const motion = createMotion()
+    const handle = createHandle()
+    const { result } = renderHook(() => useWindowResize(win, motion))
+
+    act(() => {
+      result.current.startResize("se")(startEvent(handle))
+      useWindowStore.getState().closeWindow(win.id)
+      handle.dispatch(
+        "pointermove",
+        new PointerEvent("pointermove", {
+          pointerId: 1,
+          clientX: 350,
+          clientY: 240,
+        })
+      )
+      raf.flush()
+    })
+
+    expect(motion.x.set).toHaveBeenLastCalledWith(280)
+    expect(motion.y.set).toHaveBeenLastCalledWith(120)
+    expect(motion.width.set).toHaveBeenLastCalledWith(770)
+    expect(motion.height.set).toHaveBeenLastCalledWith(520)
+  })
+
   it("leaves another window's interaction alone when unmounting", () => {
     const win = openWindow()
     const motion = createMotion()

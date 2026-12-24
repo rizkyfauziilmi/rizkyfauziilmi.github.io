@@ -43,6 +43,9 @@ describe("useMailStore", () => {
 
     useMailStore.getState().restoreMessage("github-welcome")
     expect(useMailStore.getState().trashedIds).toEqual([])
+
+    useMailStore.getState().restoreMessage("github-welcome")
+    expect(useMailStore.getState().trashedIds).toEqual([])
   })
 
   it("resets to the seed read, starred, and trash state", () => {

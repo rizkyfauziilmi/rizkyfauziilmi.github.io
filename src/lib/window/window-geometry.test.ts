@@ -101,6 +101,8 @@ describe("detectSnapZone", () => {
     expect(detectSnapZone(0, 412, offsetBounds)).toBe("left")
     expect(detectSnapZone(1012, 412, offsetBounds)).toBe("right")
     expect(detectSnapZone(12, 12, offsetBounds)).toBe("top-left")
+    expect(detectSnapZone(12, 812, offsetBounds)).toBe("bottom-left")
+    expect(detectSnapZone(1012, 12, offsetBounds)).toBe("top-right")
     expect(detectSnapZone(1012, 812, offsetBounds)).toBe("bottom-right")
     expect(detectSnapZone(512, 0, offsetBounds)).toBe("maximize")
     expect(detectSnapZone(512, 812, offsetBounds)).toBeNull()

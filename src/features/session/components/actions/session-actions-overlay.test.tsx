@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import {
@@ -121,5 +121,53 @@ describe("SessionActionsOverlay", () => {
       pending: null,
       confirmed: true,
     })
+  })
+
+  it("ignores repeated, modified, and editable keyboard events", async () => {
+    const onLock = vi.fn()
+    const onOpenChange = vi.fn()
+    renderOverlay(true, { onLock, onOpenChange })
+
+    fireEvent.keyDown(window, { key: "l", repeat: true })
+    fireEvent.keyDown(window, { key: "l", metaKey: true })
+    fireEvent.keyDown(window, { key: "l", ctrlKey: true })
+    fireEvent.keyDown(window, { key: "l", altKey: true })
+    fireEvent.keyDown(window, { key: "x" })
+    expect(onLock).not.toHaveBeenCalled()
+
+    const input = document.createElement("input")
+    document.body.appendChild(input)
+    fireEvent.keyDown(input, { key: "l" })
+    fireEvent.keyDown(input, { key: "Escape" })
+    expect(onLock).not.toHaveBeenCalled()
+    expect(onOpenChange).not.toHaveBeenCalled()
+    input.remove()
+  })
+
+  it("confirms shutdown with the s shortcut and ticks the clock", () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date("2026-01-01T09:00:00"))
+      const onShutdown = vi.fn()
+      renderOverlay(true, { onShutdown })
+      expect(screen.getByText(/9:00 AM/)).toBeInTheDocument()
+
+      fireEvent.keyDown(window, { key: "S" })
+      expect(onShutdown).not.toHaveBeenCalled()
+      fireEvent.keyDown(window, { key: "s" })
+      expect(onShutdown).toHaveBeenCalledTimes(1)
+
+      fireEvent.keyDown(window, { key: "Escape" })
+      fireEvent.keyDown(window, { key: "s" })
+      fireEvent.keyDown(window, { key: "s" })
+      expect(onShutdown).toHaveBeenCalledTimes(2)
+
+      vi.advanceTimersByTime(1000)
+      vi.setSystemTime(new Date("2026-01-01T09:01:00"))
+      vi.advanceTimersByTime(1000)
+      expect(screen.getByText(/9:0[01] AM/)).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

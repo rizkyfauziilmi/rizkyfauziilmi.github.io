@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { SidebarProvider } from "@/components/ui/sidebar"
@@ -10,6 +10,7 @@ import { MailRail } from "@/features/mail/components/mail-rail"
 import { MailReader } from "@/features/mail/components/mail-reader"
 import { createInitialMailState } from "@/lib/mail/mail"
 import { getMailMessage, MAIL_MESSAGES } from "@/lib/mail/mail-data"
+import { useMailStore } from "@/store/mail"
 
 const noop = () => {}
 
@@ -367,5 +368,309 @@ describe("MailApp interactions", () => {
     expect(
       screen.queryByRole("searchbox", { name: "Search mail" })
     ).not.toBeInTheDocument()
+  })
+
+  it("clears the selection when a search has no matches", async () => {
+    const user = userEvent.setup()
+    render(<MailApp />)
+
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search mail" }),
+      "zzz"
+    )
+
+    expect(screen.getByText("No messages")).toBeInTheDocument()
+    expect(screen.getByText("Select a message")).toBeInTheDocument()
+  })
+
+  it("starts without a selected message when every inbox message is trashed", () => {
+    useMailStore.setState({
+      trashedIds: MAIL_MESSAGES.map((message) => message.id),
+    })
+    render(<MailApp />)
+
+    expect(screen.getByText("Your inbox is empty.")).toBeInTheDocument()
+    expect(screen.getByText("Select a message")).toBeInTheDocument()
+  })
+
+  it("hides a selected message that becomes trashed and restores trash selection", async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<MailApp />)
+
+    act(() => {
+      useMailStore.getState().trashMessage("github-welcome")
+    })
+    expect(screen.getByText("Select a message")).toBeInTheDocument()
+    unmount()
+
+    useMailStore.getState().restoreMessage("github-welcome")
+    useMailStore.getState().trashMessage("github-security")
+    render(<MailApp />)
+    await user.click(screen.getByRole("button", { name: "Trash, 1 item" }))
+    expect(
+      screen.getByRole("heading", { name: "Keep your GitHub account secure" })
+    ).toBeInTheDocument()
+
+    act(() => {
+      useMailStore.getState().restoreMessage("github-security")
+    })
+    expect(screen.getByText("Select a message")).toBeInTheDocument()
+  })
+})
+
+describe("MailRail menus and clipboard", () => {
+  const originalClipboard = Object.getOwnPropertyDescriptor(
+    navigator,
+    "clipboard"
+  )
+
+  afterEach(() => {
+    vi.useRealTimers()
+    if (originalClipboard) {
+      Object.defineProperty(navigator, "clipboard", originalClipboard)
+    } else {
+      Reflect.deleteProperty(navigator, "clipboard")
+    }
+  })
+
+  function setClipboard(writeText: () => Promise<void>) {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    })
+  }
+
+  async function openProfileMenu(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole("button", { name: "Profile menu" }))
+  }
+
+  async function waitForMenuToClose() {
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("menuitem", { name: "Copy email" })
+      ).not.toBeInTheDocument()
+    })
+  }
+
+  it("copies the contact email from the profile menu and resets the label", async () => {
+    const user = userEvent.setup()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    setClipboard(writeText)
+    render(
+      <SidebarProvider>
+        <MailRail
+          folder="inbox"
+          unreadCount={0}
+          trashedCount={0}
+          onSelectFolder={noop}
+        />
+      </SidebarProvider>
+    )
+
+    await openProfileMenu(user)
+    expect(
+      await screen.findByRole("menuitem", { name: /GitHub/ })
+    ).toHaveAttribute("href", "https://github.com/rizkyfauziilmi")
+
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Copy email" })
+    )
+    expect(writeText).toHaveBeenCalledWith("rizkyfauziilmi@gmail.com")
+    await waitForMenuToClose()
+
+    await openProfileMenu(user)
+    expect(
+      await screen.findByRole("menuitem", { name: "Email copied" })
+    ).toBeInTheDocument()
+
+    await waitFor(
+      () => {
+        expect(
+          screen.getByRole("menuitem", { name: "Copy email" })
+        ).toBeInTheDocument()
+      },
+      { timeout: 3000 }
+    )
+  })
+
+  it("opens the contact view from the profile menu and handles clipboard failures", async () => {
+    const user = userEvent.setup()
+    const writeText = vi.fn().mockRejectedValue(new Error("denied"))
+    setClipboard(writeText)
+    const onSelectFolder = vi.fn()
+    render(
+      <SidebarProvider>
+        <MailRail
+          folder="inbox"
+          unreadCount={0}
+          trashedCount={0}
+          onSelectFolder={onSelectFolder}
+        />
+      </SidebarProvider>
+    )
+
+    await openProfileMenu(user)
+    await user.click(await screen.findByRole("menuitem", { name: "Contact" }))
+    expect(onSelectFolder).toHaveBeenCalledWith("contact")
+    await waitForMenuToClose()
+
+    await openProfileMenu(user)
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Copy email" })
+    )
+    expect(writeText).toHaveBeenCalled()
+    await waitForMenuToClose()
+
+    await openProfileMenu(user)
+    expect(
+      await screen.findByRole("menuitem", { name: "Copy email" })
+    ).toBeInTheDocument()
+  })
+
+  it("clears the previous copy timeout when copying again before it resets", async () => {
+    const user = userEvent.setup()
+    setClipboard(vi.fn().mockResolvedValue(undefined))
+    render(
+      <SidebarProvider>
+        <MailRail
+          folder="inbox"
+          unreadCount={0}
+          trashedCount={0}
+          onSelectFolder={noop}
+        />
+      </SidebarProvider>
+    )
+
+    await openProfileMenu(user)
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Copy email" })
+    )
+    await waitForMenuToClose()
+
+    const clearTimeoutSpy = vi.spyOn(window, "clearTimeout")
+    await openProfileMenu(user)
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Email copied" })
+    )
+    expect(clearTimeoutSpy).toHaveBeenCalled()
+    clearTimeoutSpy.mockRestore()
+  })
+
+  it("clears a pending copy timeout on unmount", async () => {
+    const user = userEvent.setup()
+    setClipboard(vi.fn().mockResolvedValue(undefined))
+    const setTimeoutSpy = vi.spyOn(window, "setTimeout")
+    const clearTimeoutSpy = vi.spyOn(window, "clearTimeout")
+    const { unmount } = render(
+      <SidebarProvider>
+        <MailRail
+          folder="inbox"
+          unreadCount={0}
+          trashedCount={0}
+          onSelectFolder={noop}
+        />
+      </SidebarProvider>
+    )
+
+    await openProfileMenu(user)
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Copy email" })
+    )
+    await waitFor(() => {
+      expect(setTimeoutSpy).toHaveBeenCalled()
+    })
+    const timerId = setTimeoutSpy.mock.results.find(
+      (result) => typeof result.value === "number"
+    )?.value
+    unmount()
+    if (typeof timerId === "number") {
+      expect(clearTimeoutSpy).toHaveBeenCalledWith(timerId)
+    }
+    setTimeoutSpy.mockRestore()
+    clearTimeoutSpy.mockRestore()
+  })
+})
+
+describe("MailList empty states and interactions", () => {
+  it.each([
+    ["unread", "You are all caught up. New unread messages will appear here."],
+    ["starred", "Star an email from the reader to keep it here."],
+    ["trash", "Messages you move to trash will appear here."],
+    ["inbox", "Your inbox is empty."],
+  ] as const)("renders the %s empty copy", (folder, copy) => {
+    render(
+      <MailList
+        folder={folder}
+        query=""
+        messages={[]}
+        selectedId={null}
+        mailState={createInitialMailState()}
+        onQueryChange={noop}
+        onSelect={noop}
+      />
+    )
+
+    expect(screen.getByText(copy)).toBeInTheDocument()
+  })
+
+  it("updates and clears the search query and selects rows", async () => {
+    const user = userEvent.setup()
+    const onQueryChange = vi.fn()
+    const onSelect = vi.fn()
+    render(
+      <MailList
+        folder="inbox"
+        query="sec"
+        messages={[MAIL_MESSAGES[0]]}
+        selectedId={null}
+        mailState={createInitialMailState()}
+        onQueryChange={onQueryChange}
+        onSelect={onSelect}
+      />
+    )
+
+    await user.click(
+      screen.getByRole("button", { name: /Welcome to GitHub, rizkyfauziilmi/ })
+    )
+    expect(onSelect).toHaveBeenCalledWith(MAIL_MESSAGES[0]?.id)
+
+    await user.click(screen.getByRole("button", { name: "Clear search" }))
+    expect(onQueryChange).toHaveBeenCalledWith("")
+  })
+})
+
+describe("MailApp reader navigation", () => {
+  it("selects a row, marks it read, toggles read state, and returns to the list", async () => {
+    const user = userEvent.setup()
+    render(<MailApp />)
+
+    const linkedinSubject = screen.getByText("Welcome to LinkedIn, Rizky")
+    await user.click(linkedinSubject)
+    expect(
+      screen.getByRole("button", { name: "Inbox, 2 unread" })
+    ).toBeInTheDocument()
+
+    expect(
+      screen.getByRole("heading", { name: "Welcome to LinkedIn, Rizky" })
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Mark as unread" }))
+    expect(
+      screen.getByRole("button", { name: "Inbox, 3 unread" })
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Mark as read" }))
+    expect(
+      screen.getByRole("button", { name: "Inbox, 2 unread" })
+    ).toBeInTheDocument()
+
+    await user.click(
+      screen.getByRole("button", { name: "Back to message list" })
+    )
+
+    // Re-select an already-read message: markRead is not called again.
+    await user.click(screen.getByText("Keep your GitHub account secure"))
+    expect(
+      screen.getByRole("button", { name: "Inbox, 2 unread" })
+    ).toBeInTheDocument()
   })
 })

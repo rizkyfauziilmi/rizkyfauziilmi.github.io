@@ -1,0 +1,155 @@
+// @vitest-environment jsdom
+import { act, fireEvent, render, screen } from "@testing-library/react"
+
+import { useDockVisibility } from "@/features/dock/hooks/use-dock-visibility"
+import type { Bounds } from "@/lib/window/window-geometry"
+import type { AppWindow } from "@/store/windows"
+
+const bounds: Bounds = { left: 0, top: 0, width: 1280, height: 720 }
+
+function makeWindow(overrides: Partial<AppWindow> = {}): AppWindow {
+  return {
+    id: "window-1",
+    appId: "notes",
+    title: "Notes",
+    x: 400,
+    y: 690,
+    width: 200,
+    height: 60,
+    restore: null,
+    minimized: false,
+    maximized: false,
+    snapped: null,
+    zIndex: 1,
+    ...overrides,
+  }
+}
+
+function Harness({ windows }: { windows: Record<string, AppWindow> }) {
+  const { cardRef, hidden } = useDockVisibility(windows, bounds)
+  return (
+    <>
+      <div ref={cardRef} data-testid="dock-card" />
+      <output data-testid="hidden">{String(hidden)}</output>
+    </>
+  )
+}
+
+describe("useDockVisibility", () => {
+  let observer: {
+    callback: ResizeObserverCallback
+    observe: ReturnType<typeof vi.fn>
+    disconnect: ReturnType<typeof vi.fn>
+  }
+
+  beforeEach(() => {
+    class ResizeObserverStub implements ResizeObserver {
+      callback: ResizeObserverCallback
+      observe = vi.fn()
+      unobserve = vi.fn()
+      disconnect = vi.fn()
+
+      constructor(callback: ResizeObserverCallback) {
+        this.callback = callback
+        observer = {
+          callback,
+          observe: this.observe,
+          disconnect: this.disconnect,
+        }
+      }
+    }
+    vi.stubGlobal("ResizeObserver", ResizeObserverStub)
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(64)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it("measures the dock card and hides it when a window overlaps", () => {
+    const { unmount } = render(<Harness windows={{ a: makeWindow() }} />)
+
+    expect(observer.observe).toHaveBeenCalledWith(
+      screen.getByTestId("dock-card")
+    )
+    expect(screen.getByTestId("hidden")).toHaveTextContent("true")
+
+    unmount()
+    expect(observer.disconnect).toHaveBeenCalledTimes(1)
+  })
+
+  it("ignores minimized or non-overlapping windows and reveals on peek", () => {
+    const { rerender } = render(
+      <Harness windows={{ a: makeWindow({ minimized: true }) }} />
+    )
+    expect(screen.getByTestId("hidden")).toHaveTextContent("false")
+
+    rerender(<Harness windows={{ a: makeWindow({ y: 100 }) }} />)
+    expect(screen.getByTestId("hidden")).toHaveTextContent("false")
+
+    rerender(<Harness windows={{ a: makeWindow() }} />)
+    expect(screen.getByTestId("hidden")).toHaveTextContent("true")
+
+    act(() => {
+      fireEvent.pointerMove(window, { clientX: 512, clientY: 760 })
+    })
+    expect(screen.getByTestId("hidden")).toHaveTextContent("false")
+
+    // Same proximity keeps state stable (setState returns current value).
+    act(() => {
+      fireEvent.pointerMove(window, { clientX: 520, clientY: 760 })
+    })
+    expect(screen.getByTestId("hidden")).toHaveTextContent("false")
+
+    act(() => {
+      fireEvent.pointerMove(window, { clientX: 10, clientY: 10 })
+    })
+    expect(screen.getByTestId("hidden")).toHaveTextContent("true")
+  })
+
+  it("ignores a missing card ref without measuring or observing", () => {
+    function NoRefHarness() {
+      const { hidden } = useDockVisibility({ a: makeWindow() }, bounds)
+      return <output data-testid="hidden">{String(hidden)}</output>
+    }
+
+    render(<NoRefHarness />)
+    expect(screen.getByTestId("hidden")).toHaveTextContent("false")
+  })
+
+  it("updates viewport bounds on resize and ignores unchanged sizes", () => {
+    const originalWidth = Object.getOwnPropertyDescriptor(window, "innerWidth")
+    const originalHeight = Object.getOwnPropertyDescriptor(
+      window,
+      "innerHeight"
+    )
+    try {
+      render(<Harness windows={{ a: makeWindow({ y: 100 }) }} />)
+      expect(screen.getByTestId("hidden")).toHaveTextContent("false")
+
+      act(() => {
+        Object.defineProperty(window, "innerWidth", {
+          configurable: true,
+          value: 800,
+        })
+        Object.defineProperty(window, "innerHeight", {
+          configurable: true,
+          value: 600,
+        })
+        fireEvent(window, new Event("resize"))
+      })
+      expect(screen.getByTestId("hidden")).toHaveTextContent("false")
+
+      act(() => {
+        fireEvent(window, new Event("resize"))
+      })
+      expect(screen.getByTestId("hidden")).toHaveTextContent("false")
+    } finally {
+      if (originalWidth && originalHeight) {
+        Object.defineProperty(window, "innerWidth", originalWidth)
+        Object.defineProperty(window, "innerHeight", originalHeight)
+      }
+    }
+  })
+})

@@ -90,6 +90,17 @@ describe("AppWindow", () => {
     ).toBeInTheDocument()
   })
 
+  it("disables pointer events on the empty state while interacting", () => {
+    const { container } = renderWindow("notes", {
+      interacting: true,
+      interactionCursor: "grabbing",
+    })
+
+    expect(container.querySelector('[data-slot="empty"]')).toHaveClass(
+      "pointer-events-none"
+    )
+  })
+
   it("focuses on pointer capture, maximizes on title double-click, and invokes controls", async () => {
     const user = userEvent.setup()
     const { win } = renderWindow("notes", { children: <p>Content</p> })

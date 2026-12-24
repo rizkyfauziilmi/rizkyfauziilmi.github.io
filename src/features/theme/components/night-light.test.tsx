@@ -6,12 +6,22 @@ import {
   NightLight,
   NightLightOverlay,
 } from "@/features/theme/components/night-light"
+import { useSettingsStore } from "@/store/settings"
 
 describe("NightLight", () => {
   it("renders nothing while night light is off", () => {
     const { container } = render(<NightLight />)
 
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it("shows the overlay when night light is enabled", () => {
+    useSettingsStore.setState({ nightLight: true })
+    const { container } = render(<NightLight strength={40} />)
+
+    expect(
+      container.querySelector('[data-slot="night-light"]')
+    ).toBeInTheDocument()
   })
 
   it("clamps strength between 0 and 100 percent", () => {

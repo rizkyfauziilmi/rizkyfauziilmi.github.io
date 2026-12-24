@@ -23,6 +23,22 @@ type ResizableGroupProps = {
   ) => void
 }
 
+vi.mock("@/lib/code/workspace", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/code/workspace")>()
+  return {
+    ...actual,
+    getWorkspaceFile: (path: string) =>
+      path === "single-line.txt"
+        ? {
+            path: "single-line.txt",
+            name: "single-line.txt",
+            language: "markdown" as const,
+            content: "only line",
+          }
+        : actual.getWorkspaceFile(path),
+  }
+})
+
 vi.mock("@/features/code/components/code-terminal", () => ({
   CodeTerminal: ({
     sessionId,
@@ -349,6 +365,16 @@ describe("CodeWorkspace", () => {
     )
     fireEvent.click(screen.getByRole("button", { name: "Open README.md" }))
     expect(props.onOpenFile).toHaveBeenLastCalledWith("README.md")
+  })
+
+  it("uses singular line counts for single-line files", () => {
+    renderWorkspace({
+      ...createInitialEditorSession(),
+      openFiles: ["single-line.txt"],
+      activeFileId: "single-line.txt",
+    })
+
+    expect(screen.getByText("1 line")).toBeInTheDocument()
   })
 
   it("persists resizable panel changes for explorer and terminal panels", () => {

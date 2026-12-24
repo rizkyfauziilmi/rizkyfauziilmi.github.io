@@ -126,6 +126,47 @@ describe("resizeSnappedWindows", () => {
     })
   })
 
+  it("limits negative east deltas using right-aligned neighbors", () => {
+    const target = layoutWindow("target", {
+      x: 4,
+      y: 4,
+      width: 632,
+      height: 712,
+    })
+    const across = layoutWindow(
+      "across",
+      { x: 644, y: 4, width: 400, height: 712 },
+      { snapped: "right" }
+    )
+    const aligned = layoutWindow(
+      "aligned",
+      { x: 4, y: 364, width: 632, height: 352 },
+      { snapped: "bottom-left" }
+    )
+
+    const result = resizeSnappedWindows(
+      target,
+      { x: 4, y: 4, width: 100, height: 712 },
+      "e",
+      {
+        [target.id]: target,
+        [across.id]: across,
+        [aligned.id]: aligned,
+      }
+    )
+
+    expect(result.rect).toEqual({
+      x: 4,
+      y: 4,
+      width: 320,
+      height: 712,
+    })
+    expect(result.updates).toEqual({
+      across: { x: 332, y: 4, width: 712, height: 712 },
+      aligned: { x: 4, y: 364, width: 320, height: 352 },
+    })
+  })
+
   it("resizes south below and aligned neighbors with height limits", () => {
     const target = layoutWindow(
       "target",

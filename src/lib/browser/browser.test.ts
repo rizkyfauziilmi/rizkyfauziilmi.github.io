@@ -223,6 +223,15 @@ describe("KSE URLs", () => {
         )
     )
     expect(target.page.kind).toBe("blocked")
+
+    const invalidScheme = resolveBrowserUrl(
+      "https://www.kse.com/blocked?url=" +
+        encodeURIComponent("ftp://nida.kse.com")
+    )
+    expect(invalidScheme).toEqual({
+      url: "https://www.kse.com/blocked?url=ftp%3A%2F%2Fnida.kse.com",
+      page: { kind: "blocked", attemptedUrl: "ftp://nida.kse.com" },
+    })
   })
 
   it("scores stack matches and orders tied results deterministically", () => {

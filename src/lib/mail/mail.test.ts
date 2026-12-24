@@ -69,6 +69,12 @@ describe("mail seed data and platforms", () => {
   })
 })
 
+describe("mail folder labels", () => {
+  it("falls back to a generic label for unknown folders", () => {
+    expect(getFolderLabel("missing" as never)).toBe("Mail")
+  })
+})
+
 describe("mail folder filtering and search", () => {
   const initial = createInitialMailState()
   const state = {

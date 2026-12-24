@@ -246,6 +246,63 @@ describe("useWindowDrag", () => {
     expect(useWindowStore.getState().windows[win.id].maximized).toBe(false)
   })
 
+  it("handles rapid second presses on snapped and floating title bars", () => {
+    let now = 2_000
+    vi.spyOn(Date, "now").mockImplementation(() => now)
+    const win = openWindow()
+    useWindowStore.getState().snapWindow(win.id, "left")
+    const snapped = useWindowStore.getState().windows[win.id]
+    const { motion } = createMotion()
+    const { result } = renderHook(() => useWindowDrag(snapped, motion))
+    const target = document.createElement("div")
+
+    act(() => {
+      result.current.handleTitlePointerDown(pointerPress({ target }))
+    })
+    act(() => {
+      window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1 }))
+    })
+    now += 100
+    act(() => {
+      result.current.handleTitlePointerDown(
+        pointerPress({ target, clientX: 102, clientY: 22 })
+      )
+    })
+    act(() => {
+      window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1 }))
+    })
+
+    const floating = openWindow("browser")
+    const floatingHook = renderHook(() => useWindowDrag(floating, motion))
+    now = 3_000
+    act(() => {
+      floatingHook.result.current.handleTitlePointerDown(
+        pointerPress({ target })
+      )
+    })
+    now += 100
+    act(() => {
+      floatingHook.result.current.handleTitlePointerDown(
+        pointerPress({ target, clientX: 102, clientY: 22 })
+      )
+    })
+    expect(useWindowStore.getState().windows[floating.id].maximized).toBe(false)
+  })
+
+  it("clears the snap preview when a drag frame lands away from edges", () => {
+    const raf = stubAnimationFrames()
+    const win = openWindow()
+    const { motion } = createMotion({ x: 400, y: 300 })
+    const { result } = renderHook(() => useWindowDrag(win, motion))
+
+    act(() => {
+      result.current.handleDrag({ x: 700, y: 400 })
+      raf.flush()
+    })
+
+    expect(useWindowStore.getState().snapPreview).toBeNull()
+  })
+
   it("coalesces drag updates, previews snap zones, and snaps on release", () => {
     const raf = stubAnimationFrames()
     const win = openWindow()
