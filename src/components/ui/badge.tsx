@@ -32,6 +32,7 @@ const badgeVariants = cva(
 function Badge({
   className,
   variant = "default",
+  interactive,
   render,
   ...props
 }: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
@@ -39,7 +40,7 @@ function Badge({
     defaultTagName: "span",
     props: mergeProps<"span">(
       {
-        className: cn(badgeVariants({ variant }), className),
+        className: cn(badgeVariants({ variant, interactive }), className),
       },
       props
     ),
