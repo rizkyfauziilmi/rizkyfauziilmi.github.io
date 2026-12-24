@@ -182,6 +182,24 @@ describe("useSettingsStore", () => {
     })
   })
 
+  it("toggles night light and caffeine independently", () => {
+    useSettingsStore.getState().toggle("nightLight")
+    useSettingsStore.getState().toggle("caffeine")
+
+    expect(useSettingsStore.getState()).toMatchObject({
+      nightLight: true,
+      caffeine: true,
+    })
+
+    useSettingsStore.getState().toggle("nightLight")
+    useSettingsStore.getState().toggle("caffeine")
+
+    expect(useSettingsStore.getState()).toMatchObject({
+      nightLight: false,
+      caffeine: false,
+    })
+  })
+
   it("persists only settings data", () => {
     const partialize = useSettingsStore.persist.getOptions().partialize
 
