@@ -33,6 +33,9 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
   - `components.json` uses `base-nova` wrapping `@base-ui/react`. Add components via `pnpm dlx shadcn@latest add <component>`.
   - Use `cn` from `src/lib/utils.ts` (and `"cn"` in UI components); do not add `clsx` or `tailwind-merge`.
   - Use primitives from `src/components/ui/` for interactive controls (`Button`, `InputGroup`, `Input`, `Textarea`, etc.) instead of styled raw HTML elements.
+  - Prefer existing shadcn/Base UI primitives for UI patterns they already cover (`Card`, `Item`, `Empty`, `Alert`, `Badge`, `Button`, `Field`, `InputGroup`, `Sidebar`, etc.); do not hand-roll generic `div`/`section`/`aside`/`button` markup with duplicated Tailwind styling unless no suitable primitive exists or it is purely a layout/content wrapper.
+  - Follow official shadcn block patterns (e.g. `sidebar-09` → `SidebarProvider`, `Sidebar`, `SidebarMenu`, `SidebarFooter`, profile dropdown) and adapt data into them instead of rewriting the block from scratch.
+  - Only add new generic components to `src/components/ui/` when a pattern repeats and no existing primitive can cover it via props, variants, or `className`.
   - Put reusable or component-specific styles in `cva` variants on the UI primitive; keep `className` for layout, positioning, or one-off state.
 - **Modularity:** Keep components roughly under 200-300 lines and avoid single-caller abstractions.
 - **Documentation:** Document exported APIs (functions, hooks, stores, important types/constants) with concise English JSDoc. Use inline comments only for non-obvious logic, invariants, or “why”; skip generated `src/components/ui/**` and trivial JSX/styling/imports.
@@ -46,6 +49,11 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
     - `readme.ts`: raw GitHub README fetching, relative asset/anchor URL handling, and unsafe-scheme rejection.
     - `snake.ts`: Snake game state/step/wrap/collision/food logic.
   - `common/`: `date.ts`, `initials.ts`.
+  - `mail/`:
+    - `platforms.ts`: sender metadata for GitHub, LinkedIn, and Instagram, real profile URLs, the WhatsApp contact URL, and contact link list.
+    - `mail-data.ts`: 6 seeded notification emails, `getMailMessage`, and `MAIL_MESSAGES`.
+    - `mail.ts`: `MailState`/`MailFolder` types, `MAIL_FOLDERS`, initial state, folder filtering, search tokens, and unread count.
+    - `contact.ts`: Zod `contactFormSchema` and `ContactFormValues`, `CONTACT_EMAIL`, and `buildMailtoUrl`.
   - `session/`:
     - `password.ts`: shared Web Crypto SHA-256 verification (`isPasswordHash`).
     - `profile.ts`: `USER`, `MACHINE`, and `getDeviceName()`.
@@ -59,12 +67,13 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 - `src/components/ui/`: shadcn/Base UI primitives only.
 - `src/features/<feature>/components/`:
   - `browser/`: `shell/`, `pages/` (`ErrorPage`, `SnakeGame`, etc.), `search/`, `project/`, `shared/`.
+  - `mail/`: `mail-app` (container-query layout and local selection), `mail-rail`, `mail-list`/`mail-list-item`, `mail-reader`, `mail-account-card`, `mail-contact`/`contact-form`, and `platform-logo` (SVGL sender icons plus a Lucide WhatsApp glyph).
   - `session/`: `screens/` and `actions/`.
   - Top bar: `top-bar.tsx` with `status/` and `control-center/`.
 - `src/features/<feature>/hooks/`: state, effects, and gesture hooks (no JSX in hooks).
 - `src/layouts/`: shell layout (`desktop-layout.tsx`).
 - `src/hooks/`: small shared hooks (`use-mobile.ts`).
-- `src/store/`: Zustand stores (`settings`, `windows`, `session`, `browser`, `terminal`, `storage`).
+- `src/store/`: Zustand stores (`settings`, `windows`, `session`, `browser`, `terminal`, `mail`, `storage`).
 
 ## Architecture
 
@@ -100,6 +109,15 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 - Online state requires `wifi: true` and `wifiNetworkId` set. Snapshot `loads` prevents Wi-Fi/network/tab toggles from swapping loaded content; `useSyntheticLoad` simulates network latency unless cached in `visitedPages`.
 - `ErrorPage` handles `not-found`, `blocked`, and `offline` (`ERR_INTERNET_DISCONNECTED`) via `ERROR_PAGE_CONTENT`. Only `offline` exposes `Feeling bored?` to toggle `SnakeGame` (`AnimatePresence`, respects reduced motion).
 - Search supports empty/all-projects listing, `Combobox` multi-filter by `theme`/`stack` (synced to URL params via history replace), barrel-roll spin on `do a barrel roll`, and lucky project open on empty query. Tabs support add/close/pin, back/forward (50), reload, and address-bar URL-vs-search routing.
+
+### Mail
+
+- Lazy-loaded via `MailApp` from `DesktopLayout` for the `mail` app; state is a shared persisted store with no per-window cleanup.
+- Seed data in `src/lib/mail/`: 6 simulated account emails (two each from GitHub, LinkedIn, and Instagram), platform metadata with real profile URLs and a WhatsApp contact URL (`wa.me/6289627030604`), pure folder/search helpers, and a Zod contact schema with mailto helpers. No real messages are sent.
+- `MailApp` uses container queries on the window root (`@container/mail`): below `@xl/mail` (576px) the rail swaps between list and reader panes (`Back` returns to the list); wider windows show rail, list, and reader together. Do not use viewport `useIsMobile` here.
+- `useMailStore` persists only `readIds`, `starredIds`, and `trashedIds` in `"mail"` (`localStorage`/memory fallback). Opening an unread message marks it read; reader actions toggle read/star and trash/restore, selecting the next visible message after removal. Search filters across subject, body, bullets, and platform metadata.
+- Rail folders: `Sidebar` (`collapsible="none"`, wrapped by `SidebarProvider` in `MailApp`) with `SidebarMenuButton` items for Inbox (unread badge), Unread, Starred, Trash (trashed count badge), and Contact; `SidebarFooter` profile menu offers Contact, Copy email, and GitHub (dropdown/tooltip/field/label primitives live in `src/components/ui/`). Rail, list, and reader follow the shadcn `sidebar-09` three-pane pattern.
+- `PlatformLogo` renders SVGL marks for GitHub, LinkedIn, Instagram, and WhatsApp. `MailAccountCard` uses `Card` primitives to link every sender's real profile with `Open Account` in a new tab and notes the simulated email. Contact view replaces list/reader with profile links (including WhatsApp), SVGL-marked social and Gmail email buttons, and a validated form that hands off to the default mail app via `mailto:`.
 
 ### Terminal & Session
 

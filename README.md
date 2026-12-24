@@ -46,8 +46,9 @@
 - **Browser (KSE)** — fake search engine with tabs, per-tab history, address bar, project pages with sanitized GitHub READMEs, theme/stack filters, and integrated error pages (404, blocked, offline).
 - **Browser extras** — Wi-Fi latency page spinner, per-window page cache, offline error page Snake game behind a `Feeling bored?` button in the connection `Item` actions with animated reveal, `do a barrel roll`, and "I'm Feeling Lucky".
 - **Terminal** — lazy xterm.js shell with fake filesystem, history, tab completion, persistent sessions, and `theme`/`open`/`exit` commands.
+- **Mail** — simulated inbox from GitHub, LinkedIn, and Instagram with folder rail, search, read/unread and star actions, account cards linking real profiles, and a contact view with WhatsApp plus a validated `mailto:` form and social links.
 - **Session** — lock screen with SHA-256 password, user chooser, logout, shutdown, 15-minute auto-lock, and persisted settings/theme/session.
-- **Pending** — workspace isolation, settings app, real app content, Bluetooth submenu, fingerprint unlock, mobile layout.
+- **Pending** — Finder and Notes apps, workspace isolation, settings app, Bluetooth submenu, fingerprint unlock, mobile layout.
 
 ## Getting started
 
@@ -89,6 +90,7 @@ src/
   features/          feature UI and hooks
     browser/         KSE fake browser: shell, pages (with integrated error page), search, project, shared components
     dock/            dock rendering, items, visibility
+    mail/            simulated inbox rail, list, reader, contact view, and contact form
     osd/             setting-change OSD
     session/         lock, logout, shutdown, auto-lock (screens, actions components)
     terminal/        lazy xterm.js easter egg
@@ -100,12 +102,13 @@ src/
   lib/               framework-free domain logic
     browser/         browser, projects, readme, snake
     common/          date, initials
+    mail/            platforms, seeded emails, folder/search helpers, contact validation
     session/         password, profile, session
     system/          network, theme
     terminal/        terminal shell
     window/          apps, dock, window geometry/layout
     utils.ts         shared `cn` helper
-  store/             Zustand stores and persistence (`settings`, `windows`, `session`, `browser`, `terminal`, `storage`)
+  store/             Zustand stores and persistence (`settings`, `windows`, `session`, `browser`, `terminal`, `mail`, `storage`)
   App.tsx            desktop/mobile gate
   main.tsx           entry, wraps `App` in `ThemeProvider`
   index.css          Tailwind v4 styles, theme tokens, wallpaper variable

@@ -10,7 +10,9 @@ import {
   RotateCcw,
 } from "lucide-react"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import {
   applySnakeDirection,
   createSnakeGame,
@@ -58,7 +60,7 @@ function getStatusCopy(game: SnakeState): string {
  * handles arrow/WASD/P controls unless focus is inside an editable field.
  */
 export function SnakeGame() {
-  const rootRef = React.useRef<HTMLElement>(null)
+  const rootRef = React.useRef<HTMLDivElement>(null)
   const [session, setSession] = React.useState<SnakeSession>(() => ({
     game: createSnakeGame(),
     bestScore: 0,
@@ -165,12 +167,12 @@ export function SnakeGame() {
   const foodKey = game.food ? `${game.food.x},${game.food.y}` : null
 
   return (
-    <section
+    <Card
       ref={rootRef}
       tabIndex={0}
       aria-label="KSE Snake offline game"
       onKeyDown={handleKeyDown}
-      className="mt-5 w-full max-w-lg rounded-2xl border border-border bg-card p-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+      className="mt-5 w-full max-w-lg gap-0 rounded-2xl p-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -187,12 +189,18 @@ export function SnakeGame() {
           </div>
         </div>
         <div className="flex items-center gap-2 font-mono text-[11px]">
-          <span className="rounded-full bg-tile px-2.5 py-1 tabular-nums">
+          <Badge
+            variant="secondary"
+            className="h-auto rounded-full bg-tile px-2.5 py-1 text-[11px] font-normal tabular-nums"
+          >
             Score {game.score}
-          </span>
-          <span className="rounded-full bg-tile px-2.5 py-1 text-muted-foreground tabular-nums">
+          </Badge>
+          <Badge
+            variant="secondary"
+            className="h-auto rounded-full bg-tile px-2.5 py-1 text-[11px] font-normal text-muted-foreground tabular-nums"
+          >
             Best {bestScore}
-          </span>
+          </Badge>
         </div>
       </div>
 
@@ -304,6 +312,6 @@ export function SnakeGame() {
           <ArrowRight />
         </Button>
       </div>
-    </section>
+    </Card>
   )
 }

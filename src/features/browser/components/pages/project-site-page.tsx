@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
 import { ProjectReadme } from "@/features/browser/components/project/project-readme"
 import { StackBadge } from "@/features/browser/components/project/stack-badge"
@@ -215,9 +216,10 @@ export function ProjectSiteDetails({
 }: Pick<ProjectSitePageProps, "site" | "onHome" | "onNavigate">) {
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-6 py-8">
-      <div
+      <Card
+        variant="panel"
         className={cn(
-          "rounded-3xl border p-6 sm:p-8",
+          "gap-0 border p-6 ring-0 sm:p-8",
           ACCENT_PANEL[site.accent]
         )}
       >
@@ -238,14 +240,20 @@ export function ProjectSiteDetails({
           {site.summary}
         </p>
         <div className="mt-4 flex flex-wrap gap-1.5 font-mono text-[10px] text-muted-foreground">
-          <span className="rounded-full bg-card/70 px-2 py-0.5">
+          <Badge
+            variant="secondary"
+            className="rounded-full bg-card/70 px-2 py-0.5 text-[10px] font-normal text-muted-foreground"
+          >
             {site.year}
-          </span>
-          <span className="rounded-full bg-card/70 px-2 py-0.5">
+          </Badge>
+          <Badge
+            variant="secondary"
+            className="rounded-full bg-card/70 px-2 py-0.5 text-[10px] font-normal text-muted-foreground"
+          >
             {site.status}
-          </span>
+          </Badge>
         </div>
-      </div>
+      </Card>
 
       <div className="mt-8 grid gap-8 sm:grid-cols-[1.4fr_1fr]">
         <section>
@@ -302,9 +310,9 @@ export function ProjectSiteDetails({
         </section>
       </div>
 
-      <div
+      <Card
         className={cn(
-          "mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-4",
+          "mt-8 flex-row flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-4 ring-0",
           ACCENT_PANEL[site.accent]
         )}
       >
@@ -318,7 +326,7 @@ export function ProjectSiteDetails({
           Back to KSE
           <ArrowUpRight />
         </Button>
-      </div>
+      </Card>
     </div>
   )
 }

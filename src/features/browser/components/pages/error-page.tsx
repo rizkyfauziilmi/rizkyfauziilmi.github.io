@@ -9,6 +9,7 @@ import {
 } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Item, ItemActions, ItemContent } from "@/components/ui/item"
 import { SnakeGame } from "@/features/browser/components/pages/snake-game"
@@ -88,12 +89,15 @@ export function ErrorPage(props: ErrorPageProps) {
 
   return (
     <div className="flex min-h-full flex-col items-center justify-center bg-background px-6 py-10 text-center">
-      <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5">
-        <Icon aria-hidden="true" className="size-3.5 text-rose" />
+      <Badge
+        variant="outline"
+        className="h-auto gap-2 rounded-full bg-card px-3 py-1.5 [&>svg]:size-3.5!"
+      >
+        <Icon aria-hidden="true" className="text-rose" />
         <span className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
           {content.badge}
         </span>
-      </div>
+      </Badge>
 
       <KseLogo
         size="lg"

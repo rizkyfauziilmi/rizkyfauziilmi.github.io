@@ -3,6 +3,14 @@ import { ShieldOff } from "lucide-react"
 import { motion, useReducedMotion } from "motion/react"
 
 import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
 import { KseSearchForm } from "@/features/browser/components/search/kse-search-form"
 import { KseLogo } from "@/features/browser/components/shared/kse-logo"
 import { ProjectFilters } from "@/features/browser/components/search/project-filters"
@@ -106,41 +114,47 @@ export function KseSearchPage({
                   onOpenSite={onOpenSite}
                 />
               ) : (
-                <div className="mt-4 flex flex-col items-center gap-3 rounded-2xl border border-border bg-card px-6 py-8 text-center">
-                  <p className="text-sm text-muted-foreground">
-                    No projects match these filters.
-                  </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    shape="circle"
-                    onClick={() => onFilterChange({ themes: [], stacks: [] })}
-                  >
-                    Clear filters
-                  </Button>
-                </div>
+                <Empty className="mt-4 rounded-2xl border-solid bg-card px-6 py-8">
+                  <EmptyHeader>
+                    <EmptyDescription>
+                      No projects match these filters.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                  <EmptyContent>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      shape="circle"
+                      onClick={() => onFilterChange({ themes: [], stacks: [] })}
+                    >
+                      Clear filters
+                    </Button>
+                  </EmptyContent>
+                </Empty>
               )}
             </>
           )}
 
           {baseResults.length === 0 && (
-            <div className="mt-6 flex flex-col items-center rounded-3xl border border-border bg-card px-6 py-10 text-center">
-              <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-tile text-muted-foreground">
-                <ShieldOff className="size-5" />
-              </span>
-              <h2 className="mt-4 font-heading text-lg font-semibold tracking-tight">
-                {barrelRoll
-                  ? "Consider it rolled."
-                  : "Nothing indexed for that."}
-              </h2>
-              <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-                {barrelRoll
-                  ? `No page matched “${query}”, but the search page did one full turn for you.`
-                  : "KSE only searches pages built for KyraOS. Try a project name or a technology."}
-              </p>
+            <Empty className="mt-6 rounded-3xl border-solid bg-card px-6 py-10">
+              <EmptyHeader>
+                <EmptyMedia className="inline-flex size-11 items-center justify-center rounded-2xl bg-tile text-muted-foreground">
+                  <ShieldOff className="size-5" />
+                </EmptyMedia>
+                <EmptyTitle className="mt-2 font-heading text-lg font-semibold tracking-tight">
+                  {barrelRoll
+                    ? "Consider it rolled."
+                    : "Nothing indexed for that."}
+                </EmptyTitle>
+                <EmptyDescription className="mt-0 max-w-sm leading-relaxed">
+                  {barrelRoll
+                    ? `No page matched “${query}”, but the search page did one full turn for you.`
+                    : "KSE only searches pages built for KyraOS. Try a project name or a technology."}
+                </EmptyDescription>
+              </EmptyHeader>
               {!barrelRoll && (
-                <div className="mt-4 flex flex-col items-center gap-2">
+                <EmptyContent>
                   <span className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
                     Try
                   </span>
@@ -149,9 +163,9 @@ export function KseSearchPage({
                       onSearch(nextQuery, EMPTY_SITE_FILTERS)
                     }
                   />
-                </div>
+                </EmptyContent>
               )}
-            </div>
+            </Empty>
           )}
         </div>
       </div>
