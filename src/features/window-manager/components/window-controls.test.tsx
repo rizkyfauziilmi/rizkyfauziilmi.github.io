@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { WindowControls } from "@/features/window-manager/components/window-controls"
@@ -36,6 +36,29 @@ describe("WindowControls", () => {
     expect(onMinimize).toHaveBeenCalledTimes(1)
     expect(onMaximize).toHaveBeenCalledTimes(1)
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it("stops pointer and double-click propagation from every button", () => {
+    const onPointerDown = vi.fn()
+    const onDoubleClick = vi.fn()
+    render(
+      <div onPointerDown={onPointerDown} onDoubleClick={onDoubleClick}>
+        <WindowControls
+          maximized={false}
+          onMinimize={() => {}}
+          onMaximize={() => {}}
+          onClose={() => {}}
+        />
+      </div>
+    )
+
+    for (const button of screen.getAllByRole("button")) {
+      fireEvent.pointerDown(button)
+      fireEvent.doubleClick(button)
+    }
+
+    expect(onPointerDown).not.toHaveBeenCalled()
+    expect(onDoubleClick).not.toHaveBeenCalled()
   })
 
   it("shows restore when maximized", () => {

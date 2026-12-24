@@ -428,3 +428,105 @@ describe("window store", () => {
     })
   })
 })
+
+describe("window store guards", () => {
+  it("ignores unknown windows and unavailable apps", () => {
+    useWindowStore.getState().openWindow("missing" as AppId)
+    expect(windowsList()).toHaveLength(0)
+
+    const win = open("notes")
+    const before = { ...useWindowStore.getState().windows[win.id] }
+    useWindowStore.getState().closeWindow("missing")
+    useWindowStore.getState().minimizeWindow("missing")
+    useWindowStore.getState().toggleMinimize("missing")
+    useWindowStore.getState().toggleMaximize("missing")
+    useWindowStore.getState().snapWindow("missing", "left")
+    useWindowStore.getState().unsnapWindow("missing")
+    useWindowStore.getState().focusWindow("missing")
+    useWindowStore.getState().moveWindow("missing", 1, 1)
+    useWindowStore
+      .getState()
+      .resizeWindow("missing", { x: 0, y: 0, width: 400, height: 300 }, "e")
+    useWindowStore.getState().quitApp("mail")
+
+    expect(useWindowStore.getState().windows[win.id]).toEqual(before)
+  })
+
+  it("ignores geometry and focus changes for minimized or maximized windows", () => {
+    const win = open("notes")
+    useWindowStore.getState().minimizeWindow(win.id)
+    const minimized = { ...useWindowStore.getState().windows[win.id] }
+    useWindowStore.getState().minimizeWindow(win.id)
+    useWindowStore.getState().focusWindow(win.id)
+    useWindowStore.getState().toggleMaximize(win.id)
+    useWindowStore.getState().snapWindow(win.id, "left")
+    useWindowStore.getState().moveWindow(win.id, 10, 10)
+    useWindowStore
+      .getState()
+      .resizeWindow(win.id, { x: 0, y: 0, width: 400, height: 300 }, "e")
+    expect(useWindowStore.getState().windows[win.id]).toEqual(minimized)
+
+    useWindowStore.getState().toggleMinimize(win.id)
+    expect(useWindowStore.getState().windows[win.id].minimized).toBe(false)
+    useWindowStore.getState().toggleMinimize(win.id)
+    expect(useWindowStore.getState().windows[win.id].minimized).toBe(true)
+
+    useWindowStore.getState().toggleMinimize(win.id)
+    const normal = open("browser")
+    useWindowStore.getState().toggleMaximize(normal.id)
+    const maximized = { ...useWindowStore.getState().windows[normal.id] }
+    useWindowStore.getState().snapWindow(normal.id, "left")
+    useWindowStore.getState().moveWindow(normal.id, 10, 10)
+    useWindowStore
+      .getState()
+      .resizeWindow(normal.id, { x: 0, y: 0, width: 400, height: 300 }, "e")
+    expect(useWindowStore.getState().windows[normal.id]).toEqual(maximized)
+  })
+
+  it("treats unchanged geometry, bounds, and unsnapped windows as no-ops", () => {
+    const win = open("finder")
+    const before = useWindowStore.getState()
+    useWindowStore.getState().focusWindow(win.id)
+    useWindowStore.getState().moveWindow(win.id, win.x, win.y)
+    useWindowStore.getState().resizeWindow(win.id, {
+      x: win.x,
+      y: win.y,
+      width: win.width,
+      height: win.height,
+    })
+    useWindowStore.getState().unsnapWindow(win.id)
+    expect(useWindowStore.getState()).toBe(before)
+
+    const bounds = useWindowStore.getState().bounds
+    useWindowStore.getState().setBounds(bounds)
+    useWindowStore.getState().setBounds({ ...bounds, width: 0, height: 100 })
+    useWindowStore.getState().setBounds({ ...bounds, width: 100, height: 0 })
+    expect(useWindowStore.getState().bounds).toEqual(bounds)
+
+    useWindowStore.getState().setSnapPreview({ id: win.id, zone: "left" })
+    const withPreview = useWindowStore.getState()
+    useWindowStore.getState().setSnapPreview({ id: win.id, zone: "left" })
+    expect(useWindowStore.getState()).toBe(withPreview)
+  })
+
+  it("keeps snapped geometry unchanged when a coupled resize is a no-op", () => {
+    const left = open("notes")
+    const right = open("browser")
+    useWindowStore.getState().snapWindow(left.id, "left")
+    useWindowStore.getState().snapWindow(right.id, "right")
+    const snapped = { ...useWindowStore.getState().windows[left.id] }
+    const before = useWindowStore.getState()
+    useWindowStore.getState().resizeWindow(
+      left.id,
+      {
+        x: snapped.x,
+        y: snapped.y,
+        width: snapped.width,
+        height: snapped.height,
+      },
+      "e"
+    )
+    expect(useWindowStore.getState()).toBe(before)
+    expect(useWindowStore.getState().windows[left.id]).toEqual(snapped)
+  })
+})
