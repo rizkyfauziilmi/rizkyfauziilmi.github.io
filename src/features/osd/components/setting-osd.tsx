@@ -243,7 +243,10 @@ export function SettingOsd() {
       <AnimatePresence mode="wait">
         {event && content ? (
           <motion.div
-            key={`${event.type}:${content.title}:${content.detail}`}
+            // Key only by event type so continuous value changes (volume and
+            // brightness sliders) update in place instead of queuing exit/enter
+            // animations behind AnimatePresence mode="wait".
+            key={event.type}
             role="status"
             aria-live="polite"
             aria-atomic="true"
