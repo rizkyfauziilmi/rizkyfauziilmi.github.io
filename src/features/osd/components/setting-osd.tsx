@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-import { Card } from "@/components/ui/card"
+import { Card, CardDescription, CardTitle } from "@/components/ui/card"
 import { ThemeProviderContext } from "@/features/theme/theme-context"
 import {
   getWifiNetwork,
@@ -253,15 +253,15 @@ export function SettingOsd() {
             transition={{ duration: 0.18, ease: "easeOut" }}
           >
             <Card variant="osd">
-              <content.Icon className="size-5" />
-              <span className="flex flex-col">
-                <span className="text-sm leading-tight font-medium">
+              <content.Icon className="size-5" aria-hidden="true" />
+              <div className="flex flex-col">
+                <CardTitle className="text-sm leading-tight font-medium">
                   {content.title}
-                </span>
-                <span className="text-xs text-muted-foreground tabular-nums">
+                </CardTitle>
+                <CardDescription className="text-xs tabular-nums">
                   {content.detail}
-                </span>
-              </span>
+                </CardDescription>
+              </div>
             </Card>
           </motion.div>
         ) : null}

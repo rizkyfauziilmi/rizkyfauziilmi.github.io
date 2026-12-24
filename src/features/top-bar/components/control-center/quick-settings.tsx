@@ -15,12 +15,19 @@ import {
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
+import { Field, FieldError } from "@/components/ui/field"
 import {
   InputGroup,
   InputGroupAddon,
@@ -222,13 +229,13 @@ function WifiNetworkPanel({
           <CardTitle className="font-sans text-xs font-medium text-muted-foreground">
             Wi-Fi networks
           </CardTitle>
-          <span className="text-[11px] text-muted-foreground">
+          <CardDescription className="text-right text-[11px]">
             {connected
               ? connected.name
               : wifi
                 ? "Not connected"
                 : "Wi-Fi is off"}
-          </span>
+          </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           <div className="max-h-64 overflow-x-hidden overflow-y-auto">
@@ -294,37 +301,39 @@ function WifiNetworkPanel({
                           }
                           className="flex w-full flex-col gap-1"
                         >
-                          <InputGroup>
-                            <InputGroupInput
-                              value={answer}
-                              onChange={(event) => {
-                                setAnswer(event.target.value)
-                                setError(false)
-                              }}
-                              placeholder="Password"
-                              aria-label={`Password for ${network.name}`}
-                              aria-invalid={error || undefined}
-                              autoComplete="off"
-                              autoFocus
-                            />
-                            <InputGroupAddon align="inline-end">
-                              <InputGroupButton
-                                type="submit"
-                                size="xs"
-                                disabled={checking || !answer.trim()}
-                              >
-                                {checking ? "Checking…" : "Connect"}
-                              </InputGroupButton>
-                            </InputGroupAddon>
-                          </InputGroup>
-                          {error ? (
-                            <p
-                              role="alert"
-                              className="text-[11px] text-destructive"
-                            >
-                              Wrong password
-                            </p>
-                          ) : null}
+                          <Field
+                            data-invalid={error || undefined}
+                            className="gap-1"
+                          >
+                            <InputGroup>
+                              <InputGroupInput
+                                value={answer}
+                                onChange={(event) => {
+                                  setAnswer(event.target.value)
+                                  setError(false)
+                                }}
+                                placeholder="Password"
+                                aria-label={`Password for ${network.name}`}
+                                aria-invalid={error || undefined}
+                                autoComplete="off"
+                                autoFocus
+                              />
+                              <InputGroupAddon align="inline-end">
+                                <InputGroupButton
+                                  type="submit"
+                                  size="xs"
+                                  disabled={checking || !answer.trim()}
+                                >
+                                  {checking ? "Checking…" : "Connect"}
+                                </InputGroupButton>
+                              </InputGroupAddon>
+                            </InputGroup>
+                            {error ? (
+                              <FieldError className="text-[11px]">
+                                Wrong password
+                              </FieldError>
+                            ) : null}
+                          </Field>
                         </form>
                       </ItemFooter>
                     ) : null}

@@ -1,3 +1,4 @@
+import * as React from "react"
 import { ListFilter, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -13,6 +14,7 @@ import {
   ComboboxValue,
   useComboboxAnchor,
 } from "@/components/ui/combobox"
+import { Label } from "@/components/ui/label"
 import { TechIcon } from "@/features/browser/components/project/tech-icon"
 import type { SiteFilterOptions, SiteFilters } from "@/lib/browser/browser"
 
@@ -38,6 +40,7 @@ function FilterCombobox({
   showIcon = false,
 }: FilterComboboxProps) {
   const anchor = useComboboxAnchor()
+  const inputId = React.useId()
 
   return (
     <Combobox items={options} multiple value={values} onValueChange={onChange}>
@@ -45,10 +48,13 @@ function FilterCombobox({
         ref={anchor}
         className="max-h-28 w-full overflow-y-auto sm:w-56"
       >
-        <span className="flex items-center gap-1.5 pl-0.5 text-xs font-medium text-muted-foreground">
+        <Label
+          htmlFor={inputId}
+          className="flex items-center gap-1.5 pl-0.5 text-xs font-medium text-muted-foreground"
+        >
           <ListFilter className="size-3 shrink-0" />
           {label}
-        </span>
+        </Label>
         <ComboboxValue>
           {values.map((value) => (
             <ComboboxChip key={value} className="gap-1.5">
@@ -58,6 +64,7 @@ function FilterCombobox({
           ))}
         </ComboboxValue>
         <ComboboxChipsInput
+          id={inputId}
           placeholder="Add"
           aria-label={`Filter by ${label.toLowerCase()}`}
         />

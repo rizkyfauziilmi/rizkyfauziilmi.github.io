@@ -28,7 +28,6 @@ export const APPS: DockApp[] = [
     id: "browser",
     label: "Browser",
     icon: Compass,
-    // KSE (Kyra Search Engine): fake browser over a declared-only local page network.
   },
   {
     id: "terminal",
@@ -45,6 +44,5 @@ export const APPS: DockApp[] = [
     id: "mail",
     label: "Mail",
     icon: Mail,
-    // TODO: contact app with email form and social links.
   },
 ]

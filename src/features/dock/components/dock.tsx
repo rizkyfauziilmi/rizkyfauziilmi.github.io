@@ -3,6 +3,8 @@ import { motion, useMotionValue } from "motion/react"
 import { Trash2 } from "lucide-react"
 
 import { Card } from "@/components/ui/card"
+import { Separator } from "@/components/ui/separator"
+import { TooltipProvider } from "@/components/ui/tooltip"
 import { DockItem } from "@/features/dock/components/dock-item"
 import {
   DOCK_WIDTH,
@@ -47,34 +49,40 @@ export function Dock() {
         inert={hidden}
         className={cn(hidden ? "pointer-events-none" : "pointer-events-auto")}
       >
-        <ul
-          aria-label="Dock"
-          className="flex items-end gap-1.5"
-          onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
-        >
-          {APPS.map((app) => {
-            const instances = getDockInstances(windows, focusedId, app.id)
-            return (
-              <DockItem
-                key={app.id}
-                label={app.label}
-                icon={app.icon}
-                mouseX={mouseX}
-                instances={instances}
-                onSelect={() =>
-                  useWindowStore.getState().toggleAppMinimize(app.id)
-                }
-                onNewWindow={() => useWindowStore.getState().openWindow(app.id)}
-                onQuit={() => useWindowStore.getState().quitApp(app.id)}
+        <TooltipProvider>
+          <ul
+            aria-label="Dock"
+            className="flex items-end gap-1.5"
+            onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
+          >
+            {APPS.map((app) => {
+              const instances = getDockInstances(windows, focusedId, app.id)
+              return (
+                <DockItem
+                  key={app.id}
+                  label={app.label}
+                  icon={app.icon}
+                  mouseX={mouseX}
+                  instances={instances}
+                  onSelect={() =>
+                    useWindowStore.getState().toggleAppMinimize(app.id)
+                  }
+                  onNewWindow={() =>
+                    useWindowStore.getState().openWindow(app.id)
+                  }
+                  onQuit={() => useWindowStore.getState().quitApp(app.id)}
+                />
+              )
+            })}
+            <li aria-hidden="true" className="mx-1 mb-1 self-end">
+              <Separator
+                orientation="vertical"
+                className="h-10 bg-foreground/10"
               />
-            )
-          })}
-          <li
-            aria-hidden="true"
-            className="mx-1 mb-1 h-10 w-px self-end bg-foreground/10"
-          />
-          <DockItem label="Trash" icon={Trash2} mouseX={mouseX} dangerous />
-        </ul>
+            </li>
+            <DockItem label="Trash" icon={Trash2} mouseX={mouseX} dangerous />
+          </ul>
+        </TooltipProvider>
       </Card>
     </motion.div>
   )

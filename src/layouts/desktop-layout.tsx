@@ -1,5 +1,6 @@
 import * as React from "react"
 
+import { Spinner } from "@/components/ui/spinner"
 import { Dock } from "@/features/dock/components/dock"
 import { SettingOsd } from "@/features/osd/components/setting-osd"
 import { SessionOverlay } from "@/features/session/components/screens/session-overlay"
@@ -24,15 +25,22 @@ const BrowserApp = React.lazy(() =>
   }))
 )
 
+const MailApp = React.lazy(() =>
+  import("@/features/mail/components/mail-app").then((module) => ({
+    default: module.MailApp,
+  }))
+)
+
 function appFallback(label: string) {
   return (
-    <div className="flex h-full items-center justify-center bg-inset font-mono text-xs text-muted-foreground">
+    <div className="flex h-full items-center justify-center gap-2 bg-inset font-mono text-xs text-muted-foreground">
+      <Spinner aria-hidden="true" className="size-3.5" />
       Loading {label}...
     </div>
   )
 }
 
-/** Lazy-loads the browser and terminal apps; other apps have no content yet. */
+/** Lazy-loads the browser, terminal, and mail apps; other apps have no content yet. */
 function renderAppContent(win: AppWindow, focused: boolean) {
   if (win.appId === "terminal") {
     return (
@@ -46,6 +54,14 @@ function renderAppContent(win: AppWindow, focused: boolean) {
     return (
       <React.Suspense fallback={appFallback("browser")}>
         <BrowserApp windowId={win.id} />
+      </React.Suspense>
+    )
+  }
+
+  if (win.appId === "mail") {
+    return (
+      <React.Suspense fallback={appFallback("mail")}>
+        <MailApp />
       </React.Suspense>
     )
   }
