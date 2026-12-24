@@ -3,10 +3,16 @@ import * as React from "react"
 import { rectsOverlap, type Bounds } from "@/lib/window/window-geometry"
 import type { AppWindow } from "@/store/windows"
 
+/** Fixed width of the dock card in viewport pixels. */
 export const DOCK_WIDTH = 360
 // Matches `bottom-3` on the dock wrapper.
 const DOCK_BOTTOM_OFFSET = 12
 
+/**
+ * Measures the dock against the viewport and hides it when a visible window
+ * overlaps it. The dock peeks back when the pointer approaches its hidden
+ * area. Returns a ref for the dock card and the current hidden state.
+ */
 export function useDockVisibility(
   windows: Record<string, AppWindow>,
   bounds: Bounds

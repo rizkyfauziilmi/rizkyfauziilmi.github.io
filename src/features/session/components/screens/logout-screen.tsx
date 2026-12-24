@@ -17,6 +17,7 @@ import { getInitials } from "@/lib/common/initials"
 import { getDeviceName, USERS } from "@/lib/session/profile"
 import { useSessionStore } from "@/store/session"
 
+/** User picker shown after logout; selecting a user returns to the lock screen. */
 export function LogoutScreen() {
   const selectUser = useSessionStore((state) => state.selectUser)
   const deviceName = getDeviceName()

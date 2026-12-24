@@ -24,6 +24,10 @@ const MAX_SCALE = MAX_ITEM_WIDTH / BASE_ITEM_WIDTH
 const MAGNIFY_RANGE = 60
 const MAX_INDICATOR_DOTS = 4
 
+/**
+ * Single dock icon with distance-based magnification, tooltip, window
+ * indicators, and an optional context menu for new window/quit actions.
+ */
 export function DockItem({
   label,
   icon: Icon,

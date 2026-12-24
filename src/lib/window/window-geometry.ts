@@ -35,6 +35,7 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max)
 }
 
+/** Keeps a window fully inside the desktop and enforces minimum dimensions. */
 export function clampRect(rect: Rect, bounds: Bounds): Rect {
   const maxWidth = Math.max(0, bounds.width)
   const maxHeight = Math.max(0, bounds.height)
@@ -56,6 +57,10 @@ export function clampRect(rect: Rect, bounds: Bounds): Rect {
   }
 }
 
+/**
+ * Clamps a dragged window while allowing part of it to leave the desktop.
+ * At least a strip of the title bar stays visible so it can be grabbed again.
+ */
 export function clampMoveRect(rect: Rect, bounds: Bounds): Rect {
   const visibleX = Math.min(
     MIN_VISIBLE_WIDTH,
@@ -78,6 +83,10 @@ export function clampMoveRect(rect: Rect, bounds: Bounds): Rect {
   }
 }
 
+/**
+ * Computes the target rectangle for a half, quarter, or full-screen snap.
+ * Snapped windows keep a small gap around the desktop edges.
+ */
 export function snapRect(target: SnapTarget, bounds: Bounds): Rect {
   const halfWidth = bounds.width / 2
   const halfHeight = bounds.height / 2
@@ -133,6 +142,7 @@ export function snapRect(target: SnapTarget, bounds: Bounds): Rect {
   }
 }
 
+/** Maps a pointer position to an edge/corner snap target, or `null` when away from edges. */
 export function detectSnapZone(
   clientX: number,
   clientY: number,
@@ -159,6 +169,10 @@ export function detectSnapZone(
   return null
 }
 
+/**
+ * Applies a pointer delta to the dragged resize edges.
+ * The opposite edges stay fixed and the result stays within desktop bounds.
+ */
 export function resizeRect(
   start: Rect,
   direction: ResizeDirection,
@@ -198,6 +212,7 @@ export function resizeRect(
   return { x: left, y: top, width: right - left, height: bottom - top }
 }
 
+/** Reports whether two rectangles share any interior area (touching edges do not count). */
 export function rectsOverlap(a: Rect, b: Rect) {
   return (
     a.x < b.x + b.width &&
@@ -207,6 +222,7 @@ export function rectsOverlap(a: Rect, b: Rect) {
   )
 }
 
+/** Centers a new window with a cascading offset that wraps after several windows. */
 export function spawnRect(bounds: Bounds, index: number): Rect {
   const width = Math.min(DEFAULT_WIDTH, Math.max(1, bounds.width))
   const height = Math.min(DEFAULT_HEIGHT, Math.max(1, bounds.height))

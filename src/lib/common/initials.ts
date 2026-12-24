@@ -1,3 +1,4 @@
+/** Builds uppercase initials from each word in a display name. */
 export function getInitials(name: string) {
   return name
     .split(/\s+/)

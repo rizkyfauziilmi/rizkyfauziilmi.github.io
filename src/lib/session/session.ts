@@ -1,14 +1,17 @@
 import { isPasswordHash } from "@/lib/session/password"
 import { USER, USERS, type SessionUser } from "@/lib/session/profile"
 
+/** Idle duration before the desktop locks automatically (15 minutes). */
 export const AUTO_LOCK_MS = 15 * 60 * 1000
 
 const AUTO_LOCK_ACTIVITY_KEY = "auto-lock-activity"
 
+/** Resolves a known session user, falling back to the primary profile. */
 export function getUser(userId: string): SessionUser {
   return USERS.find((user) => user.id === userId) ?? USER
 }
 
+/** Reports whether the idle timeout has elapsed since the last activity. */
 export function isAutoLockExpired(
   lastActivity: number,
   now: number,
@@ -17,6 +20,10 @@ export function isAutoLockExpired(
   return now - lastActivity >= timeout
 }
 
+/**
+ * Chooses the timestamp used to measure idle time.
+ * Resuming from caffeine resets the clock; future or missing stored values fall back to `now`.
+ */
 export function resolveAutoLockStart(
   stored: number | null,
   now: number,
@@ -26,6 +33,7 @@ export function resolveAutoLockStart(
   return stored !== null && stored <= now ? stored : now
 }
 
+/** Verifies the lock screen password against the active user's hash. */
 export async function isLockScreenPassword(
   value: string,
   passwordHash: string = USER.lockScreen.passwordHash
@@ -33,6 +41,7 @@ export async function isLockScreenPassword(
   return isPasswordHash(value, passwordHash)
 }
 
+/** Reads the persisted last-activity timestamp, ignoring invalid values. */
 export function readLastActivity(): number | null {
   if (typeof window === "undefined") return null
   const raw = window.localStorage.getItem(AUTO_LOCK_ACTIVITY_KEY)
@@ -41,11 +50,16 @@ export function readLastActivity(): number | null {
   return Number.isFinite(value) && value > 0 ? value : null
 }
 
+/** Persists the last-activity timestamp used by auto-lock. */
 export function writeLastActivity(at: number) {
   if (typeof window === "undefined") return
   window.localStorage.setItem(AUTO_LOCK_ACTIVITY_KEY, String(at))
 }
 
+/**
+ * Attempts to close the tab; browsers that block `window.close()` fall back to
+ * navigating to `about:blank` shortly after.
+ */
 export function shutdownSite() {
   if (typeof window === "undefined") return
 

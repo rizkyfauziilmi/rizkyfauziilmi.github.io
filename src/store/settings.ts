@@ -9,11 +9,13 @@ import {
 } from "@/lib/system/network"
 import { createPersistStorage } from "@/store/storage"
 
+/** Toggle keys exposed by the control center and terminal shortcuts. */
 export type ToggleKey =
   "wifi" | "bluetooth" | "airplane" | "nightLight" | "caffeine"
 
 export type ToggleState = Record<ToggleKey, boolean>
 
+/** Persisted device preferences; unlocked Wi-Fi ids store no passwords. */
 export type SettingsData = ToggleState & {
   wifiNetworkId: string | null
   unlockedWifiIds: string[]
@@ -46,6 +48,10 @@ function getAutoConnectNetworkId(
   )
 }
 
+/**
+ * Persists desktop toggles and device preferences across lock/logout/shutdown.
+ * Toggling airplane mode clears Wi-Fi/Bluetooth and leaves them off when disabled.
+ */
 export const useSettingsStore = create<SettingsStore>()(
   persist(
     (set) => ({

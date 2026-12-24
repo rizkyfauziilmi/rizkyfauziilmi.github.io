@@ -77,6 +77,7 @@ function FilterCombobox({
   )
 }
 
+/** Multi-select theme/stack filter comboboxes with a clear action. */
 export function ProjectFilters({
   options,
   filters,

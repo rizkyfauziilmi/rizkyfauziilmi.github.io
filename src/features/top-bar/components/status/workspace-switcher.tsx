@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 
 const WORKSPACES = [1, 2, 3, 4, 5]
 
+/** Decorative workspace indicator buttons; selection is local UI state. */
 export function WorkspaceSwitcher() {
   const [activeWorkspace, setActiveWorkspace] = React.useState(1)
 

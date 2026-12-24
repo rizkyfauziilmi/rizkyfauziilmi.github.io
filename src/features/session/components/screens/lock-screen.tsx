@@ -47,6 +47,10 @@ function LockIdentity({
   )
 }
 
+/**
+ * Lock screen with SHA-256 password verification, visibility toggle, hints,
+ * and fingerprint-status messaging. Focuses the password input on open.
+ */
 export function LockScreen({ user }: LockScreenProps) {
   const unlock = useSessionStore((state) => state.unlock)
   const chooseUser = useSessionStore((state) => state.chooseUser)

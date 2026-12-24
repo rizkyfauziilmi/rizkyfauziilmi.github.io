@@ -142,6 +142,11 @@ function WifiQuickSetting({
   )
 }
 
+/**
+ * Expandable Wi-Fi network list with inline password challenge forms.
+ * Open or previously unlocked networks connect on click; the active one
+ * disconnects when selected.
+ */
 function WifiNetworkPanel({
   wifi,
   wifiNetworkId,
@@ -355,6 +360,7 @@ function ThemeToggle() {
   )
 }
 
+/** Quick-toggle grid with an expandable Wi-Fi submenu and theme toggle. */
 export function QuickSettingsGrid({
   state,
   wifiNetworkId,

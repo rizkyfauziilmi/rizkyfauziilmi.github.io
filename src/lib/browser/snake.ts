@@ -1,3 +1,4 @@
+/** Default grid width and height for the Snake game. */
 export const SNAKE_SIZE = 16
 
 export type Direction = "up" | "down" | "left" | "right"
@@ -37,6 +38,10 @@ function pointKey(point: Point): string {
   return `${point.x},${point.y}`
 }
 
+/**
+ * Picks a random free cell for food, or `null` when the board is full.
+ * `random` is injectable for deterministic tests.
+ */
 export function spawnFood(
   snake: Point[],
   size: number,
@@ -59,6 +64,7 @@ export function spawnFood(
   return free[index]
 }
 
+/** Creates a centered three-segment snake in the `ready` state. */
 export function createSnakeGame(
   size: number = SNAKE_SIZE,
   random: () => number = Math.random
@@ -81,6 +87,7 @@ export function createSnakeGame(
   }
 }
 
+/** Queues a direction change while running, ignoring reversals and no-ops. */
 export function applySnakeDirection(
   state: SnakeState,
   nextDirection: Direction
@@ -92,6 +99,10 @@ export function applySnakeDirection(
   return { ...state, queuedDirection: nextDirection }
 }
 
+/**
+ * Advances one tick: wraps across edges, grows and scores on food, and ends
+ * the game on self-collision or when the snake fills the board.
+ */
 export function stepSnake(
   state: SnakeState,
   random: () => number = Math.random
@@ -157,6 +168,7 @@ export function stepSnake(
   }
 }
 
+/** Returns the tick interval in milliseconds, speeding up as score rises. */
 export function getSnakeTickMs(score: number): number {
   return Math.max(70, 130 - Math.floor(score / 3) * 10)
 }

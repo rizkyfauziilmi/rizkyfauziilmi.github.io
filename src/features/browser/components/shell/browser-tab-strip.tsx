@@ -43,6 +43,7 @@ function TabIcon({ page }: { page: BrowserPage }) {
   return <House className="size-3.5 text-muted-foreground" />
 }
 
+/** Scrollable tab strip with select, pin, close, and new-tab controls. */
 export function BrowserTabStrip({ windowId, session }: BrowserTabStripProps) {
   const addTab = useBrowserStore((state) => state.addTab)
   const closeTab = useBrowserStore((state) => state.closeTab)

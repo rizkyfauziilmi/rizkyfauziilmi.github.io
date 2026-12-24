@@ -66,6 +66,7 @@ function BatteryItem() {
   )
 }
 
+/** Control center panel with quick toggles, Wi-Fi panel, sliders, and profile actions. */
 export function ControlCenterCard({
   quickSettings: state,
   wifiNetworkId,

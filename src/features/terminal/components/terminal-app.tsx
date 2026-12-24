@@ -13,6 +13,10 @@ type TerminalAppProps = {
   focused: boolean
 }
 
+/**
+ * Lazy-loaded terminal window. Translates shell effects (open app, theme,
+ * close window) into store/theme actions and hosts the xterm container.
+ */
 export function TerminalApp({ windowId, focused }: TerminalAppProps) {
   const { setTheme } = useTheme()
   const activeUserId = useSessionStore((state) => state.activeUserId)

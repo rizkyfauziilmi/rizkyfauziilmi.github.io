@@ -1,5 +1,6 @@
 import type { ResizeDirection } from "@/lib/window/window-geometry"
 
+/** CSS cursor for each resize edge/corner. */
 export const RESIZE_CURSORS: Record<ResizeDirection, string> = {
   n: "ns-resize",
   s: "ns-resize",
@@ -11,6 +12,7 @@ export const RESIZE_CURSORS: Record<ResizeDirection, string> = {
   se: "nwse-resize",
 }
 
+/** Hit-area layout for the eight resize handles around a window. */
 export const RESIZE_HANDLES: {
   direction: ResizeDirection
   className: string

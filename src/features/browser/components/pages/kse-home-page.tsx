@@ -14,6 +14,7 @@ type KseHomePageProps = {
   onLucky: () => void
 }
 
+/** KSE home with search, suggestions, and an "I'm Feeling Lucky" project pick. */
 export function KseHomePage({
   onSearch,
   onOpenSite,

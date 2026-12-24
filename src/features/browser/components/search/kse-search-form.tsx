@@ -19,6 +19,7 @@ type KseSearchFormProps = {
   className?: string
 }
 
+/** Controlled KSE search input in hero or compact toolbar sizing. */
 export function KseSearchForm({
   id,
   value,

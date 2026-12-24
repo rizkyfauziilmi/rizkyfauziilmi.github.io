@@ -17,6 +17,7 @@ export type SiteEntry = {
   accent: SiteAccent
 }
 
+/** Declared KSE project sites; every browsable host must exist in this registry. */
 export const PROJECT_SITES: SiteEntry[] = [
   {
     id: "nida",
@@ -277,8 +278,10 @@ export const PROJECT_SITES: SiteEntry[] = [
   },
 ]
 
+/** Alias of the project registry used by search/browser helpers. */
 export const SITES: SiteEntry[] = PROJECT_SITES
 
+/** Queries shown as search suggestions on the KSE home page. */
 export const SUGGESTED_QUERIES = [
   "nida",
   "terasandi",
@@ -305,6 +308,7 @@ export const THEME_SLUGS: Record<string, string> = {
   Portfolio: "portfolio",
 }
 
+/** Stable kebab-case URL slugs keyed by stack display label. */
 export const STACK_SLUGS: Record<string, string> = {
   "Tauri 2": "tauri-2",
   "React 19": "react-19",

@@ -26,6 +26,10 @@ type KseSearchPageProps = {
   onOpenSite: (url: string) => void
 }
 
+/**
+ * Search results view with theme/stack filters, suggestions, and the
+ * reduced-motion-aware barrel-roll easter egg.
+ */
 export function KseSearchPage({
   query,
   filters,

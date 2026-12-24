@@ -28,6 +28,7 @@ import { useSettingsStore, type SettingsData } from "@/store/settings"
 
 const OSD_DURATION_MS = 1800
 
+/** Normalized setting change rendered by the OSD, with airplane taking precedence. */
 export type SettingOsdEvent =
   | {
       type:
@@ -47,6 +48,11 @@ export type SettingOsdEvent =
     }
   | { type: "volume" | "brightness"; value: number }
 
+/**
+ * Diffs two settings snapshots into at most one OSD event.
+ * Wi-Fi connection changes include the network name/strength, and airplane
+ * mode is checked first so its induced Wi-Fi/Bluetooth changes stay quiet.
+ */
 export function getSettingOsdEvent(
   previous: SettingsData,
   next: SettingsData
@@ -110,6 +116,7 @@ function toggleDetail(enabled: boolean) {
   return enabled ? "Turned on" : "Turned off"
 }
 
+/** Maps an OSD event to its icon, title, and detail copy. */
 export function getSettingOsdContent(event: SettingOsdEvent): {
   Icon: LucideIcon
   title: string
@@ -186,6 +193,10 @@ function isDarkTheme(theme: Theme) {
   return getSystemTheme() === "dark"
 }
 
+/**
+ * Subscribes to settings and theme changes and shows a top-center OSD card
+ * for 1.8 seconds, resetting the timer when another change arrives.
+ */
 export function SettingOsd() {
   const theme = React.useContext(ThemeProviderContext)?.theme
   const [event, setEvent] = React.useState<SettingOsdEvent | null>(null)

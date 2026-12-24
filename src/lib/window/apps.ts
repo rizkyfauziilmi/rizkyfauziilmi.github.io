@@ -7,6 +7,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
+/** Identifiers for every app that can appear in the dock or window manager. */
 export type AppId = "finder" | "browser" | "terminal" | "notes" | "mail"
 
 export type DockApp = {
@@ -15,6 +16,7 @@ export type DockApp = {
   icon: LucideIcon
 }
 
+/** Dock catalog and default window titles. */
 export const APPS: DockApp[] = [
   {
     id: "finder",

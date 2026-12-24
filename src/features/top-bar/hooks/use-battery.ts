@@ -1,5 +1,6 @@
 import * as React from "react"
 
+/** Battery level (0–1) and charging status reported by the browser. */
 export type BatteryState = {
   level: number
   charging: boolean
@@ -15,6 +16,10 @@ function getBatteryManager() {
   return nav.getBattery?.()
 }
 
+/**
+ * Subscribes to the Battery Status API when available.
+ * Returns `null` while loading or when the browser lacks support.
+ */
 export function useBattery() {
   const [battery, setBattery] = React.useState<BatteryState | null>(null)
 

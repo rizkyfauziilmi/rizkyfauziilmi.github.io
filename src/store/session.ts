@@ -6,6 +6,7 @@ import { writeLastActivity } from "@/lib/session/session"
 import { createPersistStorage } from "@/store/storage"
 import { useWindowStore } from "@/store/windows"
 
+/** Active full-screen session state; fresh sessions start on `lock`. */
 export type SessionScreen = "desktop" | "lock" | "logout" | "shutdown"
 
 type SessionStore = {
@@ -21,6 +22,10 @@ type SessionStore = {
 
 type PersistedSession = Pick<SessionStore, "screen" | "activeUserId">
 
+/**
+ * Tracks the active screen and user. Logout and shutdown reset all desktop
+ * windows; persisted `shutdown` is restored as `lock` so a reload starts locked.
+ */
 export const useSessionStore = create<SessionStore>()(
   persist(
     (set) => ({
@@ -46,6 +51,7 @@ export const useSessionStore = create<SessionStore>()(
       name: "session",
       storage: createPersistStorage<PersistedSession>(),
       partialize: (state): PersistedSession => ({
+        // Transient shutdown screen must not survive a page reload.
         screen: state.screen === "shutdown" ? "lock" : state.screen,
         activeUserId: state.activeUserId,
       }),

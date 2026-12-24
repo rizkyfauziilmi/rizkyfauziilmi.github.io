@@ -22,6 +22,10 @@ import { useSettingsStore } from "@/store/settings"
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect
 
+/**
+ * Shows a loading state for `delayMs` whenever `key` changes, then marks the
+ * page as loaded. Cached pages pass `delayMs = 0` and render immediately.
+ */
 function useSyntheticLoad(
   key: string,
   delayMs: number,
@@ -58,6 +62,11 @@ type BrowserWorkspaceProps = {
   networkId: string | null
 }
 
+/**
+ * Renders the active tab's local page, tab strip, and toolbar from an explicit
+ * browser session. Simulates latency per uncached page using the tab's captured
+ * network snapshot.
+ */
 export function BrowserWorkspace({
   windowId,
   session,
@@ -174,6 +183,7 @@ export function BrowserWorkspace({
   )
 }
 
+/** Connects a browser window to the store, ensuring a session exists before rendering. */
 export function BrowserApp({ windowId }: BrowserAppProps) {
   const session = useBrowserStore((state) => state.sessions[windowId])
   const ensureSession = useBrowserStore((state) => state.ensureSession)

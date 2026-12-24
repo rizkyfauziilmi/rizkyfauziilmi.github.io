@@ -6,6 +6,11 @@ import { useWindowRestore } from "@/features/window-manager/hooks/use-window-res
 import { detectSnapZone } from "@/lib/window/window-geometry"
 import { useWindowStore, type AppWindow } from "@/store/windows"
 
+/**
+ * Handles title-bar dragging, double-click maximize, and restoring a
+ * maximized/snapped window into a drag gesture. Pointer moves are coalesced
+ * with requestAnimationFrame and snap zones are detected at the pointer.
+ */
 export function useWindowDrag(win: AppWindow, motion: WindowMotion) {
   const dragControls = useDragControls()
   const { beginRestoreGesture } = useWindowRestore(win.id, motion, (event) =>

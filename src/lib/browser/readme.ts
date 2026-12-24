@@ -1,12 +1,19 @@
+/** Base URL for raw GitHub README requests. */
 export const README_ORIGIN = "https://raw.githubusercontent.com"
 
 const ALLOWED_PROTOCOLS = new Set(["http:", "https:", "mailto:"])
 const SCHEME_PATTERN = /^[a-z][a-z\d+.-]*:/i
 
+/** Builds the raw README URL for a `owner/repo` pair. */
 export function getReadmeUrl(repo: string): string {
   return `${README_ORIGIN}/${repo}/HEAD/README.md`
 }
 
+/**
+ * Resolves a markdown link against the project's README URL.
+ * Keeps in-page anchors, rejects unsafe schemes and credentials, and resolves
+ * relative assets/links against the raw repository location.
+ */
 export function resolveReadmeUrl(url: string, repo: string): string {
   const value = url.trim()
   if (!value) return ""
@@ -26,6 +33,7 @@ export function resolveReadmeUrl(url: string, repo: string): string {
   }
 }
 
+/** Converts a heading into a lowercase GitHub-style anchor slug. */
 export function slugifyHeading(text: string): string {
   return text
     .trim()
@@ -34,6 +42,10 @@ export function slugifyHeading(text: string): string {
     .replace(/\s/g, "-")
 }
 
+/**
+ * Fetches and trims a project's README.
+ * Returns `null` for non-OK responses, empty files, network failures, or aborts.
+ */
 export async function fetchProjectReadme(
   repo: string,
   signal?: AbortSignal

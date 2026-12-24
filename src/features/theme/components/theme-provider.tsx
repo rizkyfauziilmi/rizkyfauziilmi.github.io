@@ -16,6 +16,11 @@ type ThemeProviderProps = {
   disableTransitionOnChange?: boolean
 }
 
+/**
+ * Provides theme state, persists the preference to localStorage, applies the
+ * resolved `.light`/`.dark` class, and follows OS scheme changes in `system`
+ * mode. Also syncs preferences changed in other tabs via the storage event.
+ */
 export function ThemeProvider({
   children,
   defaultTheme = "system",
@@ -80,6 +85,7 @@ export function ThemeProvider({
 
   React.useEffect(() => {
     const handleStorageChange = (event: StorageEvent) => {
+      // Ignore session/local storage writes from other sources.
       if (event.storageArea !== localStorage) {
         return
       }

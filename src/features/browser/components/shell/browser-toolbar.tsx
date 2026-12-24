@@ -57,6 +57,7 @@ function AddressForm({ windowId, url }: AddressFormProps) {
   )
 }
 
+/** Back/forward/reload/home controls plus the address bar for one browser tab. */
 export function BrowserToolbar({
   windowId,
   tabId,

@@ -35,6 +35,7 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
   - Use primitives from `src/components/ui/` for interactive controls (`Button`, `InputGroup`, `Input`, `Textarea`, etc.) instead of styled raw HTML elements.
   - Put reusable or component-specific styles in `cva` variants on the UI primitive; keep `className` for layout, positioning, or one-off state.
 - **Modularity:** Keep components roughly under 200-300 lines and avoid single-caller abstractions.
+- **Documentation:** Document exported APIs (functions, hooks, stores, important types/constants) with concise English JSDoc. Use inline comments only for non-obvious logic, invariants, or “why”; skip generated `src/components/ui/**` and trivial JSX/styling/imports.
 
 ## Project Structure
 

@@ -28,6 +28,7 @@ type ReadmeResult = {
   markdown: string | null
 }
 
+/** Loads a project's README with abort-on-unmount and stale-result protection. */
 function useProjectReadme(repo: string | undefined) {
   const [result, setResult] = React.useState<ReadmeResult | null>(null)
 
@@ -124,6 +125,10 @@ function ProjectMetaStrip({
   )
 }
 
+/**
+ * Project page shell: shows the meta strip and either the fetched README or
+ * the local details fallback when no README is available.
+ */
 export function ProjectSitePage({
   site,
   onHome,
@@ -202,6 +207,7 @@ export function ProjectSitePage({
   )
 }
 
+/** Offline/local summary shown when a project README cannot be loaded. */
 export function ProjectSiteDetails({
   site,
   onHome,

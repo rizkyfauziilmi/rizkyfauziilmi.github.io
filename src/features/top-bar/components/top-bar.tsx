@@ -76,6 +76,7 @@ function StatusIcons() {
   )
 }
 
+/** Desktop top bar with calendar, workspace switcher, status icons, and control center. */
 export function TopBar() {
   return (
     <header className="relative z-[95]">

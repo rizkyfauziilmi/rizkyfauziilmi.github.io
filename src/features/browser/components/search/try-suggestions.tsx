@@ -7,6 +7,7 @@ type TrySuggestionsProps = {
   className?: string
 }
 
+/** Renders the suggested search queries as quick-search buttons. */
 export function TrySuggestions({ onSearch, className }: TrySuggestionsProps) {
   return (
     <div

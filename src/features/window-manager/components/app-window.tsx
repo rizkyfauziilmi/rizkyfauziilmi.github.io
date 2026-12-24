@@ -27,6 +27,10 @@ type AppWindowProps = {
   children?: React.ReactNode
 }
 
+/**
+ * Motion-driven window frame with a draggable title bar, window controls,
+ * resize handles, and disabled pointer events in the content while interacting.
+ */
 export function AppWindow({
   win,
   bounds,

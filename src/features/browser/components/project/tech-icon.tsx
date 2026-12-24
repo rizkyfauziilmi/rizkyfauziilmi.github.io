@@ -52,6 +52,7 @@ function themed(Light: IconComponent, Dark: IconComponent): IconSpec {
   return { kind: "themed", Light, Dark }
 }
 
+/** Matches a stack label to a brand icon, defaulting to a generic cubes icon. */
 function resolveTechIcon(name: string): IconSpec {
   const normalized = name.toLowerCase()
 
@@ -121,10 +122,12 @@ type TechIconProps = {
   className?: string
 }
 
+/** Renders the brand icon for a technology name, swapping light/dark variants when needed. */
 export function TechIcon({ name, className }: TechIconProps) {
   return renderIcon(resolveTechIcon(name), className)
 }
 
+/** Theme-aware GitHub mark. */
 export function GitHubIcon({ className }: { className?: string }) {
   return (
     <>

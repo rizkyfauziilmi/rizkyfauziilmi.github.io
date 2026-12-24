@@ -6,17 +6,20 @@ const RESET = "\x1b[0m"
 const CLEAR_SCREEN = "\x1b[2J\x1b[H"
 const HISTORY_LIMIT = 100
 const INPUT_LIMIT = 2000
+/** Maximum persisted transcript size; older lines are trimmed first. */
 export const MAX_TRANSCRIPT_LENGTH = 100_000
 
 const OPENABLE_APPS: AppId[] = ["finder", "browser", "notes", "mail"]
 
 export type TerminalTheme = Extract<Theme, "light" | "dark">
 
+/** Side effects requested by a shell command and applied by the xterm host. */
 export type TerminalEffect =
   | { type: "openApp"; appId: AppId }
   | { type: "setTheme"; theme: TerminalTheme }
   | { type: "closeWindow" }
 
+/** In-progress prompt line plus reverse-search-style draft/history tracking. */
 export type TerminalShellState = {
   buffer: string
   cursor: number
@@ -25,6 +28,7 @@ export type TerminalShellState = {
   draft: string
 }
 
+/** Ambient values injected so shell commands stay deterministic and testable. */
 export type TerminalInputContext = {
   now?: Date
   username: string
@@ -96,6 +100,7 @@ const NEOFETCH_LOGO_WIDTH = Math.max(
 )
 const NEOFETCH_COLUMN_GAP = "  "
 
+/** Builds the right-hand info column for the `neofetch` columns layout. */
 function buildNeofetchInfo(
   username: string,
   context: TerminalInputContext,
@@ -123,6 +128,7 @@ function buildNeofetchInfo(
   ]
 }
 
+/** Renders the ASCII logo and system info side by side. */
 function buildNeofetch(username: string, context: TerminalInputContext) {
   const now = context.now ?? new Date()
   const logoLines = NEOFETCH_LOGO.map((line) => cyan(line))
@@ -210,6 +216,7 @@ const COMMAND_NAMES = [
   "exit",
 ]
 
+/** Creates an empty editable prompt state. */
 export function createInitialShellState(): TerminalShellState {
   return {
     buffer: "",
@@ -220,12 +227,15 @@ export function createInitialShellState(): TerminalShellState {
   }
 }
 
+/** Builds the welcome banner and initial `username@host:~$` prompt. */
 export function createInitialTranscript(username: string) {
   return `${formatLines(WELCOME_LINES)}${renderPrompt(username)}`
 }
 
-// Small shell-style splitter: quotes group whitespace, empty quoted strings
-// still produce an argument, and backslash escapes/operators are not parsed.
+/**
+ * Splits terminal input like a minimal shell: quotes group whitespace, empty
+ * quoted strings still produce an argument, and escapes/operators are not parsed.
+ */
 export function tokenizeTerminalInput(input: string): string[] {
   const tokens: string[] = []
   let token = ""
@@ -266,6 +276,10 @@ export function tokenizeTerminalInput(input: string): string[] {
   return tokens
 }
 
+/**
+ * Appends output while keeping the transcript under `MAX_TRANSCRIPT_LENGTH`.
+ * Trimming happens at a line boundary and prepends an ANSI reset.
+ */
 export function appendTranscript(current: string, chunk: string) {
   const next = current + chunk
   if (next.length <= MAX_TRANSCRIPT_LENGTH) {
@@ -280,6 +294,11 @@ export function appendTranscript(current: string, chunk: string) {
   return `${RESET}${trimmed}`
 }
 
+/**
+ * Processes raw xterm input (printable text, paste, and key escape sequences).
+ * Handles local line editing/history/tab completion and executes a command
+ * only when Enter is pressed; never mutates the input state.
+ */
 export function handleTerminalInput(
   state: TerminalShellState,
   data: string,
@@ -537,6 +556,7 @@ function moveCursor(state: TerminalShellState, delta: number) {
   )
 }
 
+/** Moves the logical cursor with ANSI left/right sequences instead of repainting. */
 function moveCursorTo(state: TerminalShellState, cursor: number) {
   if (cursor === state.cursor) {
     return { state, output: "" }
@@ -585,6 +605,10 @@ function commonPrefix(values: string[]) {
   return prefix
 }
 
+/**
+ * Commits the current buffer to history, runs the command, and builds the
+ * output plus the next prompt unless the command exits.
+ */
 function submitLine(
   state: TerminalShellState,
   context: TerminalInputContext
@@ -629,6 +653,7 @@ function submitLine(
   return { state: nextState, output, effects }
 }
 
+/** Dispatches a parsed command line to the fake shell's built-in commands. */
 function runCommand(
   commandLine: string,
   state: TerminalShellState,
@@ -750,6 +775,7 @@ function formatLines(lines: string[]) {
   return lines.map((line) => `${line}\r\n`).join("")
 }
 
+/** Clears the current row and repaints the prompt and edited buffer in place. */
 function redrawLine(state: TerminalShellState, username: string) {
   return `\r\x1b[2K${renderPromptLine(state, username)}`
 }

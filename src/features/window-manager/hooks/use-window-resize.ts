@@ -5,6 +5,11 @@ import { RESIZE_CURSORS } from "@/features/window-manager/resize-config"
 import { resizeRect, type ResizeDirection } from "@/lib/window/window-geometry"
 import { useWindowStore, type AppWindow } from "@/store/windows"
 
+/**
+ * Returns a resize-start handler for each edge/corner handle.
+ * Pointer capture keeps the gesture alive outside the handle, and snapped
+ * neighbors are resized through the window store.
+ */
 export function useWindowResize(win: AppWindow, motion: WindowMotion) {
   const cleanupPointer = React.useRef<(() => void) | null>(null)
 

@@ -12,6 +12,7 @@ import {
 } from "@/lib/terminal/terminal-shell"
 import { createPersistStorage } from "@/store/storage"
 
+/** Persisted shell session for one terminal window. */
 export type TerminalSession = {
   username: string
   startedAt: number
@@ -19,6 +20,7 @@ export type TerminalSession = {
   shell: TerminalShellState
 }
 
+/** Runtime values that are not persisted with the terminal session. */
 export type TerminalProcessContext = {
   now?: Date
   theme: ResolvedTheme
@@ -47,6 +49,10 @@ type TerminalStore = {
 
 type PersistedTerminal = Pick<TerminalStore, "sessions">
 
+/**
+ * Persists transcripts and shell state per window; sessions are removed when
+ * their window closes or the desktop resets.
+ */
 export const useTerminalStore = create<TerminalStore>()(
   persist(
     (set, get) => ({
@@ -54,6 +60,7 @@ export const useTerminalStore = create<TerminalStore>()(
 
       ensureSession: (windowId, username, now = new Date()) => {
         const existing = get().sessions[windowId]
+        // A different active user gets a fresh shell and transcript.
         if (existing?.username === username) {
           return existing
         }

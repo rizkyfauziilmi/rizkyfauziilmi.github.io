@@ -4,6 +4,7 @@ import { ShutdownScreen } from "@/features/session/components/screens/shutdown-s
 import { getUser } from "@/lib/session/session"
 import { useSessionStore } from "@/store/session"
 
+/** Switches between the lock, logout, and shutdown screens based on session state. */
 export function SessionOverlay() {
   const screen = useSessionStore((state) => state.screen)
   const activeUserId = useSessionStore((state) => state.activeUserId)

@@ -27,6 +27,7 @@ function HighlightedText({ text, query }: { text: string; query: string }) {
   )
 }
 
+/** Ranked project results with query-term highlighting. */
 export function SiteResults({ sites, query, onOpenSite }: SiteResultsProps) {
   return (
     <ol className="mt-2 flex flex-col gap-1">

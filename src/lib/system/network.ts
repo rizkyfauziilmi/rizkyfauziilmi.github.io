@@ -2,6 +2,7 @@ import { Wifi, WifiHigh, WifiLow, type LucideIcon } from "lucide-react"
 
 import { isPasswordHash } from "@/lib/session/password"
 
+/** Signal strength tier: 1 (weak), 2 (medium), or 3 (strong). */
 export type WifiStrength = 1 | 2 | 3
 
 export type WifiChallenge = {
@@ -17,6 +18,7 @@ export type WifiNetwork = {
   challenge?: WifiChallenge
 }
 
+/** Declared Wi-Fi catalog. Locked networks include a question prompt and answer hash. */
 export const WIFI_NETWORKS: WifiNetwork[] = [
   {
     id: "kyranet",
@@ -62,6 +64,7 @@ export const WIFI_NETWORKS: WifiNetwork[] = [
   },
 ]
 
+/** Default network selected on a fresh session. */
 export const DEFAULT_WIFI_NETWORK_ID = "kyranet"
 
 const WIFI_SIGNAL_ICONS: Record<WifiStrength, LucideIcon> = {
@@ -70,26 +73,34 @@ const WIFI_SIGNAL_ICONS: Record<WifiStrength, LucideIcon> = {
   3: Wifi,
 }
 
+/** Returns the Lucide signal icon for a strength tier; missing strengths use full bars. */
 export function getWifiSignalIcon(
   strength: WifiStrength | undefined
 ): LucideIcon {
   return strength === undefined ? Wifi : WIFI_SIGNAL_ICONS[strength]
 }
 
+/** Looks up a Wi-Fi network by id, returning `undefined` for empty or unknown ids. */
 export function getWifiNetwork(id: string | null | undefined) {
   if (!id) return undefined
   return WIFI_NETWORKS.find((network) => network.id === id)
 }
 
+/** Returns the simulated latency in milliseconds, or `0` when disconnected. */
 export function getWifiLatency(id: string | null | undefined): number {
   return getWifiNetwork(id)?.latencyMs ?? 0
 }
 
+/**
+ * Verifies the answer to a locked network's challenge.
+ * Open networks accept any answer; locked answers are trimmed and lowercased.
+ */
 export async function isWifiPassword(network: WifiNetwork, answer: string) {
   if (!network.passwordHash) return true
   return isPasswordHash(answer.trim().toLowerCase(), network.passwordHash)
 }
 
+/** Open networks and previously unlocked networks are eligible to connect. */
 export function canConnectWifi(
   network: WifiNetwork,
   unlockedWifiIds: string[]

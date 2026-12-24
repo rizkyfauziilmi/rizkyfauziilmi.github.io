@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { useSessionStore } from "@/store/session"
 
+/** Confirmation dialog that transitions the session to the shutdown screen. */
 export function ShutdownDialog({
   open,
   onOpenChange,

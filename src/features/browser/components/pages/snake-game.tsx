@@ -53,6 +53,10 @@ function getStatusCopy(game: SnakeState): string {
   }
 }
 
+/**
+ * Offline Snake easter egg. Runs the tick interval only while playing and
+ * handles arrow/WASD/P controls unless focus is inside an editable field.
+ */
 export function SnakeGame() {
   const rootRef = React.useRef<HTMLElement>(null)
   const [session, setSession] = React.useState<SnakeSession>(() => ({

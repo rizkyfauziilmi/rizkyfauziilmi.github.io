@@ -25,6 +25,7 @@ import {
   formatWeekdayName,
 } from "@/lib/common/date"
 
+/** Calendar popover with a live clock and selectable date. */
 export function CalendarMenu() {
   const [today] = React.useState(() => new Date())
   const [now, setNow] = React.useState(today)
