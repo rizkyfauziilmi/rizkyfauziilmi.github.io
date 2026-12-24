@@ -1,4 +1,5 @@
-import { renderToString } from "react-dom/server"
+// @vitest-environment jsdom
+import { render } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -9,7 +10,9 @@ import {
 
 describe("NightLight", () => {
   it("renders nothing while night light is off", () => {
-    expect(renderToString(<NightLight />)).toBe("")
+    const { container } = render(<NightLight />)
+
+    expect(container).toBeEmptyDOMElement()
   })
 
   it("clamps strength between 0 and 100 percent", () => {
@@ -19,12 +22,13 @@ describe("NightLight", () => {
   })
 
   it("renders a non-interactive warm overlay above the desktop", () => {
-    const html = renderToString(<NightLightOverlay />)
+    const { container } = render(<NightLightOverlay />)
+    const overlay = container.querySelector('[data-slot="night-light"]')
 
-    expect(html).toContain('data-slot="night-light"')
-    expect(html).toContain('aria-hidden="true"')
-    expect(html).toContain("pointer-events-none")
-    expect(html).toContain("mix-blend-multiply")
-    expect(html).toContain("z-[200]")
+    expect(overlay).not.toBeNull()
+    expect(overlay).toHaveAttribute("aria-hidden", "true")
+    expect(overlay).toHaveClass("pointer-events-none")
+    expect(overlay).toHaveClass("mix-blend-multiply")
+    expect(overlay).toHaveClass("z-[200]")
   })
 })

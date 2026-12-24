@@ -1,4 +1,5 @@
-import { renderToString } from "react-dom/server"
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
 import { ProjectReadme } from "@/features/browser/components/project/project-readme"
@@ -45,76 +46,103 @@ const answer = 42
 
 describe("ProjectReadme", () => {
   it("renders sanitized GFM with rewritten local URLs and no anchors or iframes", () => {
-    const html = renderToString(
+    const { container } = render(
       <ProjectReadme site={NIDA} markdown={README_SAMPLE} onNavigate={noop} />
     )
 
-    expect(html).toContain('id="nida"')
-    expect(html).toContain('id="features"')
-    expect(html).toContain(
-      'src="https://raw.githubusercontent.com/rizkyfauziilmi/nida/HEAD/docs/screenshot.png"'
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Nida" })
+    ).toHaveAttribute("id", "nida")
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Features" })
+    ).toHaveAttribute("id", "features")
+    expect(
+      screen.getByRole("img", { name: "Nida screenshot" })
+    ).toHaveAttribute(
+      "src",
+      "https://raw.githubusercontent.com/rizkyfauziilmi/nida/HEAD/docs/screenshot.png"
     )
-    expect(html).toContain('alt="Nida screenshot"')
-    expect(html).toContain('width="720"')
-    expect(html).toContain("Centered raw HTML")
-    expect(html).toContain("text-center")
-    expect(html).toContain("Tauri")
-    expect(html).toContain(
+    expect(
+      screen.getByRole("img", { name: "Nida screenshot" })
+    ).toHaveAttribute("width", "720")
+    expect(screen.getByText("Centered raw HTML")).toHaveClass("text-center")
+    expect(screen.getByRole("button", { name: "Tauri" })).toBeInTheDocument()
+    expect(screen.getByRole("img", { name: /CI/ })).toHaveAttribute(
+      "src",
       "https://github.com/rizkyfauziilmi/nida/actions/workflows/ci.yml/badge.svg"
     )
-    expect(html).toContain("On-device prayer times")
-    expect(html).toContain('type="checkbox"')
-    expect(html).toContain("<table")
-    expect(html).toContain("Offline first.")
-    expect(html).toContain("language-ts")
-    expect(html).toContain('data-slot="button"')
-    expect(html).not.toContain("<a ")
-    expect(html).not.toContain("<iframe")
-    expect(html).not.toContain("<script")
-    expect(html).not.toContain("alert(")
-    expect(html).not.toContain("javascript:")
-    expect(html).not.toContain("data:image")
+    expect(screen.getByText("On-device prayer times")).toBeInTheDocument()
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2)
+    expect(screen.getByRole("table")).toBeInTheDocument()
+    expect(screen.getByText("Offline first.")).toBeInTheDocument()
+    expect(container.querySelector("code.language-ts")).not.toBeNull()
+    expect(screen.getByRole("button", { name: "Tauri" })).toHaveAttribute(
+      "data-slot",
+      "button"
+    )
+    expect(container.querySelector("a")).toBeNull()
+    expect(container.querySelector("iframe")).toBeNull()
+    expect(container.querySelector("script")).toBeNull()
+    expect(container.innerHTML).not.toContain("alert(")
+    expect(container.innerHTML).not.toContain("javascript:")
+    expect(container.innerHTML).not.toContain("data:image")
   })
 })
 
 describe("ProjectSiteDetails", () => {
   it("renders the custom fallback details", () => {
-    const html = renderToString(
+    const { container } = render(
       <ProjectSiteDetails site={TERASANDI} onHome={noop} onNavigate={noop} />
     )
 
-    expect(html).toContain("Terasandi")
-    expect(html).toContain("Your files. Your control.")
-    expect(html).toContain("What it does")
-    expect(html).toContain("MinIO / S3")
-    expect(html).toContain('aria-label="Filter by theme Self-hosted"')
-    expect(html).toContain('aria-label="Filter by stack MinIO / S3"')
-    expect(html).toContain("Theme")
-    expect(html).toContain("Self-hosted")
-    expect(html).toContain("Tech stack")
-    expect(html).toContain("Back to KSE")
-    expect(html).not.toContain("<a ")
-    expect(html).not.toContain("<iframe")
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Terasandi" })
+    ).toBeInTheDocument()
+    expect(screen.getByText("Your files. Your control.")).toBeInTheDocument()
+    expect(screen.getByText("What it does")).toBeInTheDocument()
+    expect(screen.getByText("MinIO / S3")).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Filter by theme Self-hosted" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Filter by stack MinIO / S3" })
+    ).toBeInTheDocument()
+    expect(screen.getByText("Theme")).toBeInTheDocument()
+    expect(screen.getByText("Self-hosted")).toBeInTheDocument()
+    expect(screen.getByText("Tech stack")).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Back to KSE" })
+    ).toBeInTheDocument()
+    expect(container.querySelector("a")).toBeNull()
+    expect(container.querySelector("iframe")).toBeNull()
   })
 })
 
 describe("ProjectSitePage", () => {
   it("shows the README loading state before the fetch resolves", () => {
-    const html = renderToString(
+    const { container } = render(
       <ProjectSitePage site={TERASANDI} onHome={noop} onNavigate={noop} />
     )
 
-    expect(html).toContain("Terasandi")
-    expect(html).toContain("Loading Terasandi README")
-    expect(html).toContain("Self-hosted")
-    expect(html).toContain("MinIO / S3")
-    expect(html).toContain('aria-label="Filter by theme Self-hosted"')
-    expect(html).toContain('aria-label="Filter by stack MinIO / S3"')
-    expect(html).toContain('data-slot="spinner"')
-    expect(html).toContain("Open in GitHub")
-    expect(html).toContain("Back to KSE")
-    expect(html).not.toContain("What it does")
-    expect(html).not.toContain("<a ")
-    expect(html).not.toContain("<iframe")
+    expect(screen.getByText("Terasandi")).toBeInTheDocument()
+    expect(screen.getByText(/Loading Terasandi README/)).toBeInTheDocument()
+    expect(screen.getByText("Self-hosted")).toBeInTheDocument()
+    expect(screen.getByText("MinIO / S3")).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Filter by theme Self-hosted" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Filter by stack MinIO / S3" })
+    ).toBeInTheDocument()
+    expect(container.querySelector('[data-slot="spinner"]')).not.toBeNull()
+    expect(
+      screen.getByRole("button", { name: "Open in GitHub" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Back to KSE" })
+    ).toBeInTheDocument()
+    expect(screen.queryByText("What it does")).not.toBeInTheDocument()
+    expect(container.querySelector("a")).toBeNull()
+    expect(container.querySelector("iframe")).toBeNull()
   })
 })

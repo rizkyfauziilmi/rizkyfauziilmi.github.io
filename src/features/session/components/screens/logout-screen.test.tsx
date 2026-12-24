@@ -1,4 +1,5 @@
-import { renderToString } from "react-dom/server"
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
 import { LogoutScreen } from "@/features/session/components/screens/logout-screen"
@@ -7,25 +8,29 @@ import { USER } from "@/lib/session/profile"
 
 describe("LogoutScreen", () => {
   it("renders only user selection items with the shadcn Item primitive", () => {
-    const html = renderToString(<LogoutScreen />)
-    const dialogTag = html.match(/<div role="dialog"[^>]*>/)?.[0] ?? ""
-    const buttonClass = html.match(
-      /<button[^>]*aria-label="Sign in as [^"]*"[^>]*class="([^"]*)"/
-    )?.[1]
+    const { container } = render(<LogoutScreen />)
 
-    expect(dialogTag).not.toBe("")
-    expect(dialogTag).not.toContain("opacity")
-    expect(html).toContain("Choose a user")
-    expect(html).toContain(USER.name)
-    expect(html).toContain('data-slot="item-group"')
-    expect(html).toContain('data-slot="item"')
-    expect(html).toContain('data-slot="avatar"')
-    expect(html).toContain(getInitials(USER.name))
-    expect(buttonClass).toContain("h-auto")
-    expect(buttonClass).not.toMatch(/(^|\s)h-8(\s|$)/)
-    expect(html).toContain('aria-label="Shut down"')
-    expect(html).toContain(`aria-label="Sign in as ${USER.name}"`)
-    expect(html).not.toContain('placeholder="Password"')
-    expect(html).not.toContain('aria-label="Password"')
+    const dialog = screen.getByRole("dialog", { name: "Choose a user" })
+    expect(dialog).toHaveAttribute("aria-modal", "true")
+    expect(dialog).not.toHaveClass("opacity-0")
+    expect(screen.getByText("Choose a user")).toBeInTheDocument()
+    expect(screen.getAllByText(USER.name).length).toBeGreaterThan(0)
+    expect(container.querySelector('[data-slot="item-group"]')).not.toBeNull()
+    expect(container.querySelector('[data-slot="item"]')).not.toBeNull()
+    expect(container.querySelector('[data-slot="avatar"]')).not.toBeNull()
+    expect(screen.getAllByText(getInitials(USER.name)).length).toBeGreaterThan(
+      0
+    )
+
+    const signIn = screen.getByRole("button", {
+      name: `Sign in as ${USER.name}`,
+    })
+    expect(signIn).toHaveClass("h-auto")
+    expect(signIn).not.toHaveClass("h-8")
+    expect(
+      screen.getByRole("button", { name: "Shut down" })
+    ).toBeInTheDocument()
+    expect(screen.queryByPlaceholderText("Password")).not.toBeInTheDocument()
+    expect(screen.queryByLabelText("Password")).not.toBeInTheDocument()
   })
 })

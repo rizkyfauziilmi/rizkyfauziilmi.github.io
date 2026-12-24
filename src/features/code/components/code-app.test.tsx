@@ -1,4 +1,5 @@
-import { renderToString } from "react-dom/server"
+// @vitest-environment jsdom
+import { render, screen, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
 import { CodeApp } from "@/features/code/components/code-app"
@@ -13,7 +14,7 @@ import { getWorkspaceFile } from "@/lib/code/workspace"
 const noop = () => {}
 
 function renderWorkspace(session: EditorSession) {
-  return renderToString(
+  return render(
     <CodeWorkspace
       windowId="window-1"
       focused={false}
@@ -41,7 +42,7 @@ function renderViewer(
   if (!file) {
     throw new Error(`Missing workspace file: ${path}`)
   }
-  return renderToString(
+  return render(
     <CodeFileViewer
       file={file}
       preview={options.preview ?? false}
@@ -54,81 +55,113 @@ function renderViewer(
 
 describe("CodeApp", () => {
   it("renders the explorer, tabs, and active skill source", () => {
-    const html = renderToString(<CodeApp windowId="window-1" />)
+    const { container } = render(<CodeApp windowId="window-1" />)
 
-    expect(html).toContain('aria-label="Explorer"')
-    expect(html).toContain("portfolio-skills")
-    expect(html).toContain("Read-only")
-    expect(html).toContain("skills")
-    expect(html).toContain("frontend.json")
-    expect(html).toContain("backend.yaml")
-    expect(html).toContain("tools.md")
-    expect(html).toContain("README.md")
-    expect(html).toContain("profile.ts")
-    expect(html).toContain("skills.json")
+    const explorer = screen.getByLabelText("Explorer")
+    expect(within(explorer).getByText("portfolio-skills")).toBeInTheDocument()
+    expect(within(explorer).getByText("Read-only")).toBeInTheDocument()
+    expect(within(explorer).getByText("skills")).toBeInTheDocument()
+    expect(within(explorer).getByText("frontend.json")).toBeInTheDocument()
+    expect(within(explorer).getByText("backend.yaml")).toBeInTheDocument()
+    expect(within(explorer).getByText("tools.md")).toBeInTheDocument()
+    expect(within(explorer).getByText("README.md")).toBeInTheDocument()
+    expect(within(explorer).getByText("profile.ts")).toBeInTheDocument()
+    expect(within(explorer).getByText("skills.json")).toBeInTheDocument()
+    expect(
+      within(explorer)
+        .getByText("frontend.json")
+        .closest('[aria-current="page"]')
+    ).not.toBeNull()
 
-    expect(html).toContain('role="tablist"')
-    expect(html).toContain('aria-label="Open files"')
-    expect(html).toContain('aria-label="skills/frontend.json"')
-    expect(html).toContain('aria-selected="true"')
-    expect(html).toContain('aria-label="Close README.md"')
-    expect(html).toContain('aria-current="page"')
+    const tablist = screen.getByRole("tablist", { name: "Open files" })
+    expect(tablist).toBeInTheDocument()
+    expect(
+      screen.getByRole("tab", { name: "skills/frontend.json" })
+    ).toHaveAttribute("aria-selected", "true")
+    expect(
+      screen.getByRole("button", { name: "Close README.md" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("tab", { name: "skills/frontend.json" })
+    ).toHaveAttribute("aria-label", "skills/frontend.json")
 
-    expect(html).toContain('aria-label="Editor for skills/frontend.json"')
-    expect(html).toContain('data-numbered="true"')
-    expect(html).toContain("&quot;name&quot;")
-    expect(html).toContain("&quot;React&quot;")
-    expect(html).toContain('aria-label="Wrap lines"')
-    expect(html).toContain('aria-label="Copy"')
-    expect(html).toContain('aria-label="Toggle terminal"')
-    expect(html).toContain('aria-keyshortcuts="Control+Backquote"')
-    expect(html).toContain("1 Terminal")
-    expect(html).not.toContain('aria-label="Code terminal"')
-    expect(html).not.toContain('aria-label="Preview markdown"')
-    expect(html).not.toContain("<iframe")
+    const editor = screen.getByLabelText("Editor for skills/frontend.json")
+    expect(editor.querySelector('[data-numbered="true"]')).not.toBeNull()
+    expect(editor.textContent).toContain('"name"')
+    expect(editor.textContent).toContain('"React"')
+    expect(
+      screen.getByRole("button", { name: "Wrap lines" })
+    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Copy" })).toBeInTheDocument()
+    const terminalToggle = screen.getByRole("button", {
+      name: "Toggle terminal",
+    })
+    expect(terminalToggle).toHaveAttribute(
+      "aria-keyshortcuts",
+      "Control+Backquote"
+    )
+    expect(terminalToggle).toHaveTextContent("1 Terminal")
+    expect(screen.queryByLabelText("Code terminal")).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Preview markdown" })
+    ).not.toBeInTheDocument()
+    expect(container.querySelector("iframe")).toBeNull()
   })
 
   it("shows the README markdown source with a preview toggle", () => {
-    const html = renderWorkspace({
+    renderWorkspace({
       ...createInitialEditorSession(),
       openFiles: ["README.md"],
       activeFileId: "README.md",
       expandedFolders: ["skills"],
     })
 
-    expect(html).toContain('aria-label="Editor for README.md"')
-    expect(html).toContain('aria-label="Preview markdown"')
-    expect(html).toContain("# Rizky Fauzi Ilmi")
-    expect(html).not.toContain(">Rizky Fauzi Ilmi</h1>")
+    const editor = screen.getByLabelText("Editor for README.md")
+    expect(
+      screen.getByRole("button", { name: "Preview markdown" })
+    ).toBeInTheDocument()
+    expect(editor.textContent).toContain("# Rizky Fauzi Ilmi")
+    expect(
+      screen.queryByRole("heading", {
+        level: 1,
+        name: "Rizky Fauzi Ilmi",
+      })
+    ).not.toBeInTheDocument()
   })
 
   it("shows active file status beside the terminal toggle", () => {
-    const html = renderWorkspace({
+    const { container } = renderWorkspace({
       ...createInitialEditorSession(),
       openFiles: ["skills/backend.yaml"],
       activeFileId: "skills/backend.yaml",
       expandedFolders: ["skills"],
     })
 
-    expect(html).toContain('aria-label="Toggle terminal"')
-    expect(html).toContain('data-slot="separator"')
-    expect(html).toContain("skills/backend.yaml")
-    expect(html).toContain("Read-only")
-    expect(html).toMatch(/6<!-- --> <!-- -->lines/)
-    expect(html).toContain(">yaml<")
+    expect(
+      screen.getByRole("button", { name: "Toggle terminal" })
+    ).toBeInTheDocument()
+    expect(container.querySelector('[data-slot="separator"]')).not.toBeNull()
+    expect(container.textContent).toContain("skills/backend.yaml")
+    expect(screen.getAllByText("Read-only").length).toBeGreaterThanOrEqual(2)
+    expect(container.textContent).toMatch(/6\s+lines/)
+    expect(container.textContent).toContain("YAML")
   })
 
   it("uses stable panel ids for the resizable layout", () => {
-    const html = renderWorkspace(createInitialEditorSession())
+    const { container } = renderWorkspace(createInitialEditorSession())
 
-    expect(html).toContain('data-testid="code-explorer"')
-    expect(html).toContain('data-testid="code-main"')
-    expect(html).toContain('data-testid="code-editor"')
-    expect(html).not.toContain('data-testid="code-terminal"')
+    expect(
+      container.querySelector('[data-testid="code-explorer"]')
+    ).not.toBeNull()
+    expect(container.querySelector('[data-testid="code-main"]')).not.toBeNull()
+    expect(
+      container.querySelector('[data-testid="code-editor"]')
+    ).not.toBeNull()
+    expect(container.querySelector('[data-testid="code-terminal"]')).toBeNull()
   })
 
   it("renders terminal tabs, split controls, and single pane layout", () => {
-    const html = renderWorkspace({
+    const { container } = renderWorkspace({
       ...createInitialEditorSession(),
       terminalOpen: true,
       terminals: ["terminal-1", "terminal-2"],
@@ -136,31 +169,49 @@ describe("CodeApp", () => {
       nextTerminalNumber: 3,
     })
 
-    expect(html).toContain('aria-label="Terminal panel"')
-    expect(html).toContain('aria-label="Terminal sessions"')
-    expect(html).toContain('aria-label="Terminal 1"')
-    expect(html).toContain('aria-label="Terminal 2"')
-    expect(html).toContain('aria-selected="true"')
-    expect(html).toContain('aria-label="Close Terminal 1"')
-    expect(html).toContain('aria-label="New terminal"')
-    expect(html).toContain('aria-label="Split terminals horizontally"')
-    expect(html).toContain('aria-label="Split terminals vertically"')
-    expect(html).toContain('aria-label="Close terminal panel"')
-    expect(html).toContain("2 Terminal")
-    expect(html).toContain('data-testid="code-terminal"')
-    expect(html).not.toContain('data-testid="code-terminal-terminal-1"')
+    expect(screen.getByLabelText("Terminal panel")).toBeInTheDocument()
+    expect(
+      screen.getByRole("tablist", { name: "Terminal sessions" })
+    ).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "Terminal 1" })).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "Terminal 2" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    )
+    expect(
+      screen.getByRole("button", { name: "Close Terminal 1" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "New terminal" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Split terminals horizontally" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Split terminals vertically" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Close terminal panel" })
+    ).toBeInTheDocument()
+    expect(screen.getByText("2 Terminal")).toBeInTheDocument()
+    expect(
+      container.querySelector('[data-testid="code-terminal"]')
+    ).not.toBeNull()
+    expect(
+      container.querySelector('[data-testid="code-terminal-terminal-1"]')
+    ).toBeNull()
   })
 
   it("shows zero terminal count when no terminal panes remain", () => {
-    const html = renderWorkspace({
+    renderWorkspace({
       ...createInitialEditorSession(),
       terminals: [],
       activeTerminalId: null,
     })
 
-    expect(html).toContain('aria-label="Toggle terminal"')
-    expect(html).not.toContain("0 Terminal")
-    expect(html).toMatch(/>Terminal<\/span>/)
+    const toggle = screen.getByRole("button", { name: "Toggle terminal" })
+    expect(toggle).toHaveTextContent(/^Terminal$/)
+    expect(toggle).not.toHaveTextContent("0 Terminal")
   })
 
   it("renders split terminal panes for both orientations", () => {
@@ -173,13 +224,28 @@ describe("CodeApp", () => {
       terminalSplit: "horizontal",
     })
 
-    expect(horizontal).toContain('data-testid="code-terminal-terminal-1"')
-    expect(horizontal).toContain('data-testid="code-terminal-terminal-2"')
-    expect(horizontal).toContain('data-slot="resizable-handle"')
-    expect(horizontal).toContain('aria-label="Split terminals horizontally"')
-    expect(horizontal).toMatch(
-      /aria-orientation="horizontal"|orientation="horizontal"/
-    )
+    expect(
+      horizontal.container.querySelector(
+        '[data-testid="code-terminal-terminal-1"]'
+      )
+    ).not.toBeNull()
+    expect(
+      horizontal.container.querySelector(
+        '[data-testid="code-terminal-terminal-2"]'
+      )
+    ).not.toBeNull()
+    expect(
+      horizontal.container.querySelector('[data-slot="resizable-handle"]')
+    ).not.toBeNull()
+    expect(
+      screen.getByRole("button", { name: "Split terminals horizontally" })
+    ).toBeInTheDocument()
+    expect(
+      horizontal.container.querySelector(
+        '[aria-orientation="horizontal"], [orientation="horizontal"]'
+      )
+    ).not.toBeNull()
+    horizontal.unmount()
 
     const vertical = renderWorkspace({
       ...createInitialEditorSession(),
@@ -190,67 +256,107 @@ describe("CodeApp", () => {
       terminalSplit: "vertical",
     })
 
-    expect(vertical).toContain('data-testid="code-terminal-terminal-1"')
-    expect(vertical).toContain('data-testid="code-terminal-terminal-2"')
-    expect(vertical).toContain('aria-label="Split terminals vertically"')
-    expect(vertical).toMatch(
-      /aria-orientation="vertical"|orientation="vertical"/
-    )
+    expect(
+      vertical.container.querySelector(
+        '[data-testid="code-terminal-terminal-1"]'
+      )
+    ).not.toBeNull()
+    expect(
+      vertical.container.querySelector(
+        '[data-testid="code-terminal-terminal-2"]'
+      )
+    ).not.toBeNull()
+    expect(
+      screen.getByRole("button", { name: "Split terminals vertically" })
+    ).toBeInTheDocument()
+    expect(
+      vertical.container.querySelector(
+        '[aria-orientation="vertical"], [orientation="vertical"]'
+      )
+    ).not.toBeNull()
   })
 
   it("renders an empty state when every tab is closed", () => {
-    const html = renderWorkspace({
+    renderWorkspace({
       ...createInitialEditorSession(),
       openFiles: [],
       activeFileId: null,
       expandedFolders: ["skills"],
     })
 
-    expect(html).not.toContain('role="tablist"')
-    expect(html).toContain("No file open")
-    expect(html).toContain("Open README.md")
-    expect(html).toContain("Pick a file from the Explorer")
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument()
+    expect(screen.getByText("No file open")).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Open README.md" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/Pick a file from the Explorer/)
+    ).toBeInTheDocument()
   })
 })
 
 describe("CodeFileViewer", () => {
   it("renders a markdown file as sanitized preview content", () => {
-    const html = renderViewer("README.md", { preview: true })
+    const markdown = renderViewer("README.md", { preview: true })
     const tools = renderViewer("skills/tools.md", { preview: true })
 
-    expect(html).toContain('aria-label="Show markdown source"')
-    expect(html).toContain('aria-pressed="true"')
-    expect(html).toContain(">Rizky Fauzi Ilmi</h1>")
-    expect(html).toContain(">What is inside</h2>")
-    expect(html).toContain('data-slot="table"')
-    expect(html).toContain("<blockquote")
-    expect(html).toContain("skills --list")
-    expect(html).not.toContain("# Rizky Fauzi Ilmi")
-    expect(html).not.toContain('aria-label="Wrap lines"')
+    expect(
+      within(markdown.container).getByRole("button", {
+        name: "Show markdown source",
+      })
+    ).toHaveAttribute("aria-pressed", "true")
+    const markdownView = within(markdown.container)
+    expect(
+      markdownView.getByRole("heading", {
+        level: 1,
+        name: "Rizky Fauzi Ilmi",
+      })
+    ).toBeInTheDocument()
+    expect(
+      markdownView.getByRole("heading", { level: 2, name: "What is inside" })
+    ).toBeInTheDocument()
+    expect(
+      markdown.container.querySelector('[data-slot="table"]')
+    ).not.toBeNull()
+    expect(markdown.container.querySelector("blockquote")).not.toBeNull()
+    expect(markdownView.getByText(/skills --list/)).toBeInTheDocument()
+    expect(markdown.container.textContent).not.toContain("# Rizky Fauzi Ilmi")
+    expect(
+      markdown.container.querySelector('[aria-label="Wrap lines"]')
+    ).toBeNull()
 
-    expect(tools).toContain(">Tools &amp; Workflow</h1>")
-    expect(tools).toContain("Git")
-    expect(tools).toContain("Zed (Code Editor)")
+    const toolsView = within(tools.container)
+    expect(
+      toolsView.getByRole("heading", { level: 1, name: "Tools & Workflow" })
+    ).toBeInTheDocument()
+    expect(toolsView.getByText(/Git/)).toBeInTheDocument()
+    expect(toolsView.getByText(/Zed \(Code Editor\)/)).toBeInTheDocument()
   })
 
   it("highlights source code with line numbers and wrap state", () => {
-    const html = renderViewer("profile.ts", { wrap: true })
+    const ts = renderViewer("profile.ts", { wrap: true })
     const yaml = renderViewer("skills/backend.yaml")
 
-    expect(html).toContain('aria-label="Editor for profile.ts"')
-    expect(html).toContain(">TS</")
-    expect(html).toContain('data-numbered="true"')
-    expect(html).toContain('data-wrap="true"')
-    expect(html).toContain("Software Engineer")
-    expect(html).toContain('aria-label="Wrap lines"')
-    expect(html).toContain('aria-pressed="true"')
-    expect(html).not.toContain("Read-only")
-    expect(html).not.toContain("13 lines")
+    const tsView = within(ts.container)
+    expect(tsView.getByLabelText("Editor for profile.ts")).toBeInTheDocument()
+    expect(ts.container.textContent).toContain("TS")
+    expect(ts.container.querySelector('[data-numbered="true"]')).not.toBeNull()
+    expect(ts.container.querySelector('[data-wrap="true"]')).not.toBeNull()
+    expect(ts.container.textContent).toContain("Software Engineer")
+    const wrap = tsView.getByRole("button", { name: "Wrap lines" })
+    expect(wrap).toBeInTheDocument()
+    expect(wrap).toHaveAttribute("aria-pressed", "true")
+    expect(ts.container.textContent).not.toContain("Read-only")
+    expect(ts.container.textContent).not.toContain("13 lines")
 
-    expect(yaml).toContain('aria-label="Editor for skills/backend.yaml"')
-    expect(yaml).toContain("YAML")
-    expect(yaml).toContain("Node.js")
-    expect(yaml).not.toContain('aria-label="Preview markdown"')
-    expect(yaml).not.toContain("Read-only")
+    expect(
+      within(yaml.container).getByLabelText("Editor for skills/backend.yaml")
+    ).toBeInTheDocument()
+    expect(yaml.container.textContent).toContain("YAML")
+    expect(yaml.container.textContent).toContain("Node.js")
+    expect(
+      yaml.container.querySelector('[aria-label="Preview markdown"]')
+    ).toBeNull()
+    expect(yaml.container.textContent).not.toContain("Read-only")
   })
 })

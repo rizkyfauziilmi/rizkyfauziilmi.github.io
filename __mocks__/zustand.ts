@@ -1,3 +1,4 @@
+import { act } from "@testing-library/react"
 import { afterEach, vi } from "vitest"
 import type * as ZustandExportedTypes from "zustand"
 export * from "zustand"
@@ -6,7 +7,7 @@ const { create: actualCreate, createStore: actualCreateStore } =
   (await vi.importActual("zustand")) as typeof ZustandExportedTypes
 
 // Reset functions for every store created during the test run.
-export const storeResetFns = new Set<() => void>()
+const storeResetFns = new Set<() => void>()
 
 const createUncurried = <T>(
   stateCreator: ZustandExportedTypes.StateCreator<T>
@@ -48,9 +49,10 @@ export const createStore = (<T>(
     : createStoreUncurried
 }) as typeof ZustandExportedTypes.createStore
 
-// Tests render with renderToString in Node, so no mounted React tree needs act().
 afterEach(() => {
-  storeResetFns.forEach((resetFn) => {
-    resetFn()
+  act(() => {
+    storeResetFns.forEach((resetFn) => {
+      resetFn()
+    })
   })
 })

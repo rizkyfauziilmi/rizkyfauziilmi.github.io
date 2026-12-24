@@ -1,24 +1,29 @@
-import { renderToString } from "react-dom/server"
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
 import { SnakeGame } from "@/features/browser/components/pages/snake-game"
 
 describe("SnakeGame", () => {
   it("renders the ready board and controls", () => {
-    const html = renderToString(<SnakeGame />)
+    render(<SnakeGame />)
 
-    expect(html).toContain("Offline arcade")
-    expect(html).toContain("KSE Snake")
-    expect(html).toContain(
-      "Press Start, or move with arrow keys or WASD to begin."
+    expect(screen.getByText("Offline arcade")).toBeInTheDocument()
+    expect(screen.getByText("KSE Snake")).toBeInTheDocument()
+    expect(
+      screen.getByText("Press Start, or move with arrow keys or WASD to begin.")
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText("Press Start or Enter to play.")
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Start" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Restart" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Move up" })).toHaveAttribute(
+      "aria-label",
+      "Move up"
     )
-    expect(html).not.toContain("Press Start or Enter to play.")
-    expect(html).toContain("Start")
-    expect(html).toContain("Restart")
-    expect(html).toContain('aria-label="Move up"')
-    expect(html).toContain('aria-label="KSE Snake offline game"')
-    const text = html.replace(/<!-- -->/g, "")
-    expect(text).toContain("Score 0")
-    expect(text).toContain("Best 0")
+    expect(screen.getByLabelText("KSE Snake offline game")).toBeInTheDocument()
+    expect(screen.getByText(/Score 0/)).toBeInTheDocument()
+    expect(screen.getByText(/Best 0/)).toBeInTheDocument()
   })
 })

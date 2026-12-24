@@ -1,4 +1,5 @@
-import { renderToString } from "react-dom/server"
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
 import { MarkdownPreview } from "@/components/markdown-preview"
@@ -7,7 +8,7 @@ function noop() {}
 
 describe("MarkdownPreview", () => {
   it("sanitizes raw HTML and unsafe links, and opens external links safely", () => {
-    const html = renderToString(
+    const { container } = render(
       <MarkdownPreview
         markdown={[
           "# Hello",
@@ -29,22 +30,29 @@ describe("MarkdownPreview", () => {
       />
     )
 
-    expect(html).toContain('id="hello"')
-    expect(html).toContain(">Hello</h1>")
-    expect(html).not.toContain("<script")
-    expect(html).not.toContain("javascript:")
-    expect(html).not.toContain("onerror")
-    expect(html).toContain('data-slot="table"')
-    expect(html).toContain("React")
-    expect(html).toContain('data-slot="checkbox"')
-    expect(html).toContain('href="https://github.com/rizkyfauziilmi"')
-    expect(html).toContain('target="_blank"')
-    expect(html).toContain('rel="noreferrer"')
-    expect(html).toContain("opens in a new tab")
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Hello" })
+    ).toHaveAttribute("id", "hello")
+    expect(container.querySelector("script")).toBeNull()
+    expect(container.innerHTML).not.toContain("javascript:")
+    expect(container.innerHTML).not.toContain("onerror")
+    expect(screen.getByRole("table")).toHaveAttribute("data-slot", "table")
+    expect(screen.getByRole("cell", { name: "React" })).toBeInTheDocument()
+    expect(screen.getByRole("checkbox")).toHaveAttribute(
+      "data-slot",
+      "checkbox"
+    )
+
+    const github = screen.getByRole("button", { name: /GitHub/ })
+    expect(github.tagName).toBe("A")
+    expect(github).toHaveAttribute("href", "https://github.com/rizkyfauziilmi")
+    expect(github).toHaveAttribute("target", "_blank")
+    expect(github).toHaveAttribute("rel", "noreferrer")
+    expect(github).toHaveAccessibleName(/GitHub.*opens in a new tab/)
   })
 
   it("resolves URLs and routes links through onNavigate for project READMEs", () => {
-    const html = renderToString(
+    const { container } = render(
       <MarkdownPreview
         markdown={[
           "# Hello",
@@ -61,10 +69,18 @@ describe("MarkdownPreview", () => {
       />
     )
 
-    expect(html).toContain('id="hello"')
-    expect(html).toContain("text-center")
-    expect(html).toContain('data-slot="button"')
-    expect(html).not.toContain("<a ")
-    expect(html).toContain('src="https://example.com/repo/HEAD/docs/shot.png"')
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Hello" })
+    ).toHaveAttribute("id", "hello")
+    expect(screen.getByText("Centered")).toHaveClass("text-center")
+    expect(screen.getByRole("button", { name: "Docs" })).toHaveAttribute(
+      "data-slot",
+      "button"
+    )
+    expect(container.querySelector("a")).toBeNull()
+    expect(screen.getByRole("img", { name: "Shot" })).toHaveAttribute(
+      "src",
+      "https://example.com/repo/HEAD/docs/shot.png"
+    )
   })
 })
