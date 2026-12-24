@@ -41,7 +41,7 @@ type SnakeSession = {
 function getStatusCopy(game: SnakeState): string {
   switch (game.status) {
     case "ready":
-      return "Press Start or Enter to play."
+      return "Press Start, or move with arrow keys or WASD to begin."
     case "running":
       return "Running — use arrow keys or WASD."
     case "paused":
@@ -77,10 +77,20 @@ export function SnakeGame() {
   }, [game.status, game.score])
 
   const turn = (direction: Direction) => {
-    setSession((current) => ({
-      ...current,
-      game: applySnakeDirection(current.game, direction),
-    }))
+    setSession((current) => {
+      const currentGame = current.game
+      if (currentGame.status === "paused") return current
+      const nextGame =
+        currentGame.status === "ready"
+          ? { ...currentGame, status: "running" as const }
+          : currentGame.status === "running"
+            ? currentGame
+            : { ...createSnakeGame(), status: "running" as const }
+      return {
+        ...current,
+        game: applySnakeDirection(nextGame, direction),
+      }
+    })
   }
 
   const startFresh = () => {
@@ -128,10 +138,8 @@ export function SnakeGame() {
 
     const direction = KEY_DIRECTIONS[event.key.toLowerCase()]
     if (direction) {
-      if (game.status === "running") {
-        event.preventDefault()
-        turn(direction)
-      }
+      event.preventDefault()
+      turn(direction)
       return
     }
 
@@ -139,15 +147,9 @@ export function SnakeGame() {
       return
     }
 
-    const key = event.key.toLowerCase()
-    if (key === "p") {
+    if (event.key.toLowerCase() === "p") {
       event.preventDefault()
       togglePause()
-      return
-    }
-    if ((key === "enter" || key === " ") && game.status !== "running") {
-      event.preventDefault()
-      handlePrimary()
     }
   }
 
@@ -162,9 +164,9 @@ export function SnakeGame() {
     <section
       ref={rootRef}
       tabIndex={0}
-      aria-label="Snake easter egg game"
+      aria-label="KSE Snake offline game"
       onKeyDown={handleKeyDown}
-      className="mt-3 rounded-3xl border border-border bg-card p-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/40 sm:p-5"
+      className="mt-5 w-full max-w-lg rounded-2xl border border-border bg-card p-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -173,9 +175,9 @@ export function SnakeGame() {
           </span>
           <div>
             <p className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
-              Secret page unlocked
+              Offline arcade
             </p>
-            <h2 className="font-heading text-xl font-semibold tracking-tight">
+            <h2 className="font-heading text-lg font-semibold tracking-tight">
               KSE Snake
             </h2>
           </div>

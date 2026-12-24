@@ -10,7 +10,6 @@ import {
   getTabTitle,
   highlightTerms,
   isBarrelRollQuery,
-  isSnakeQuery,
   KSE_HOME_URL,
   normalizeQuery,
   normalizeSiteFilters,
@@ -303,13 +302,6 @@ describe("KSE URLs", () => {
     expect(isBarrelRollQuery("  DO A BARREL ROLL?! ")).toBe(true)
     expect(isBarrelRollQuery("barrel roll")).toBe(false)
     expect(isBarrelRollQuery("do a barrel roll twice")).toBe(false)
-  })
-
-  it("detects the snake easter egg query", () => {
-    expect(isSnakeQuery("snake")).toBe(true)
-    expect(isSnakeQuery("  SNAKE! ")).toBe(true)
-    expect(isSnakeQuery("snakes")).toBe(false)
-    expect(isSnakeQuery("snake game")).toBe(false)
   })
 })
 

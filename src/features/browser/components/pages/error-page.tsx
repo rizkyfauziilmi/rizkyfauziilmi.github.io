@@ -1,13 +1,17 @@
 import * as React from "react"
 import {
   FileQuestion,
+  Gamepad2,
   House,
   ShieldOff,
   WifiOff,
   type LucideIcon,
 } from "lucide-react"
+import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 
 import { Button } from "@/components/ui/button"
+import { Item, ItemActions, ItemContent } from "@/components/ui/item"
+import { SnakeGame } from "@/features/browser/components/pages/snake-game"
 import { KseSearchForm } from "@/features/browser/components/search/kse-search-form"
 import { KseLogo } from "@/features/browser/components/shared/kse-logo"
 import { TrySuggestions } from "@/features/browser/components/search/try-suggestions"
@@ -71,6 +75,8 @@ type ErrorPageProps =
 
 export function ErrorPage(props: ErrorPageProps) {
   const [query, setQuery] = React.useState("")
+  const [gameOpen, setGameOpen] = React.useState(false)
+  const reduceMotion = useReducedMotion()
   const content = ERROR_PAGE_CONTENT[props.kind]
   const Icon = content.icon
   const attemptedUrl = props.kind === "offline" ? null : props.attemptedUrl
@@ -97,25 +103,68 @@ export function ErrorPage(props: ErrorPageProps) {
         {content.description}
       </p>
 
-      {detailValue ? (
-        <div className="mt-5 w-full max-w-lg rounded-xl border border-border bg-inset px-4 py-3 text-left">
-          <p className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
-            {content.detailLabel}
-          </p>
-          <p className={content.detailClassName}>{detailValue}</p>
-          {content.errorCode ? (
-            <p className="mt-2 font-mono text-[11px] text-rose">
-              {content.errorCode}
+      <Item
+        variant="outline"
+        className="mt-5 w-full max-w-lg rounded-xl bg-inset px-4 py-3 text-left"
+      >
+        <ItemContent>
+          {detailValue ? (
+            <>
+              <p className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+                {content.detailLabel}
+              </p>
+              <p className={content.detailClassName}>{detailValue}</p>
+              {content.errorCode ? (
+                <p className="mt-2 font-mono text-[11px] text-rose">
+                  {content.errorCode}
+                </p>
+              ) : null}
+            </>
+          ) : (
+            <p className="font-mono text-xs text-muted-foreground">
+              {content.emptyDetail}
             </p>
-          ) : null}
-        </div>
-      ) : (
-        <p className="mt-5 font-mono text-xs text-muted-foreground">
-          {content.emptyDetail}
-        </p>
-      )}
+          )}
+        </ItemContent>
+        {props.kind === "offline" ? (
+          <ItemActions>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-expanded={gameOpen}
+              aria-controls="offline-snake-game"
+              onClick={() => setGameOpen((open) => !open)}
+            >
+              <Gamepad2 />
+              {gameOpen ? "Hide Snake" : "Feeling bored?"}
+            </Button>
+          </ItemActions>
+        ) : null}
+      </Item>
 
-      {props.kind !== "offline" ? (
+      {props.kind === "offline" ? (
+        <AnimatePresence initial={false}>
+          {gameOpen ? (
+            <motion.div
+              id="offline-snake-game"
+              className="w-full max-w-lg overflow-hidden"
+              initial={reduceMotion ? false : { opacity: 0, height: 0, y: -8 }}
+              animate={{ opacity: 1, height: "auto", y: 0 }}
+              exit={
+                reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0, y: -8 }
+              }
+              transition={
+                reduceMotion
+                  ? { duration: 0 }
+                  : { duration: 0.25, ease: "easeOut" }
+              }
+            >
+              <SnakeGame />
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      ) : (
         <>
           <div className="mt-5 w-full max-w-lg">
             <KseSearchForm
@@ -143,7 +192,7 @@ export function ErrorPage(props: ErrorPageProps) {
             Back to KSE
           </Button>
         </>
-      ) : null}
+      )}
     </div>
   )
 }

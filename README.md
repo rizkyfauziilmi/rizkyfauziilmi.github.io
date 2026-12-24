@@ -44,7 +44,7 @@
 - **Control center** — Wi-Fi with signal strengths, synthetic latency, password challenges, click-to-disconnect, inline auto-connect toggle, and remembered unlocked networks; Bluetooth, airplane mode, night light, dark mode, caffeine, volume, brightness, calendar, workspace switcher, and battery.
 - **Theme & OSD** — light/dark/system theme, night light, brightness dimming, and contextual setting OSD.
 - **Browser (KSE)** — fake search engine with tabs, per-tab history, address bar, project pages with sanitized GitHub READMEs, theme/stack filters, and integrated error pages (404, blocked, offline).
-- **Browser extras** — Wi-Fi latency page spinner, per-window page cache, `snake` game, `do a barrel roll`, and "I'm Feeling Lucky".
+- **Browser extras** — Wi-Fi latency page spinner, per-window page cache, offline error page Snake game behind a `Feeling bored?` button in the connection `Item` actions with animated reveal, `do a barrel roll`, and "I'm Feeling Lucky".
 - **Terminal** — lazy xterm.js shell with fake filesystem, history, tab completion, persistent sessions, and `theme`/`open`/`exit` commands.
 - **Session** — lock screen with SHA-256 password, user chooser, logout, shutdown, 15-minute auto-lock, and persisted settings/theme/session.
 - **Pending** — workspace isolation, settings app, real app content, Bluetooth submenu, fingerprint unlock, mobile layout.

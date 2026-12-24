@@ -237,13 +237,6 @@ export function isBarrelRollQuery(query: string): boolean {
   )
 }
 
-export function isSnakeQuery(query: string): boolean {
-  return (
-    normalizeQuery(query).toLowerCase().replace(TRAILING_PUNCTUATION, "") ===
-    "snake"
-  )
-}
-
 type IndexedSite = {
   site: SiteEntry
   order: number

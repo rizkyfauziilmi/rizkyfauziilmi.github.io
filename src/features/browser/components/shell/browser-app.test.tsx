@@ -127,7 +127,7 @@ describe("BrowserWorkspace", () => {
     expectNoExternalDocument(html)
   })
 
-  it("renders the offline page when a page loads while no network is connected", () => {
+  it("renders the offline page with a Snake toggle when no network is connected", () => {
     const html = render(seedSession(buildSearchUrl("nida")), false)
 
     expect(html).toContain("KSE network offline")
@@ -135,37 +135,26 @@ describe("BrowserWorkspace", () => {
     expect(html).toContain("Wi-Fi is turned off or no network is connected.")
     expect(html).toContain("No network connected")
     expect(html).toContain("ERR_INTERNET_DISCONNECTED")
+    expect(html).toContain('data-slot="item"')
+    expect(html).toContain('data-slot="item-content"')
+    expect(html).toContain('data-slot="item-actions"')
+    expect(html).toContain("Feeling bored?")
+    expect(html).toContain('aria-expanded="false"')
+    expect(html).not.toContain("KSE Snake")
+    expect(html).not.toContain("Press Start")
     expect(html).toContain('aria-label="Address bar"')
     expect(html).not.toContain("1 page for “nida”")
     expect(html).not.toContain("Prayer times and reminders")
     expectNoExternalDocument(html)
   })
 
-  it("shows the offline page for snake when offline", () => {
-    const html = render(seedSession(buildSearchUrl("snake")), false)
-
-    expect(html).toContain("KSE network offline")
-    expect(html).toContain("No internet connection.")
-    expect(html).toContain("ERR_INTERNET_DISCONNECTED")
-    expect(html).not.toContain("Secret page unlocked")
-    expect(html).not.toContain("KSE Snake")
-    expectNoExternalDocument(html)
-  })
-
-  it("renders the snake game easter egg for a snake query", () => {
+  it("treats snake as a regular unmatched search query", () => {
     const html = render(seedSession(buildSearchUrl("snake")))
 
-    expect(html).toContain("Secret page unlocked")
-    expect(html).toContain("KSE Snake")
-    const text = html.replace(/<!-- -->/g, "")
-    expect(text).toContain("Score 0")
-    expect(text).toContain("Best 0")
-    expect(html).toContain("Press Start or Enter to play.")
-    expect(html).toContain("Start")
-    expect(html).toContain("Restart")
-    expect(html).toContain('aria-label="Move up"')
-    expect(html).not.toContain("Nothing indexed for that.")
-    expect(html).not.toContain("No pages for")
+    expect(html).toContain("No pages for “snake”")
+    expect(html).toContain("Nothing indexed for that.")
+    expect(html).not.toContain("KSE Snake")
+    expect(html).not.toContain("Secret page unlocked")
     expectNoExternalDocument(html)
   })
 
@@ -203,6 +192,8 @@ describe("BrowserWorkspace", () => {
       expect(html).toContain("https://www.kse.com/searsch?q=as")
       expect(html).toContain("Back to KSE")
       expect(html).not.toContain("This address isn&#x27;t on KSE.")
+      expect(html).not.toContain("KSE Snake")
+      expect(html).not.toContain("Feeling bored?")
       expectNoExternalDocument(html)
     }
   })
@@ -214,7 +205,8 @@ describe("BrowserWorkspace", () => {
     expect(html).toContain("https://example.com/outside")
     expect(html).toContain("never renders iframes")
     expect(html).toContain("blocked?url=")
-    expect(html).not.toContain("secret")
+    expect(html).not.toContain("KSE Snake")
+    expect(html).not.toContain("Offline arcade")
     expectNoExternalDocument(html)
   })
 
