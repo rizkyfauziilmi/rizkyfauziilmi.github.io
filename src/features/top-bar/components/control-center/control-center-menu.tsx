@@ -1,5 +1,6 @@
 import * as React from "react"
 import { LayoutGrid } from "lucide-react"
+import { useShallow } from "zustand/react/shallow"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -19,7 +20,26 @@ export function ControlCenterMenu() {
 }
 
 function ControlCenterPopover() {
-  const settings = useSettingsStore()
+  const settings = useSettingsStore(
+    useShallow((state) => ({
+      wifi: state.wifi,
+      bluetooth: state.bluetooth,
+      airplane: state.airplane,
+      nightLight: state.nightLight,
+      caffeine: state.caffeine,
+      wifiNetworkId: state.wifiNetworkId,
+      unlockedWifiIds: state.unlockedWifiIds,
+      wifiAutoConnect: state.wifiAutoConnect,
+      volume: state.volume,
+      brightness: state.brightness,
+      toggle: state.toggle,
+      connectWifi: state.connectWifi,
+      disconnectWifi: state.disconnectWifi,
+      setWifiAutoConnect: state.setWifiAutoConnect,
+      setVolume: state.setVolume,
+      setBrightness: state.setBrightness,
+    }))
+  )
   const openSessionActions = useSessionStore(
     (state) => state.openSessionActions
   )

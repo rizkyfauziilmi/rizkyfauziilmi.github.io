@@ -10,13 +10,13 @@ import {
   Wifi,
   type LucideIcon,
 } from "lucide-react"
-import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Toggle } from "@/components/ui/toggle"
 import { WifiNetworkPanel } from "@/features/top-bar/components/control-center/wifi-network-panel"
 import { useTheme } from "@/hooks/use-theme"
+import { cn } from "@/lib/utils"
 import type { ToggleKey, ToggleState } from "@/store/settings"
 
 type QuickSetting = {
@@ -112,17 +112,13 @@ function WifiQuickSetting({
 }
 
 function ThemeToggle() {
-  const { theme, setTheme } = useTheme()
-  const prefersDark =
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-color-scheme: dark)").matches
-  const isDark = theme === "dark" || (theme === "system" && prefersDark)
+  const { resolvedTheme, setTheme } = useTheme()
 
   return (
     <Toggle
       variant="quick"
       size="lg"
-      pressed={isDark}
+      pressed={resolvedTheme === "dark"}
       onPressedChange={(pressed) => setTheme(pressed ? "dark" : "light")}
       aria-label="Dark Mode"
     >

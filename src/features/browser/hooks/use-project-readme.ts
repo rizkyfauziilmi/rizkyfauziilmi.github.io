@@ -15,11 +15,17 @@ export function useProjectReadme(repo: string | undefined) {
     if (!repo) return
     const controller = new AbortController()
     let active = true
-    fetchProjectReadme(repo, controller.signal).then((markdown) => {
-      if (active) {
-        setResult({ repo, markdown })
-      }
-    })
+    fetchProjectReadme(repo, controller.signal)
+      .then((markdown) => {
+        if (active) {
+          setResult({ repo, markdown })
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setResult({ repo, markdown: null })
+        }
+      })
     return () => {
       active = false
       controller.abort()

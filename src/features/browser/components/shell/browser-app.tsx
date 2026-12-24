@@ -65,17 +65,26 @@ export function BrowserWorkspace({
     () => useBrowserStore.getState().markPageVisited(windowId, target.url)
   )
 
-  if (!activeTab) {
-    return <div className="h-full bg-background" />
-  }
-
-  const goHome = () => navigate(windowId, KSE_HOME_URL)
-  const search = (query: string, filters: SiteFilters = EMPTY_SITE_FILTERS) =>
-    navigate(windowId, buildSearchUrl(query, filters))
-  const openSite = (url: string) => navigate(windowId, url)
-  const openLucky = () => {
+  const goHome = React.useCallback(
+    () => navigate(windowId, KSE_HOME_URL),
+    [navigate, windowId]
+  )
+  const search = React.useCallback(
+    (query: string, filters: SiteFilters = EMPTY_SITE_FILTERS) =>
+      navigate(windowId, buildSearchUrl(query, filters)),
+    [navigate, windowId]
+  )
+  const openSite = React.useCallback(
+    (url: string) => navigate(windowId, url),
+    [navigate, windowId]
+  )
+  const openLucky = React.useCallback(() => {
     const site = PROJECT_SITES[Math.floor(Math.random() * PROJECT_SITES.length)]
     openSite(site.url)
+  }, [openSite])
+
+  if (!activeTab) {
+    return <div className="h-full bg-background" />
   }
 
   return (
@@ -162,14 +171,10 @@ export function BrowserApp({ windowId }: BrowserAppProps) {
   React.useEffect(() => {
     if (!session) {
       ensureSession(windowId)
+      return
     }
-  }, [ensureSession, session, windowId])
-
-  React.useEffect(() => {
-    if (session) {
-      ensureLoads(windowId)
-    }
-  }, [ensureLoads, session, windowId])
+    ensureLoads(windowId)
+  }, [ensureLoads, ensureSession, session, windowId])
 
   if (!session) {
     return <div className="h-full bg-background" />

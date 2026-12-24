@@ -36,7 +36,12 @@ export function useDockVisibility(
 
   React.useEffect(() => {
     const update = () =>
-      setViewport({ width: window.innerWidth, height: window.innerHeight })
+      setViewport((current) =>
+        current.width === window.innerWidth &&
+        current.height === window.innerHeight
+          ? current
+          : { width: window.innerWidth, height: window.innerHeight }
+      )
     update()
     window.addEventListener("resize", update)
     return () => window.removeEventListener("resize", update)
@@ -74,9 +79,9 @@ export function useDockVisibility(
         event.clientX >= dockRect.x - 24 &&
         event.clientX <= dockRect.x + dockRect.width + 24 &&
         event.clientY >= dockRect.y - 8
-      setPeek(nearDock)
+      setPeek((current) => (current === nearDock ? current : nearDock))
     }
-    window.addEventListener("pointermove", onPointerMove)
+    window.addEventListener("pointermove", onPointerMove, { passive: true })
     return () => window.removeEventListener("pointermove", onPointerMove)
   }, [dockRect.x, dockRect.y, dockRect.width])
 

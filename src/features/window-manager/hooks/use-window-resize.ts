@@ -41,30 +41,19 @@ export function useWindowResize(win: AppWindow, motion: WindowMotion) {
       const cursor = RESIZE_CURSORS[direction]
       useWindowStore.getState().beginInteraction(win.id, cursor)
 
-      function cleanup() {
-        handle.removeEventListener("pointermove", onMove)
-        handle.removeEventListener("pointerup", finish)
-        handle.removeEventListener("pointercancel", finish)
-        window.removeEventListener("blur", finish)
-        if (handle.hasPointerCapture(pointerId)) {
-          handle.releasePointerCapture(pointerId)
-        }
-        cleanupPointer.current = null
-      }
+      let raf = 0
+      let pendingPoint: { x: number; y: number } | null = null
 
-      function finish() {
-        cleanup()
-        useWindowStore.getState().endInteraction(win.id)
-      }
-
-      function onMove(moveEvent: PointerEvent) {
-        if (moveEvent.pointerId !== pointerId) return
+      function applyMove() {
+        if (!pendingPoint) return
+        const { x, y } = pendingPoint
+        pendingPoint = null
         const state = useWindowStore.getState()
         const rect = resizeRect(
           startRect,
           direction,
-          moveEvent.clientX - startClientX,
-          moveEvent.clientY - startClientY,
+          x - startClientX,
+          y - startClientY,
           state.bounds
         )
         state.resizeWindow(win.id, rect, direction)
@@ -77,8 +66,46 @@ export function useWindowResize(win: AppWindow, motion: WindowMotion) {
         motion.height.set(applied.height)
       }
 
+      function cleanup() {
+        if (raf) {
+          cancelAnimationFrame(raf)
+          raf = 0
+        }
+        pendingPoint = null
+        handle.removeEventListener("pointermove", onMove)
+        handle.removeEventListener("pointerup", finish)
+        handle.removeEventListener("pointercancel", finish)
+        window.removeEventListener("blur", finish)
+        if (handle.hasPointerCapture(pointerId)) {
+          handle.releasePointerCapture(pointerId)
+        }
+        cleanupPointer.current = null
+      }
+
+      function finish() {
+        if (raf) {
+          cancelAnimationFrame(raf)
+          raf = 0
+        }
+        applyMove()
+        cleanup()
+        useWindowStore.getState().endInteraction(win.id)
+      }
+
+      // rAF coalesces high-frequency pointer moves into one store update per
+      // frame; the latest point is applied so release never drops the gesture.
+      function onMove(moveEvent: PointerEvent) {
+        if (moveEvent.pointerId !== pointerId) return
+        pendingPoint = { x: moveEvent.clientX, y: moveEvent.clientY }
+        if (raf) return
+        raf = requestAnimationFrame(() => {
+          raf = 0
+          applyMove()
+        })
+      }
+
       cleanupPointer.current = finish
-      handle.addEventListener("pointermove", onMove)
+      handle.addEventListener("pointermove", onMove, { passive: true })
       handle.addEventListener("pointerup", finish)
       handle.addEventListener("pointercancel", finish)
       window.addEventListener("blur", finish)
