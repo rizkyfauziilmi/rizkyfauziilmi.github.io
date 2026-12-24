@@ -44,6 +44,20 @@ const answer = 42
 `
 
 describe("ProjectReadme", () => {
+  it("renders markdown for a site without a repository", () => {
+    const site = { ...NIDA, repo: undefined }
+    render(
+      <ProjectReadme
+        site={site}
+        markdown={"![Shot](docs/shot.png)\n\n[Home](https://example.com)"}
+        onNavigate={noop}
+      />
+    )
+
+    expect(screen.getByRole("img", { name: "Shot" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Home" })).toBeInTheDocument()
+  })
+
   it("renders sanitized GFM with rewritten local URLs and no anchors or iframes", () => {
     const { container } = render(
       <ProjectReadme site={NIDA} markdown={README_SAMPLE} onNavigate={noop} />

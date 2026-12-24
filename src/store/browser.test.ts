@@ -276,6 +276,129 @@ describe("browser store", () => {
     expect(pages["https://www.kse.com/search?q=204"]).toBe(true)
   })
 
+  it("repairs missing per-tab loads and ignores unknown windows", () => {
+    const windowId = openBrowser()
+    const store = useBrowserStore.getState()
+
+    store.ensureLoads("missing-window")
+    expect(useBrowserStore.getState().loads["missing-window"]).toBeUndefined()
+
+    useBrowserStore.setState({ loads: {} })
+    store.ensureLoads(windowId)
+    expect(useBrowserStore.getState().loads[windowId]).toEqual({
+      "tab-1": { networkId: "kyranet", revision: 0 },
+    })
+
+    const before = useBrowserStore.getState().loads
+    store.ensureLoads(windowId)
+    expect(useBrowserStore.getState().loads).toBe(before)
+  })
+
+  it("handles missing sessions, invalid tab ids, and no-op updates", () => {
+    const store = useBrowserStore.getState()
+
+    store.closeTab("missing-window", "tab-1")
+    store.selectTab("missing-window", "tab-1")
+    store.togglePin("missing-window", "tab-1")
+    store.navigate("missing-window", "https://nida.kse.com")
+    store.replace("missing-window", "https://nida.kse.com")
+    store.goBack("missing-window")
+    store.goForward("missing-window")
+    store.reloadActive("missing-window")
+    expect(useBrowserStore.getState().sessions).toEqual({})
+
+    const windowId = openBrowser()
+    const sessionBefore = session(windowId)
+    store.selectTab(windowId, "missing-tab")
+    expect(session(windowId)).toBe(sessionBefore)
+    store.selectTab(windowId, "tab-1")
+    expect(session(windowId)).toBe(sessionBefore)
+    store.closeTab(windowId, "missing-tab")
+    expect(session(windowId)).toBe(sessionBefore)
+    store.togglePin(windowId, "missing-tab")
+    expect(session(windowId)).toBe(sessionBefore)
+    store.navigate(windowId, KSE_HOME_URL)
+    expect(session(windowId)).toBe(sessionBefore)
+    store.replace(windowId, KSE_HOME_URL)
+    expect(session(windowId)).toBe(sessionBefore)
+    store.goBack(windowId)
+    store.goForward(windowId)
+    expect(session(windowId)).toBe(sessionBefore)
+
+    useBrowserStore.setState((state) => ({
+      sessions: {
+        ...state.sessions,
+        [windowId]: { tabs: [], activeTabId: "tab-1" },
+      },
+    }))
+    const emptyBefore = session(windowId)
+    store.navigate(windowId, "https://nida.kse.com")
+    store.replace(windowId, "https://nida.kse.com")
+    store.goBack(windowId)
+    store.goForward(windowId)
+    store.reloadActive(windowId)
+    expect(session(windowId)).toBe(emptyBefore)
+  })
+
+  it("clears tab loads when closing a tab with no load snapshot", () => {
+    const windowId = openBrowser()
+    const store = useBrowserStore.getState()
+    store.addTab(windowId)
+    useBrowserStore.setState({ loads: {} })
+
+    store.closeTab(windowId, "tab-2")
+    expect(session(windowId).tabs.map((tab) => tab.id)).toEqual(["tab-1"])
+    expect(useBrowserStore.getState().loads).toEqual({})
+  })
+
+  it("ignores duplicate page visits and empty or unknown removals", () => {
+    const store = useBrowserStore.getState()
+    const windowId = openBrowser()
+    const url = buildSearchUrl("nida")
+
+    store.markPageVisited(windowId, url)
+    const before = useBrowserStore.getState().visitedPages
+    store.markPageVisited(windowId, url)
+    expect(useBrowserStore.getState().visitedPages).toBe(before)
+
+    store.removeSessions([])
+    store.removeSessions(["missing-window"])
+    expect(useBrowserStore.getState().visitedPages).toBe(before)
+  })
+
+  it("handles custom tab ids and navigation without existing loads", () => {
+    const windowId = openBrowser()
+    const store = useBrowserStore.getState()
+    const current = session(windowId)
+    const custom = {
+      ...current.tabs[0],
+      id: "custom-id",
+    }
+    useBrowserStore.setState({
+      sessions: {
+        [windowId]: { tabs: [custom], activeTabId: custom.id },
+      },
+      loads: {},
+    })
+
+    store.addTab(windowId)
+    expect(session(windowId).tabs.map((tab) => tab.id)).toEqual([
+      "custom-id",
+      "tab-1",
+    ])
+    expect(useBrowserStore.getState().loads[windowId]["tab-1"]).toEqual({
+      networkId: "kyranet",
+      revision: 0,
+    })
+
+    useBrowserStore.setState({ loads: {} })
+    store.navigate(windowId, "https://nida.kse.com")
+    expect(useBrowserStore.getState().loads[windowId]["tab-1"]).toEqual({
+      networkId: "kyranet",
+      revision: 1,
+    })
+  })
+
   it("persists only sessions", () => {
     const windowId = openBrowser()
     const partialize = useBrowserStore.persist.getOptions().partialize

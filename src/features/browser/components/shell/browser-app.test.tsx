@@ -1,13 +1,24 @@
 // @vitest-environment jsdom
-import { act, render, screen, within } from "@testing-library/react"
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
 
-import { BrowserWorkspace } from "@/features/browser/components/shell/browser-app"
+import {
+  BrowserApp,
+  BrowserWorkspace,
+} from "@/features/browser/components/shell/browser-app"
 import {
   buildSearchUrl,
   KSE_HOME_URL,
   resolveBrowserUrl,
 } from "@/lib/browser/browser"
 import { useBrowserStore, type BrowserSession } from "@/store/browser"
+import { useSettingsStore } from "@/store/settings"
 
 const WINDOW_ID = "window-1"
 
@@ -31,12 +42,26 @@ function seedSession(url: string, extraTabs: string[] = []): BrowserSession {
   return { tabs, activeTabId: "tab-1" }
 }
 
-async function renderBrowser(session: BrowserSession, wifi = true) {
-  const visitedUrls = session.tabs.flatMap((tab) => [
-    tab.url,
-    resolveBrowserUrl(tab.url).url,
-  ])
+async function renderBrowser(
+  session: BrowserSession,
+  wifi = true,
+  extraUrls: string[] = []
+) {
+  const visitedUrls = [
+    ...session.tabs.flatMap((tab) => [tab.url, resolveBrowserUrl(tab.url).url]),
+    ...extraUrls,
+  ]
   useBrowserStore.setState((state) => ({
+    sessions: { ...state.sessions, [WINDOW_ID]: session },
+    loads: {
+      ...state.loads,
+      [WINDOW_ID]: Object.fromEntries(
+        session.tabs.map((tab) => [
+          tab.id,
+          { networkId: wifi ? "kyranet" : null, revision: 0 },
+        ])
+      ),
+    },
     visitedPages: {
       ...state.visitedPages,
       [WINDOW_ID]: Object.fromEntries(
@@ -56,12 +81,50 @@ async function renderBrowser(session: BrowserSession, wifi = true) {
   return result
 }
 
+async function renderConnectedBrowser(
+  session: BrowserSession,
+  wifi = true,
+  extraUrls: string[] = []
+) {
+  const visitedUrls = [
+    ...session.tabs.flatMap((tab) => [tab.url, resolveBrowserUrl(tab.url).url]),
+    ...extraUrls,
+  ]
+  useBrowserStore.setState((state) => ({
+    sessions: { ...state.sessions, [WINDOW_ID]: session },
+    loads: {
+      ...state.loads,
+      [WINDOW_ID]: Object.fromEntries(
+        session.tabs.map((tab) => [
+          tab.id,
+          { networkId: wifi ? "kyranet" : null, revision: 0 },
+        ])
+      ),
+    },
+    visitedPages: {
+      ...state.visitedPages,
+      [WINDOW_ID]: Object.fromEntries(
+        visitedUrls.map((url) => [url, true as const])
+      ),
+    },
+  }))
+
+  const result = render(<BrowserApp windowId={WINDOW_ID} />)
+  await act(async () => {})
+  return result
+}
+
 function expectNoExternalDocument(container: HTMLElement) {
   expect(container.querySelector("iframe")).toBeNull()
   expect(container.querySelector("a")).toBeNull()
 }
 
 describe("BrowserWorkspace", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
   it("renders the KSE home page with tabs and toolbar", async () => {
     const { container } = await renderBrowser(
       seedSession(KSE_HOME_URL, [buildSearchUrl("nida")])
@@ -286,5 +349,188 @@ describe("BrowserWorkspace", () => {
     expect(screen.getByText("https://www.google.com/")).toBeInTheDocument()
     expect(screen.queryByText("Page not found.")).not.toBeInTheDocument()
     expectNoExternalDocument(container)
+  })
+
+  it("renders a blank workspace when the session has no tabs", () => {
+    const { container } = render(
+      <BrowserWorkspace
+        windowId={WINDOW_ID}
+        session={{ tabs: [], activeTabId: "tab-1" }}
+        networkId="kyranet"
+      />
+    )
+
+    expect(container.firstElementChild).toHaveClass("h-full", "bg-background")
+    expect(screen.queryByLabelText("Address bar")).not.toBeInTheDocument()
+  })
+
+  it("handles home search, lucky navigation, reload, and site back action", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => {}))
+    )
+    vi.spyOn(Math, "random").mockReturnValue(0)
+    const searchUrl = buildSearchUrl("nida")
+    const siteUrl = "https://nida.kse.com"
+    const { container } = await renderConnectedBrowser(
+      seedSession(KSE_HOME_URL),
+      true,
+      [searchUrl, siteUrl, KSE_HOME_URL]
+    )
+
+    await act(async () => {
+      screen.getByRole("button", { name: "I'm Feeling Lucky" }).click()
+    })
+    await waitFor(() => {
+      expect(useBrowserStore.getState().sessions[WINDOW_ID].tabs[0].url).toBe(
+        siteUrl
+      )
+    })
+    expect(await screen.findByText(/Loading Nida README/)).toBeInTheDocument()
+
+    await act(async () => {
+      screen.getByRole("button", { name: "Back to KSE" }).click()
+    })
+    expect(await screen.findByText("Kyra Search Engine")).toBeInTheDocument()
+    expect(useBrowserStore.getState().sessions[WINDOW_ID].tabs[0].url).toBe(
+      KSE_HOME_URL
+    )
+
+    const input = screen.getByLabelText("Search KSE")
+    fireEvent.change(input, { target: { value: "  nida  " } })
+    fireEvent.submit(input.closest("form")!)
+    expect(await screen.findByText("1 page for “nida”")).toBeInTheDocument()
+    expect(useBrowserStore.getState().sessions[WINDOW_ID].tabs[0].url).toBe(
+      searchUrl
+    )
+
+    const revisionBefore =
+      useBrowserStore.getState().loads[WINDOW_ID]["tab-1"].revision
+    await act(async () => {
+      screen.getByRole("button", { name: "Reload" }).click()
+    })
+    expect(useBrowserStore.getState().loads[WINDOW_ID]["tab-1"].revision).toBe(
+      revisionBefore + 1
+    )
+    expectNoExternalDocument(container)
+  })
+
+  it("updates search filters through URL replacement", async () => {
+    const initialUrl = "https://www.kse.com/search?theme=web&stack=docker"
+    const clearedUrl = buildSearchUrl("")
+    const { container } = await renderConnectedBrowser(
+      seedSession(initialUrl),
+      true,
+      [clearedUrl]
+    )
+
+    expect(screen.getByText("2 of 6 indexed pages")).toBeInTheDocument()
+    await act(async () => {
+      const clearButtons = screen.getAllByRole("button", {
+        name: "Clear filters",
+      })
+      clearButtons[0].click()
+    })
+    expect(await screen.findByText("6 pages indexed")).toBeInTheDocument()
+    expect(useBrowserStore.getState().sessions[WINDOW_ID].tabs[0].url).toBe(
+      clearedUrl
+    )
+    expectNoExternalDocument(container)
+  })
+
+  it("wires blocked suggestions and not-found home navigation", async () => {
+    const searchUrl = buildSearchUrl("nida")
+    const blocked = await renderConnectedBrowser(
+      seedSession("https://example.com"),
+      true,
+      [searchUrl]
+    )
+    expect(screen.getByText("This address isn't on KSE.")).toBeInTheDocument()
+    await act(async () => {
+      screen.getByRole("button", { name: "nida" }).click()
+    })
+    expect(await screen.findByText("1 page for “nida”")).toBeInTheDocument()
+    blocked.unmount()
+
+    const notFound = await renderConnectedBrowser(
+      seedSession("https://www.kse.com/searsch"),
+      true,
+      [KSE_HOME_URL]
+    )
+    expect(screen.getByText("Page not found.")).toBeInTheDocument()
+    await act(async () => {
+      screen.getByRole("button", { name: "Back to KSE" }).click()
+    })
+    expect(await screen.findByText("Kyra Search Engine")).toBeInTheDocument()
+    notFound.unmount()
+  })
+})
+
+describe("BrowserApp", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it("creates the session and loads for a new browser window", async () => {
+    const windowId = "fresh-browser"
+    useBrowserStore.setState({
+      visitedPages: { [windowId]: { [KSE_HOME_URL]: true } },
+    })
+    render(<BrowserApp windowId={windowId} />)
+
+    expect(await screen.findByText("Kyra Search Engine")).toBeInTheDocument()
+    expect(useBrowserStore.getState().sessions[windowId]?.tabs[0].id).toBe(
+      "tab-1"
+    )
+    expect(useBrowserStore.getState().loads[windowId]).toEqual({
+      "tab-1": { networkId: "kyranet", revision: 0 },
+    })
+  })
+
+  it("renders an existing session and repairs missing loads", async () => {
+    const windowId = "existing-browser"
+    useBrowserStore.getState().ensureSession(windowId)
+    useBrowserStore.setState((state) => ({
+      loads: {},
+      visitedPages: {
+        ...state.visitedPages,
+        [windowId]: { [KSE_HOME_URL]: true },
+      },
+    }))
+    render(<BrowserApp windowId={windowId} />)
+
+    expect(await screen.findByText("Kyra Search Engine")).toBeInTheDocument()
+    expect(useBrowserStore.getState().loads[windowId]).toEqual({
+      "tab-1": { networkId: "kyranet", revision: 0 },
+    })
+  })
+
+  it("marks an uncached page visited after its synthetic latency finishes", async () => {
+    const windowId = "uncached-browser"
+    render(<BrowserApp windowId={windowId} />)
+
+    expect(await screen.findByText("Kyra Search Engine")).toBeInTheDocument()
+    expect(
+      useBrowserStore.getState().visitedPages[windowId]?.[KSE_HOME_URL]
+    ).toBe(true)
+  })
+
+  it("passes an offline network when Wi-Fi is disabled", async () => {
+    const windowId = "offline-browser"
+    useSettingsStore.setState({ wifi: false })
+    useBrowserStore.getState().ensureSession(windowId)
+    useBrowserStore.setState((state) => ({
+      loads: {},
+      visitedPages: {
+        ...state.visitedPages,
+        [windowId]: { [KSE_HOME_URL]: true },
+      },
+    }))
+    render(<BrowserApp windowId={windowId} />)
+
+    expect(await screen.findByText("KSE network offline")).toBeInTheDocument()
+    expect(useBrowserStore.getState().loads[windowId]).toEqual({
+      "tab-1": { networkId: null, revision: 0 },
+    })
   })
 })

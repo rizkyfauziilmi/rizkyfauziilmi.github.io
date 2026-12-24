@@ -44,6 +44,11 @@ describe("resolveReadmeUrl", () => {
     expect(resolveReadmeUrl("data:image/png;base64,abc", REPO)).toBe("")
     expect(resolveReadmeUrl("  ", REPO)).toBe("")
   })
+
+  it("rejects malformed absolute and relative URLs", () => {
+    expect(resolveReadmeUrl("http://[", REPO)).toBe("")
+    expect(resolveReadmeUrl("//[", REPO)).toBe("")
+  })
 })
 
 describe("fetchProjectReadme", () => {

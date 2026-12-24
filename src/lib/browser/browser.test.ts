@@ -207,6 +207,30 @@ describe("KSE URLs", () => {
     })
   })
 
+  it("blocks malformed blocked params and caps nesting depth", () => {
+    expect(resolveBrowserUrl("https://www.kse.com/blocked?url=%5Bbad")).toEqual(
+      {
+        url: "https://www.kse.com/blocked?url=%5Bbad",
+        page: { kind: "blocked", attemptedUrl: "[bad" },
+      }
+    )
+
+    const target = resolveBrowserUrl(
+      "https://www.kse.com/blocked?url=" +
+        encodeURIComponent(
+          "https://www.kse.com/blocked?url=".repeat(6) +
+            encodeURIComponent("https://nida.kse.com")
+        )
+    )
+    expect(target.page.kind).toBe("blocked")
+  })
+
+  it("scores stack matches and orders tied results deterministically", () => {
+    expect(searchSites("docker").map((site) => site.id)).toContain("terasandi")
+    expect(searchSites("next.js").map((site) => site.id)).toContain("simba")
+    expect(searchSites("web privacy").length).toBeGreaterThan(0)
+  })
+
   it("blocks external hosts, ports, credentials, and other schemes", () => {
     const cases = [
       "https://example.com",
@@ -361,6 +385,10 @@ describe("KSE search", () => {
     expect(
       literal.filter((segment) => segment.match).map((s) => s.text)
     ).toEqual(["c++", "[x]", "(a)", "c++"])
+
+    expect(highlightTerms("abc", "xyz")).toEqual([
+      { text: "abc", match: false },
+    ])
   })
 })
 
