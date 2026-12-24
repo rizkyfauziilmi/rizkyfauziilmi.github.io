@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react"
+import { act, render, screen, within } from "@testing-library/react"
 
 import { BrowserWorkspace } from "@/features/browser/components/shell/browser-app"
 import {
@@ -31,7 +31,7 @@ function seedSession(url: string, extraTabs: string[] = []): BrowserSession {
   return { tabs, activeTabId: "tab-1" }
 }
 
-function renderBrowser(session: BrowserSession, wifi = true) {
+async function renderBrowser(session: BrowserSession, wifi = true) {
   const visitedUrls = session.tabs.flatMap((tab) => [
     tab.url,
     resolveBrowserUrl(tab.url).url,
@@ -45,13 +45,15 @@ function renderBrowser(session: BrowserSession, wifi = true) {
     },
   }))
 
-  return render(
+  const result = render(
     <BrowserWorkspace
       windowId={WINDOW_ID}
       session={session}
       networkId={wifi ? "kyranet" : null}
     />
   )
+  await act(async () => {})
+  return result
 }
 
 function expectNoExternalDocument(container: HTMLElement) {
@@ -60,8 +62,8 @@ function expectNoExternalDocument(container: HTMLElement) {
 }
 
 describe("BrowserWorkspace", () => {
-  it("renders the KSE home page with tabs and toolbar", () => {
-    const { container } = renderBrowser(
+  it("renders the KSE home page with tabs and toolbar", async () => {
+    const { container } = await renderBrowser(
       seedSession(KSE_HOME_URL, [buildSearchUrl("nida")])
     )
 
@@ -87,8 +89,10 @@ describe("BrowserWorkspace", () => {
     expectNoExternalDocument(container)
   })
 
-  it("renders search results for a query", () => {
-    const { container } = renderBrowser(seedSession(buildSearchUrl("nida")))
+  it("renders search results for a query", async () => {
+    const { container } = await renderBrowser(
+      seedSession(buildSearchUrl("nida"))
+    )
 
     expect(screen.getByText("1 page for “nida”")).toBeInTheDocument()
     expect(screen.getByText("nida.kse.com")).toBeInTheDocument()
@@ -106,8 +110,8 @@ describe("BrowserWorkspace", () => {
     expectNoExternalDocument(container)
   })
 
-  it("renders URL theme and stack filters in the comboboxes", () => {
-    renderBrowser(
+  it("renders URL theme and stack filters in the comboboxes", async () => {
+    await renderBrowser(
       seedSession(
         "https://www.kse.com/search?theme=web&stack=docker&theme=hacked"
       )
@@ -122,8 +126,8 @@ describe("BrowserWorkspace", () => {
     expect(screen.queryByText("Nida")).not.toBeInTheDocument()
   })
 
-  it("renders all projects for an empty search", () => {
-    const { container } = renderBrowser(seedSession(buildSearchUrl("")))
+  it("renders all projects for an empty search", async () => {
+    const { container } = await renderBrowser(seedSession(buildSearchUrl("")))
 
     expect(screen.getByText("6 pages indexed")).toBeInTheDocument()
     expect(screen.getByText("nida.kse.com")).toBeInTheDocument()
@@ -137,16 +141,18 @@ describe("BrowserWorkspace", () => {
     expectNoExternalDocument(container)
   })
 
-  it("renders an empty state for unmatched queries", () => {
-    const { container } = renderBrowser(seedSession(buildSearchUrl("zzzz")))
+  it("renders an empty state for unmatched queries", async () => {
+    const { container } = await renderBrowser(
+      seedSession(buildSearchUrl("zzzz"))
+    )
 
     expect(screen.getByText("No pages for “zzzz”")).toBeInTheDocument()
     expect(screen.getByText("Nothing indexed for that.")).toBeInTheDocument()
     expectNoExternalDocument(container)
   })
 
-  it("renders the barrel roll empty state", () => {
-    const { container } = renderBrowser(
+  it("renders the barrel roll empty state", async () => {
+    const { container } = await renderBrowser(
       seedSession(buildSearchUrl("do a barrel roll"))
     )
 
@@ -157,8 +163,8 @@ describe("BrowserWorkspace", () => {
     expectNoExternalDocument(container)
   })
 
-  it("renders the offline page with a Snake toggle when no network is connected", () => {
-    const { container } = renderBrowser(
+  it("renders the offline page with a Snake toggle when no network is connected", async () => {
+    const { container } = await renderBrowser(
       seedSession(buildSearchUrl("nida")),
       false
     )
@@ -185,8 +191,10 @@ describe("BrowserWorkspace", () => {
     expectNoExternalDocument(container)
   })
 
-  it("treats snake as a regular unmatched search query", () => {
-    const { container } = renderBrowser(seedSession(buildSearchUrl("snake")))
+  it("treats snake as a regular unmatched search query", async () => {
+    const { container } = await renderBrowser(
+      seedSession(buildSearchUrl("snake"))
+    )
 
     expect(screen.getByText("No pages for “snake”")).toBeInTheDocument()
     expect(screen.getByText("Nothing indexed for that.")).toBeInTheDocument()
@@ -195,8 +203,8 @@ describe("BrowserWorkspace", () => {
     expectNoExternalDocument(container)
   })
 
-  it("renders a project site page loading its README", () => {
-    const { container } = renderBrowser(
+  it("renders a project site page loading its README", async () => {
+    const { container } = await renderBrowser(
       seedSession("https://terasandi.kse.com")
     )
 
@@ -215,20 +223,22 @@ describe("BrowserWorkspace", () => {
     expectNoExternalDocument(container)
   })
 
-  it("blocks the removed hidden site address", () => {
-    const { container } = renderBrowser(seedSession("https://kyra.kse.com"))
+  it("blocks the removed hidden site address", async () => {
+    const { container } = await renderBrowser(
+      seedSession("https://kyra.kse.com")
+    )
 
     expect(screen.getByText("This address isn't on KSE.")).toBeInTheDocument()
     expect(screen.queryByText("Kyra's Secret Site")).not.toBeInTheDocument()
     expectNoExternalDocument(container)
   })
 
-  it("renders the 404 page for unknown internal paths and internal blocked links", () => {
+  it("renders the 404 page for unknown internal paths and internal blocked links", async () => {
     for (const url of [
       "https://www.kse.com/searsch?q=as",
       "https://www.kse.com/blocked?url=https%3A%2F%2Fwww.kse.com%2Fsearsch%3Fq%3Das",
     ]) {
-      const { container, unmount } = renderBrowser(seedSession(url))
+      const { container, unmount } = await renderBrowser(seedSession(url))
       const view = within(container)
 
       expect(view.getByText("KSE error 404")).toBeInTheDocument()
@@ -249,8 +259,8 @@ describe("BrowserWorkspace", () => {
     }
   })
 
-  it("renders the blocked page for unknown URLs", () => {
-    const { container } = renderBrowser(
+  it("renders the blocked page for unknown URLs", async () => {
+    const { container } = await renderBrowser(
       seedSession("https://example.com/outside")
     )
 
@@ -265,8 +275,8 @@ describe("BrowserWorkspace", () => {
     expectNoExternalDocument(container)
   })
 
-  it("renders the blocked page for an external blocked link", () => {
-    const { container } = renderBrowser(
+  it("renders the blocked page for an external blocked link", async () => {
+    const { container } = await renderBrowser(
       seedSession(
         "https://www.kse.com/blocked?url=https%3A%2F%2Fwww.google.com%2F"
       )

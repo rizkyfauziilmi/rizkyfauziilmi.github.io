@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react"
+import { act, render, screen, within } from "@testing-library/react"
 
 import { CodeApp } from "@/features/code/components/code-app"
 import { CodeFileViewer } from "@/features/code/components/code-file-viewer"
@@ -12,8 +12,8 @@ import { getWorkspaceFile } from "@/lib/code/workspace"
 
 const noop = () => {}
 
-function renderWorkspace(session: EditorSession) {
-  return render(
+async function renderWorkspace(session: EditorSession) {
+  const result = render(
     <CodeWorkspace
       windowId="window-1"
       focused={false}
@@ -31,6 +31,8 @@ function renderWorkspace(session: EditorSession) {
       onPanelSizeChange={noop}
     />
   )
+  await act(async () => {})
+  return result
 }
 
 function renderViewer(
@@ -53,8 +55,9 @@ function renderViewer(
 }
 
 describe("CodeApp", () => {
-  it("renders the explorer, tabs, and active skill source", () => {
+  it("renders the explorer, tabs, and active skill source", async () => {
     const { container } = render(<CodeApp windowId="window-1" />)
+    await act(async () => {})
 
     const explorer = screen.getByLabelText("Explorer")
     expect(within(explorer).getByText("portfolio-skills")).toBeInTheDocument()
@@ -107,8 +110,8 @@ describe("CodeApp", () => {
     expect(container.querySelector("iframe")).toBeNull()
   })
 
-  it("shows the README markdown source with a preview toggle", () => {
-    renderWorkspace({
+  it("shows the README markdown source with a preview toggle", async () => {
+    await renderWorkspace({
       ...createInitialEditorSession(),
       openFiles: ["README.md"],
       activeFileId: "README.md",
@@ -128,8 +131,8 @@ describe("CodeApp", () => {
     ).not.toBeInTheDocument()
   })
 
-  it("shows active file status beside the terminal toggle", () => {
-    const { container } = renderWorkspace({
+  it("shows active file status beside the terminal toggle", async () => {
+    const { container } = await renderWorkspace({
       ...createInitialEditorSession(),
       openFiles: ["skills/backend.yaml"],
       activeFileId: "skills/backend.yaml",
@@ -146,8 +149,8 @@ describe("CodeApp", () => {
     expect(container.textContent).toContain("YAML")
   })
 
-  it("uses stable panel ids for the resizable layout", () => {
-    const { container } = renderWorkspace(createInitialEditorSession())
+  it("uses stable panel ids for the resizable layout", async () => {
+    const { container } = await renderWorkspace(createInitialEditorSession())
 
     expect(
       container.querySelector('[data-testid="code-explorer"]')
@@ -159,8 +162,8 @@ describe("CodeApp", () => {
     expect(container.querySelector('[data-testid="code-terminal"]')).toBeNull()
   })
 
-  it("renders terminal tabs, split controls, and single pane layout", () => {
-    const { container } = renderWorkspace({
+  it("renders terminal tabs, split controls, and single pane layout", async () => {
+    const { container } = await renderWorkspace({
       ...createInitialEditorSession(),
       terminalOpen: true,
       terminals: ["terminal-1", "terminal-2"],
@@ -201,8 +204,8 @@ describe("CodeApp", () => {
     ).toBeNull()
   })
 
-  it("shows zero terminal count when no terminal panes remain", () => {
-    renderWorkspace({
+  it("shows zero terminal count when no terminal panes remain", async () => {
+    await renderWorkspace({
       ...createInitialEditorSession(),
       terminals: [],
       activeTerminalId: null,
@@ -213,8 +216,8 @@ describe("CodeApp", () => {
     expect(toggle).not.toHaveTextContent("0 Terminal")
   })
 
-  it("renders split terminal panes for both orientations", () => {
-    const horizontal = renderWorkspace({
+  it("renders split terminal panes for both orientations", async () => {
+    const horizontal = await renderWorkspace({
       ...createInitialEditorSession(),
       terminalOpen: true,
       terminals: ["terminal-1", "terminal-2"],
@@ -246,7 +249,7 @@ describe("CodeApp", () => {
     ).not.toBeNull()
     horizontal.unmount()
 
-    const vertical = renderWorkspace({
+    const vertical = await renderWorkspace({
       ...createInitialEditorSession(),
       terminalOpen: true,
       terminals: ["terminal-1", "terminal-2"],
@@ -275,8 +278,8 @@ describe("CodeApp", () => {
     ).not.toBeNull()
   })
 
-  it("renders an empty state when every tab is closed", () => {
-    renderWorkspace({
+  it("renders an empty state when every tab is closed", async () => {
+    await renderWorkspace({
       ...createInitialEditorSession(),
       openFiles: [],
       activeFileId: null,
