@@ -1,7 +1,7 @@
 {
   "name": "rizkyfauziilmi.github.io",
   "private": true,
-  "version": "0.41.18",
+  "version": "0.41.20",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "format:check": "prettier --check \"**/*.{ts,tsx}\"",
-    "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build",
+    "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm build",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",

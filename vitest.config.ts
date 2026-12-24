@@ -13,6 +13,12 @@ export default mergeConfig(
         provider: "v8",
         include: ["src/**/*.{ts,tsx}"],
         exclude: ["src/components/ui/**", "src/main.tsx"],
+        thresholds: {
+          statements: 99,
+          branches: 97.5,
+          functions: 99,
+          lines: 99,
+        },
       },
     },
   })

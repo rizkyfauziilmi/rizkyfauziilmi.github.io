@@ -64,23 +64,24 @@ No environment variables are required.
 
 ## Scripts
 
-| Script                             | Description                                      |
-| ---------------------------------- | ------------------------------------------------ |
-| `pnpm dev`                         | Start the Vite dev server                        |
-| `pnpm build`                       | Type-check (`tsc -b`) and build to `dist/`       |
-| `pnpm preview`                     | Preview the production build                     |
-| `pnpm format` / `pnpm format:check` | Format / check formatting with Prettier         |
-| `pnpm lint`                        | Run ESLint                                       |
-| `pnpm test` / `pnpm test:watch`    | Run Vitest once / in watch mode                  |
-| `pnpm test:coverage`               | Run Vitest with V8 coverage report               |
-| `pnpm typecheck`                   | Run `tsc --noEmit` (root config only; see note)  |
-| `pnpm check`                       | Format check, typecheck, lint, test, and build   |
+| Script                             | Description                                       |
+| ---------------------------------- | ------------------------------------------------- |
+| `pnpm dev`                         | Start the Vite dev server                         |
+| `pnpm build`                       | Type-check (`tsc -b`) and build to `dist/`        |
+| `pnpm preview`                     | Preview the production build                      |
+| `pnpm format` / `pnpm format:check` | Format / check formatting with Prettier          |
+| `pnpm lint`                        | Run ESLint                                        |
+| `pnpm test` / `pnpm test:watch`    | Run Vitest once / in watch mode                   |
+| `pnpm test:coverage`               | Run Vitest with V8 coverage report and thresholds |
+| `pnpm typecheck`                   | Run `tsc --noEmit` (root config only; see note)   |
+| `pnpm check`                       | Format check, typecheck, lint, coverage, build    |
 
 Notes:
 
 - `pnpm build` runs `tsc -b`, which is the real type-check against `src/`. The root `tsconfig.json` only holds project references, so `pnpm typecheck` checks no source files.
 - `pnpm install` sets `core.hooksPath` to `.githooks`; the pre-commit hook runs `pnpm check`.
 - Tests use Vitest in Node by default with global test APIs (`vitest.config.ts` sets `globals: true`); interactive DOM tests opt into jsdom per file and use `@testing-library/react` + `@testing-library/user-event`. Zustand stores reset automatically after each test.
+- Coverage thresholds (statements/lines 99%, branches 97.5%, functions 99%) are enforced by `pnpm test:coverage`, `pnpm check`, and CI, excluding shadcn UI primitives and `src/main.tsx`.
 
 Add shadcn components with `pnpm dlx shadcn@latest add <component>`.
 
