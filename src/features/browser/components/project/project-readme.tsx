@@ -9,8 +9,12 @@ import rehypeSanitize from "rehype-sanitize"
 import remarkGfm from "remark-gfm"
 
 import { Button } from "@/components/ui/button"
-import { README_ORIGIN, resolveReadmeUrl, slugifyHeading } from "@/lib/readme"
-import type { SiteEntry } from "@/lib/projects"
+import {
+  README_ORIGIN,
+  resolveReadmeUrl,
+  slugifyHeading,
+} from "@/lib/browser/readme"
+import type { SiteEntry } from "@/lib/browser/projects"
 import { cn } from "@/lib/utils"
 
 type ProjectReadmeProps = {
@@ -69,6 +73,7 @@ function decodeHash(href: string): string {
 type ReadmeHeadingProps = React.ComponentProps<"h2"> &
   ExtraProps & { tag: HeadingTag; level: HeadingLevel }
 
+/** Renders a markdown heading with a GitHub-style anchor id and alignment. */
 function ReadmeHeading({
   tag: Tag,
   level,
@@ -89,6 +94,11 @@ function ReadmeHeading({
   )
 }
 
+/**
+ * Renders sanitized markdown from a project's README with GFM support.
+ * Relative assets/anchors are resolved against the repo, and anchor links
+ * scroll within the view while external links route through `onNavigate`.
+ */
 export function ProjectReadme({
   site,
   markdown,

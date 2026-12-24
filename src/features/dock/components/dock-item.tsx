@@ -15,7 +15,7 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu"
-import type { DockInstance } from "@/lib/dock"
+import type { DockInstance } from "@/lib/window/dock"
 import { cn } from "@/lib/utils"
 
 const BASE_ITEM_WIDTH = 44
@@ -24,6 +24,10 @@ const MAX_SCALE = MAX_ITEM_WIDTH / BASE_ITEM_WIDTH
 const MAGNIFY_RANGE = 60
 const MAX_INDICATOR_DOTS = 4
 
+/**
+ * Single dock icon with distance-based magnification, tooltip, window
+ * indicators, and an optional context menu for new window/quit actions.
+ */
 export function DockItem({
   label,
   icon: Icon,

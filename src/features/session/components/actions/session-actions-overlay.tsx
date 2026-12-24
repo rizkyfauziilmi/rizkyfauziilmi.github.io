@@ -2,9 +2,9 @@ import * as React from "react"
 import { Lock, LogOut, Power } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { formatSessionTime } from "@/lib/date"
-import { MACHINE, USER } from "@/lib/profile"
-import { isEditableTarget } from "@/lib/theme"
+import { formatSessionTime } from "@/lib/common/date"
+import { MACHINE, USER } from "@/lib/session/profile"
+import { isEditableTarget } from "@/lib/system/theme"
 
 type SessionActionsOverlayProps = {
   open: boolean
@@ -16,6 +16,10 @@ type SessionActionsOverlayProps = {
 
 type ConfirmAction = "logout" | "shutdown"
 
+/**
+ * Two-click confirmation state machine: the first request arms an action,
+ * and repeating the same action confirms it while a different one replaces it.
+ */
 export function toggleConfirmation(
   current: ConfirmAction | null,
   action: ConfirmAction
@@ -24,6 +28,7 @@ export function toggleConfirmation(
   return { pending: action, confirmed: false }
 }
 
+/** Full-screen lock/logout/shutdown overlay; mounts its dialog only while open. */
 export function SessionActionsOverlay({
   open,
   ...props
@@ -32,6 +37,7 @@ export function SessionActionsOverlay({
   return <SessionActionsDialog {...props} />
 }
 
+/** Overlay body with live clock, keyboard shortcuts, and two-step confirmation. */
 function SessionActionsDialog({
   onOpenChange,
   onLock,

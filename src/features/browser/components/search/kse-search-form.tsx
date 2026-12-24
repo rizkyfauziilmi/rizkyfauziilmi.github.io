@@ -6,7 +6,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group"
-import { normalizeQuery } from "@/lib/browser"
+import { normalizeQuery } from "@/lib/browser/browser"
 import { cn } from "@/lib/utils"
 
 type KseSearchFormProps = {
@@ -19,6 +19,7 @@ type KseSearchFormProps = {
   className?: string
 }
 
+/** Controlled KSE search input in hero or compact toolbar sizing. */
 export function KseSearchForm({
   id,
   value,

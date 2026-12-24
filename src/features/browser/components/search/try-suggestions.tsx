@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button"
-import { SUGGESTED_QUERIES } from "@/lib/projects"
+import { SUGGESTED_QUERIES } from "@/lib/browser/projects"
 import { cn } from "@/lib/utils"
 
 type TrySuggestionsProps = {
@@ -7,6 +7,7 @@ type TrySuggestionsProps = {
   className?: string
 }
 
+/** Renders the suggested search queries as quick-search buttons. */
 export function TrySuggestions({ onSearch, className }: TrySuggestionsProps) {
   return (
     <div

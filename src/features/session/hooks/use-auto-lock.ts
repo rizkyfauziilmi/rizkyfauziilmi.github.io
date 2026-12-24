@@ -6,7 +6,7 @@ import {
   readLastActivity,
   resolveAutoLockStart,
   writeLastActivity,
-} from "@/lib/session"
+} from "@/lib/session/session"
 import { useSessionStore } from "@/store/session"
 import { useSettingsStore } from "@/store/settings"
 
@@ -18,6 +18,12 @@ const ACTIVITY_EVENTS = [
   "touchstart",
 ] as const
 
+/**
+ * Locks the desktop after `AUTO_LOCK_MS` without user activity.
+ * Runs only on the desktop and pauses while caffeine mode is enabled; returning
+ * from caffeine starts a fresh idle window. Activity writes are throttled to
+ * once per second to avoid excessive localStorage writes.
+ */
 export function useAutoLock() {
   const screen = useSessionStore((state) => state.screen)
   const caffeine = useSettingsStore((state) => state.caffeine)
@@ -45,6 +51,7 @@ export function useAutoLock() {
       return undefined
     }
 
+    // Re-arm after each timeout so the remaining duration stays accurate.
     const arm = (delay: number) => {
       window.clearTimeout(timeoutId)
       timeoutId = window.setTimeout(() => {
@@ -67,6 +74,7 @@ export function useAutoLock() {
       }
     }
 
+    // Background timers are throttled, so re-check idle time when the tab returns.
     const handleVisibilityChange = () => {
       if (document.visibilityState !== "visible") return
       const now = Date.now()

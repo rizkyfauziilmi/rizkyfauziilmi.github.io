@@ -17,7 +17,7 @@ import {
   snapRect,
   spawnRect,
   type Bounds,
-} from "@/lib/window-geometry"
+} from "@/lib/window/window-geometry"
 
 const bounds: Bounds = { left: 0, top: 0, width: 1000, height: 800 }
 

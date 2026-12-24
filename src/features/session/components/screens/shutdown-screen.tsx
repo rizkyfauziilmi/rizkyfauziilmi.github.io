@@ -1,5 +1,6 @@
 import { Power } from "lucide-react"
 
+/** Full-screen status shown while the site attempts to close the tab. */
 export function ShutdownScreen() {
   return (
     <div

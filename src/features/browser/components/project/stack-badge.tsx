@@ -6,6 +6,7 @@ type StackBadgeProps = {
   onClick?: () => void
 }
 
+/** Tech-stack badge with its icon, optionally clickable to filter by stack. */
 export function StackBadge({ name, onClick }: StackBadgeProps) {
   return (
     <Badge

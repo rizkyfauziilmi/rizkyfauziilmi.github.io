@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button"
 import { KseSearchForm } from "@/features/browser/components/search/kse-search-form"
 import { KseLogo } from "@/features/browser/components/shared/kse-logo"
 import { TrySuggestions } from "@/features/browser/components/search/try-suggestions"
-import { normalizeQuery, searchSites } from "@/lib/browser"
-import { PROJECT_SITES } from "@/lib/projects"
+import { normalizeQuery, searchSites } from "@/lib/browser/browser"
+import { PROJECT_SITES } from "@/lib/browser/projects"
 
 type KseHomePageProps = {
   onSearch: (query: string) => void
@@ -14,6 +14,7 @@ type KseHomePageProps = {
   onLucky: () => void
 }
 
+/** KSE home with search, suggestions, and an "I'm Feeling Lucky" project pick. */
 export function KseHomePage({
   onSearch,
   onOpenSite,

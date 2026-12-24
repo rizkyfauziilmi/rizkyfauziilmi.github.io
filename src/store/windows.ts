@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
-import { APPS, type AppId } from "@/lib/apps"
+import { APPS, type AppId } from "@/lib/window/apps"
 import {
   clampMoveRect,
   clampRect,
@@ -12,12 +12,16 @@ import {
   type ResizeDirection,
   type SnapTarget,
   type SnapZone,
-} from "@/lib/window-geometry"
-import { resizeSnappedWindows } from "@/lib/window-layout"
+} from "@/lib/window/window-geometry"
+import { resizeSnappedWindows } from "@/lib/window/window-layout"
 import { useBrowserStore } from "@/store/browser"
 import { createPersistStorage } from "@/store/storage"
 import { useTerminalStore } from "@/store/terminal"
 
+/**
+ * Window geometry and lifecycle metadata.
+ * `restore` stores the floating rectangle to return to after maximize/unsnap.
+ */
 export type AppWindow = Rect & {
   id: string
   appId: AppId
@@ -29,6 +33,7 @@ export type AppWindow = Rect & {
   zIndex: number
 }
 
+/** Transient snap indicator shown while dragging a window near an edge. */
 export type SnapPreview = {
   id: string
   zone: SnapTarget
@@ -101,6 +106,11 @@ function focusPatch(
   }
 }
 
+/**
+ * Manages window layout, focus order, snapping, and resizing.
+ * Persists window state/layout but not interactions or snap previews. Closing
+ * windows, quitting apps, and resetting also clean up browser/terminal state.
+ */
 export const useWindowStore = create<WindowStore>()(
   persist(
     (set, get) => ({
@@ -449,6 +459,7 @@ export const useWindowStore = create<WindowStore>()(
           const removedIds = Object.entries(state.windows)
             .filter(([, win]) => win.appId === appId)
             .map(([id]) => id)
+          // App-scoped sessions must be dropped with their windows.
           useTerminalStore.getState().removeSessions(removedIds)
           useBrowserStore.getState().removeSessions(removedIds)
           const windows = Object.fromEntries(remaining) as Record<
@@ -477,6 +488,7 @@ export const useWindowStore = create<WindowStore>()(
             return state
           }
           const windows = { ...state.windows }
+          // Recompute maximized/snapped geometry against the new desktop size.
           for (const [id, win] of Object.entries(state.windows)) {
             if (win.maximized) {
               windows[id] = {
@@ -531,6 +543,7 @@ export const useWindowStore = create<WindowStore>()(
     {
       name: "windows",
       storage: createPersistStorage<PersistedWindows>(),
+      // Interaction and snap preview are transient UI state.
       partialize: ({ windows, focusedId, topZ, bounds }): PersistedWindows => ({
         windows,
         focusedId,

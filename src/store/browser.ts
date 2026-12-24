@@ -1,13 +1,14 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
-import { KSE_HOME_URL } from "@/lib/browser"
+import { KSE_HOME_URL } from "@/lib/browser/browser"
 import { useSettingsStore } from "@/store/settings"
 import { createPersistStorage } from "@/store/storage"
 
 const HISTORY_LIMIT = 50
 const PAGE_CACHE_LIMIT = 200
 
+/** A browser tab with capped back/forward history. */
 export type BrowserTab = {
   id: string
   url: string
@@ -16,11 +17,17 @@ export type BrowserTab = {
   historyIndex: number
 }
 
+/** Persisted tabs for one browser window. */
 export type BrowserSession = {
   tabs: BrowserTab[]
   activeTabId: string
 }
 
+/**
+ * Transient load snapshot captured when a tab starts loading.
+ * Keeping the captured network/revision prevents Wi-Fi changes from swapping
+ * already-rendered content until the next navigation or reload.
+ */
 export type TabLoad = {
   networkId: string | null
   revision: number
@@ -151,6 +158,10 @@ function stepHistory(session: BrowserSession, delta: -1 | 1): BrowserSession {
   })
 }
 
+/**
+ * Persists browser sessions only; per-tab loads and the visited-page cache are
+ * transient. Window close/reset removes all three for affected windows.
+ */
 export const useBrowserStore = create<BrowserStore>()(
   persist(
     (set, get) => ({
@@ -274,6 +285,7 @@ export const useBrowserStore = create<BrowserStore>()(
           if (!session) return state
           const current = getActiveTab(session)
           if (!current || current.url === url) return state
+          // Navigating drops forward entries and keeps history bounded.
           const history = [
             ...current.history.slice(0, current.historyIndex + 1),
             url,
@@ -397,6 +409,7 @@ export const useBrowserStore = create<BrowserStore>()(
     {
       name: "browser",
       storage: createPersistStorage<PersistedBrowser>(),
+      // Loads and visitedPages are runtime caches, so only sessions persist.
       partialize: ({ sessions }): PersistedBrowser => ({ sessions }),
     }
   )

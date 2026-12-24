@@ -2,6 +2,7 @@ import { Copy, Minus, Square, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 
+/** Minimize, maximize/restore, and close buttons for a window title bar. */
 export function WindowControls({
   maximized,
   onMinimize,

@@ -7,6 +7,7 @@ type KseLogoProps = {
   onHome?: () => void
 }
 
+/** Renders the KSE logo, optionally wrapped as a home button. */
 export function KseLogo({ size = "sm", className, onHome }: KseLogoProps) {
   const logo = (
     <span

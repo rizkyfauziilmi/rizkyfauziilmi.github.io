@@ -4,7 +4,7 @@ import {
   SNAP_GAP,
   type Rect,
   type ResizeDirection,
-} from "@/lib/window-geometry"
+} from "@/lib/window/window-geometry"
 
 export type LayoutWindow = Rect & {
   id: string
@@ -17,6 +17,12 @@ export type SnappedResizeResult = {
   updates: Record<string, Rect>
 }
 
+/**
+ * Mirrors a snapped window's resize onto neighboring snapped windows.
+ * "Across" neighbors share the dragged edge across the snap gap; "aligned"
+ * neighbors sit on the same boundary and follow it when an across neighbor
+ * exists. Returns the clamped target rectangle plus neighbor updates.
+ */
 export function resizeSnappedWindows(
   target: LayoutWindow,
   next: Rect,

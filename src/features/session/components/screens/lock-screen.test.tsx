@@ -2,8 +2,8 @@ import { renderToString } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
 import { LockScreen } from "@/features/session/components/screens/lock-screen"
-import { getInitials } from "@/lib/initials"
-import { USER } from "@/lib/profile"
+import { getInitials } from "@/lib/common/initials"
+import { USER } from "@/lib/session/profile"
 
 describe("LockScreen", () => {
   it("renders the lock screen with the user avatar, name, and password input", () => {

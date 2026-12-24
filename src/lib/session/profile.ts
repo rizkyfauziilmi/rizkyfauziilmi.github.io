@@ -44,6 +44,7 @@ function normalizePlatform(platform: string, userAgent: string) {
   return null
 }
 
+/** Maps the browser platform to a friendly OS name, or `"Web device"` when unknown. */
 export function getDeviceName(): string {
   const nav = getBrowserNavigator()
   if (!nav) {
@@ -94,6 +95,7 @@ function detectMachine() {
   }
 }
 
+/** Primary portfolio profile and lock screen credentials. */
 export const USER = {
   id: "rizky-fauzi-ilmi",
   username: "rizkyfauziilmi",
@@ -108,12 +110,14 @@ export const USER = {
   },
 } as const
 
+/** Selectable users shown on the logout screen. */
 export const USERS = [USER] as const
 
 export type SessionUser = typeof USER
 
 const MACHINE_INFO = detectMachine()
 
+/** Simulated machine identity used by the session UI and terminal. */
 export const MACHINE = {
   hostname: MACHINE_HOSTNAME,
   osName: "KyraOS",

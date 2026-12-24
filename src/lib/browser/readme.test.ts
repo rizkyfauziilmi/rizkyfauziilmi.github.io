@@ -6,7 +6,7 @@ import {
   README_ORIGIN,
   resolveReadmeUrl,
   slugifyHeading,
-} from "@/lib/readme"
+} from "@/lib/browser/readme"
 
 const REPO = "rizkyfauziilmi/nida"
 

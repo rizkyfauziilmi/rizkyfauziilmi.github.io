@@ -7,7 +7,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group"
-import { KSE_HOME_URL, resolveBrowserInput } from "@/lib/browser"
+import { KSE_HOME_URL, resolveBrowserInput } from "@/lib/browser/browser"
 import { useBrowserStore } from "@/store/browser"
 
 type BrowserToolbarProps = {
@@ -57,6 +57,7 @@ function AddressForm({ windowId, url }: AddressFormProps) {
   )
 }
 
+/** Back/forward/reload/home controls plus the address bar for one browser tab. */
 export function BrowserToolbar({
   windowId,
   tabId,

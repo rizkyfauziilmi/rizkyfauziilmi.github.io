@@ -73,6 +73,10 @@ type ErrorPageProps =
     }
   | { kind: "offline" }
 
+/**
+ * Browser error screen for blocked/not-found/offline pages.
+ * Only the offline variant exposes the collapsible Snake game.
+ */
 export function ErrorPage(props: ErrorPageProps) {
   const [query, setQuery] = React.useState("")
   const [gameOpen, setGameOpen] = React.useState(false)

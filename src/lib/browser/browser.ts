@@ -4,11 +4,15 @@ import {
   STACK_SLUGS,
   THEME_SLUGS,
   type SiteEntry,
-} from "@/lib/projects"
+} from "@/lib/browser/projects"
 
+/** Canonical origin for the simulated KSE browser. */
 export const KSE_ORIGIN = "https://www.kse.com"
+/** URL of the KSE home page. */
 export const KSE_HOME_URL = KSE_ORIGIN
+/** Path for KSE search results. */
 export const KSE_SEARCH_PATH = "/search"
+/** Path for the internal blocked-page route. */
 export const KSE_BLOCKED_PATH = "/blocked"
 
 const KSE_HOSTS = new Set(["kse.com", "www.kse.com"])
@@ -22,6 +26,7 @@ const HOST_PATTERN =
   /^(?:localhost|(?:[a-z\d-]+\.)+[a-z]{2,})(?::\d+)?(?:[/?#]|$)/i
 const TRAILING_PUNCTUATION = /[!?.,;:]+$/
 
+/** Local page view rendered by the KSE browser for a resolved URL. */
 export type BrowserPage =
   | { kind: "home" }
   | { kind: "search"; query: string; filters: SiteFilters }
@@ -29,6 +34,7 @@ export type BrowserPage =
   | { kind: "blocked"; attemptedUrl: string }
   | { kind: "not-found"; attemptedUrl: string }
 
+/** A canonical URL paired with the local page it resolves to. */
 export type BrowserTarget = {
   url: string
   page: BrowserPage
@@ -39,10 +45,12 @@ export type HighlightSegment = {
   match: boolean
 }
 
+/** Trims and collapses internal whitespace in a search query. */
 export function normalizeQuery(value: string): string {
   return value.trim().replace(/\s+/g, " ")
 }
 
+/** Builds a canonical KSE search URL from a query and filter selection. */
 export function buildSearchUrl(
   query: string,
   filters: SiteFilters = EMPTY_SITE_FILTERS
@@ -92,6 +100,7 @@ function isInternalHost(host: string): boolean {
   return KSE_HOSTS.has(host) || SITE_BY_HOST.has(host)
 }
 
+/** Prevents recursive `/blocked?url=...` chains from resolving forever. */
 const MAX_BLOCKED_NESTING = 5
 
 function searchTarget(
@@ -106,6 +115,10 @@ function searchTarget(
   }
 }
 
+/**
+ * Resolves the `url` query param of `/blocked`.
+ * Only clean http(s) URLs pointing at declared hosts can escape the blocked page.
+ */
 function resolveBlockedParam(rawParam: string, depth: number): BrowserTarget {
   const attempted = rawParam.trim()
   if (!attempted) {
@@ -170,6 +183,11 @@ function resolveNormalizedUrl(parsed: URL, depth: number): BrowserTarget {
   return buildBlockedTarget(attempted)
 }
 
+/**
+ * Resolves a full URL to a local browser target.
+ * Accepts only credential-free, port-free http(s) URLs; unknown hosts are
+ * routed to the blocked page and unknown paths to not-found.
+ */
 export function resolveBrowserUrl(rawUrl: string): BrowserTarget {
   let parsed: URL
   try {
@@ -195,6 +213,10 @@ function isUrlLike(value: string): boolean {
   return !/\s/.test(value) && HOST_PATTERN.test(value)
 }
 
+/**
+ * Routes address-bar input: empty input opens home, URL-like input navigates,
+ * and anything else becomes a search query.
+ */
 export function resolveBrowserInput(rawInput: string): BrowserTarget {
   const value = rawInput.trim()
   if (!value) {
@@ -207,6 +229,7 @@ export function resolveBrowserInput(rawInput: string): BrowserTarget {
   return searchTarget(value)
 }
 
+/** Returns the document/window title for a resolved page. */
 export function getPageTitle(page: BrowserPage): string {
   switch (page.kind) {
     case "home":
@@ -222,14 +245,17 @@ export function getPageTitle(page: BrowserPage): string {
   }
 }
 
+/** Resolves a tab URL and returns its display title. */
 export function getTabTitle(url: string): string {
   return getPageTitle(resolveBrowserUrl(url).page)
 }
 
+/** Strips the scheme from a site URL for display in the address bar. */
 export function getSiteAddress(site: SiteEntry): string {
   return site.url.replace(/^https?:\/\//, "")
 }
 
+/** Matches the `do a barrel roll` easter-egg query, ignoring case and trailing punctuation. */
 export function isBarrelRollQuery(query: string): boolean {
   return (
     normalizeQuery(query).toLowerCase().replace(TRAILING_PUNCTUATION, "") ===
@@ -307,6 +333,11 @@ function scoreSite(indexed: IndexedSite, terms: string[]) {
   return { matchedTerms, score }
 }
 
+/**
+ * Searches declared sites by ranked term matching.
+ * Every query term must match; exact names/keywords score highest and a
+ * phrase bonus rewards multi-word matches. Empty queries list all projects.
+ */
 export function searchSites(query: string): SiteEntry[] {
   const normalized = normalizeQuery(query).toLowerCase()
   if (!normalized) return [...PROJECT_SITES]
@@ -341,16 +372,19 @@ export function searchSites(query: string): SiteEntry[] {
     .map((result) => result.site)
 }
 
+/** Active multi-select search filters using canonical display labels. */
 export type SiteFilters = {
   themes: string[]
   stacks: string[]
 }
 
+/** Available filter labels derived from a site list. */
 export type SiteFilterOptions = {
   themes: string[]
   stacks: string[]
 }
 
+/** Neutral filter state that matches every site. */
 export const EMPTY_SITE_FILTERS: SiteFilters = { themes: [], stacks: [] }
 
 function sortedUnique(values: string[]): string[] {
@@ -386,6 +420,7 @@ function canonicalizeFilterValues(
   return [...canonical].sort((a, b) => a.localeCompare(b))
 }
 
+/** Trims, case-normalizes, deduplicates, and sorts filters to canonical labels. */
 export function normalizeSiteFilters(filters: SiteFilters): SiteFilters {
   return {
     themes: canonicalizeFilterValues(filters.themes, THEME_LOOKUP),
@@ -416,6 +451,7 @@ function parseSlugList(
   return [...labels].sort((a, b) => a.localeCompare(b))
 }
 
+/** Parses comma-separated `theme` and `stack` slugs from search URL params. */
 export function parseSiteFilterParams(params: URLSearchParams): SiteFilters {
   return {
     themes: parseSlugList(params.getAll("theme"), THEME_LABEL_BY_SLUG),
@@ -423,6 +459,7 @@ export function parseSiteFilterParams(params: URLSearchParams): SiteFilters {
   }
 }
 
+/** Collects sorted unique theme and stack labels for filter menus. */
 export function getFilterOptions(
   sites: SiteEntry[] = PROJECT_SITES
 ): SiteFilterOptions {
@@ -432,6 +469,7 @@ export function getFilterOptions(
   }
 }
 
+/** Filters sites with OR logic within each facet and AND logic between facets. */
 export function filterSites(
   sites: SiteEntry[],
   filters: SiteFilters
@@ -451,6 +489,10 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 }
 
+/**
+ * Splits text into plain and matched segments for query highlighting.
+ * Longer terms are matched first; original casing is preserved.
+ */
 export function highlightTerms(
   text: string,
   query: string

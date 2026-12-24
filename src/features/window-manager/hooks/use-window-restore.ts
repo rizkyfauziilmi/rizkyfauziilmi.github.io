@@ -7,9 +7,14 @@ import {
   clampMoveRect,
   clampRect,
   type Rect,
-} from "@/lib/window-geometry"
+} from "@/lib/window/window-geometry"
 import { useWindowStore } from "@/store/windows"
 
+/**
+ * Turns pointer presses on a maximized/snapped title bar into either a
+ * restore-on-click or a drag that keeps the original horizontal grab ratio.
+ * `restoreOnClick` is used by the manual double-press path in the drag hook.
+ */
 export function useWindowRestore(
   winId: string,
   motion: WindowMotion,
@@ -73,6 +78,8 @@ export function useWindowRestore(
       const bounds = state.bounds
       const startLayerX = startX - bounds.left
       const startLayerY = startY - bounds.top
+      // Preserve where the pointer grabbed the title bar horizontally while
+      // restoring, so the window does not jump under the cursor.
       const fractionX =
         target.width > 0
           ? Math.min(1, Math.max(0, (startLayerX - target.x) / target.width))

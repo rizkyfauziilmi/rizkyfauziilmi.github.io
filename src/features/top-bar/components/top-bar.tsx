@@ -14,7 +14,7 @@ import {
 } from "lucide-react"
 
 import { Card } from "@/components/ui/card"
-import { getWifiNetwork, type WifiNetwork } from "@/lib/network"
+import { getWifiNetwork, type WifiNetwork } from "@/lib/system/network"
 import { BatteryIcon } from "@/features/top-bar/components/status/battery-icon"
 import { CalendarMenu } from "@/features/top-bar/components/status/calendar-menu"
 import { ControlCenterMenu } from "@/features/top-bar/components/control-center/control-center-menu"
@@ -76,6 +76,7 @@ function StatusIcons() {
   )
 }
 
+/** Desktop top bar with calendar, workspace switcher, status icons, and control center. */
 export function TopBar() {
   return (
     <header className="relative z-[95]">

@@ -5,7 +5,7 @@ import {
   SessionActionsOverlay,
   toggleConfirmation,
 } from "@/features/session/components/actions/session-actions-overlay"
-import { MACHINE, USER } from "@/lib/profile"
+import { MACHINE, USER } from "@/lib/session/profile"
 
 const noop = () => {}
 

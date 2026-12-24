@@ -13,6 +13,7 @@ import { SessionActionsOverlay } from "@/features/session/components/actions/ses
 import { useSessionStore } from "@/store/session"
 import { useSettingsStore } from "@/store/settings"
 
+/** Control center popover trigger; remounts when the session screen changes. */
 export function ControlCenterMenu() {
   const screen = useSessionStore((state) => state.screen)
   return <ControlCenterPopover key={screen} />

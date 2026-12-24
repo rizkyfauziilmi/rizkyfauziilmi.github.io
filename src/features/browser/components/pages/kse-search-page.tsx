@@ -15,7 +15,7 @@ import {
   isBarrelRollQuery,
   searchSites,
   type SiteFilters,
-} from "@/lib/browser"
+} from "@/lib/browser/browser"
 
 type KseSearchPageProps = {
   query: string
@@ -26,6 +26,10 @@ type KseSearchPageProps = {
   onOpenSite: (url: string) => void
 }
 
+/**
+ * Search results view with theme/stack filters, suggestions, and the
+ * reduced-motion-aware barrel-roll easter egg.
+ */
 export function KseSearchPage({
   query,
   filters,

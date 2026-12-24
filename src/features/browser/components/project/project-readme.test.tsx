@@ -6,7 +6,7 @@ import {
   ProjectSiteDetails,
   ProjectSitePage,
 } from "@/features/browser/components/pages/project-site-page"
-import { PROJECT_SITES } from "@/lib/projects"
+import { PROJECT_SITES } from "@/lib/browser/projects"
 
 const NIDA = PROJECT_SITES[0]
 const TERASANDI = PROJECT_SITES[1]

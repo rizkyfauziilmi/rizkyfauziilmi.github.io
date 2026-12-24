@@ -4,6 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { DesktopLayout } from "@/layouts/desktop-layout"
 
+/** Blocks small viewports with a notice and renders the desktop shell otherwise. */
 export function App() {
   const isMobile = useIsMobile()
 

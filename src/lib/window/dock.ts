@@ -1,4 +1,4 @@
-import type { AppId } from "@/lib/apps"
+import type { AppId } from "@/lib/window/apps"
 
 type DockWindow = {
   id: string
@@ -12,6 +12,7 @@ export type DockInstance = {
   focused: boolean
 }
 
+/** Returns dock indicators for open windows belonging to the given app. */
 export function getDockInstances(
   windows: Record<string, DockWindow>,
   focusedId: string | null,

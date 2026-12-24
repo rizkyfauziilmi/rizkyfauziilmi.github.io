@@ -27,7 +27,7 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 - **Imports:** Always use `@/*` (`src/`), including in tests.
 - **Naming:** `kebab-case` for files; `PascalCase` named exports for components (only `App` uses default export for `main.tsx`); `useX` for hooks; `camelCase` named functions for helpers. Avoid barrel files unless preventing deep import cycles.
 - **Layer boundaries (one-way):** `lib` (no app imports) -> `store` (acyclic) -> `features` (`lib`, `store`, `components/ui`) -> `layouts` (`features`) -> `App` (`layouts`, `components/ui`, shared hooks).
-- **Pure `lib`:** Put pure helpers, formatters, parsers, validators, constants, and domain math in `src/lib/<domain>.ts` without React or Zustand state.
+- **Pure `lib`:** Put pure helpers, formatters, parsers, validators, constants, and domain math in `src/lib/<domain>/<name>.ts` (shared helpers in `src/lib/common/` or `src/lib/utils.ts`) without React or Zustand state.
 - **Formatting:** Prettier with no semicolons, double quotes, LF, 80-col width, and `prettier-plugin-tailwindcss` (`src/index.css`, `cn`, `cva`).
 - **Styling & UI primitives:**
   - `components.json` uses `base-nova` wrapping `@base-ui/react`. Add components via `pnpm dlx shadcn@latest add <component>`.
@@ -35,20 +35,27 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
   - Use primitives from `src/components/ui/` for interactive controls (`Button`, `InputGroup`, `Input`, `Textarea`, etc.) instead of styled raw HTML elements.
   - Put reusable or component-specific styles in `cva` variants on the UI primitive; keep `className` for layout, positioning, or one-off state.
 - **Modularity:** Keep components roughly under 200-300 lines and avoid single-caller abstractions.
+- **Documentation:** Document exported APIs (functions, hooks, stores, important types/constants) with concise English JSDoc. Use inline comments only for non-obvious logic, invariants, or “why”; skip generated `src/components/ui/**` and trivial JSX/styling/imports.
 
 ## Project Structure
 
-- `src/lib/`: framework-free helpers and domain logic:
-  - `apps.ts`: dock apps and Lucide icons.
-  - `browser.ts`: KSE URL resolution, search/ranking/filtering/highlighting, titles, barrel-roll check, and canonical `theme`/`stack` slug parsing via `projects.ts` maps.
-  - `projects.ts`: KSE registry (`PROJECT_SITES`, `SITES`, `SUGGESTED_QUERIES`).
-  - `readme.ts`: raw GitHub README fetching, relative asset/anchor URL handling, and unsafe-scheme rejection.
-  - `snake.ts`: Snake game state/step/wrap/collision/food logic.
-  - `network.ts`: Wi-Fi catalog, latency, signal icons (`WifiLow`/`WifiHigh`/`Wifi`/`WifiOff`), password check (`isWifiPassword`), and connection eligibility (`canConnectWifi`).
-  - `password.ts`: shared Web Crypto SHA-256 verification (`isPasswordHash`).
-  - `profile.ts`: `USER`, `MACHINE`, and `getDeviceName()`.
-  - `session.ts`: auto-lock timing/activity persistence, shutdown helper, and `isLockScreenPassword`.
-  - Other helpers: `date.ts`, `dock.ts`, `initials.ts`, `terminal-shell.ts`, `theme.ts`, `window-geometry.ts`, `window-layout.ts`, `utils.ts`.
+- `src/lib/`: framework-free helpers and domain logic, grouped by domain:
+  - `browser/`:
+    - `browser.ts`: KSE URL resolution, search/ranking/filtering/highlighting, titles, barrel-roll check, and canonical `theme`/`stack` slug parsing via `projects.ts` maps.
+    - `projects.ts`: KSE registry (`PROJECT_SITES`, `SITES`, `SUGGESTED_QUERIES`).
+    - `readme.ts`: raw GitHub README fetching, relative asset/anchor URL handling, and unsafe-scheme rejection.
+    - `snake.ts`: Snake game state/step/wrap/collision/food logic.
+  - `common/`: `date.ts`, `initials.ts`.
+  - `session/`:
+    - `password.ts`: shared Web Crypto SHA-256 verification (`isPasswordHash`).
+    - `profile.ts`: `USER`, `MACHINE`, and `getDeviceName()`.
+    - `session.ts`: auto-lock timing/activity persistence, shutdown helper, and `isLockScreenPassword`.
+  - `system/`:
+    - `network.ts`: Wi-Fi catalog, latency, signal icons (`WifiLow`/`WifiHigh`/`Wifi`/`WifiOff`), password check (`isWifiPassword`), and connection eligibility (`canConnectWifi`).
+    - `theme.ts`: theme types, system theme detection, and transition suppression.
+  - `terminal/`: `terminal-shell.ts`.
+  - `window/`: `apps.ts`, `dock.ts`, `window-geometry.ts`, `window-layout.ts`.
+  - `utils.ts`: shared `cn` helper (kept at root for shadcn).
 - `src/components/ui/`: shadcn/Base UI primitives only.
 - `src/features/<feature>/components/`:
   - `browser/`: `shell/`, `pages/` (`ErrorPage`, `SnakeGame`, etc.), `search/`, `project/`, `shared/`.
@@ -70,7 +77,7 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 
 ### Theme, OSD & Control Center
 
-- `ThemeProvider` toggles `.light`/`.dark` on `<html>`, persists to `"theme"`, and follows `prefers-color-scheme` in `system` mode (`src/lib/theme.ts`).
+- `ThemeProvider` toggles `.light`/`.dark` on `<html>`, persists to `"theme"`, and follows `prefers-color-scheme` in `system` mode (`src/lib/system/theme.ts`).
 - `NightLight` applies a pointer-events-none warm overlay (`strength` 0-100, default 80); `Brightness` adds a dim layer above it (up to `0.75` opacity at `0`).
 - `SettingOsd` listens to settings and theme changes to show a contextual top-center card for `1.8s` (airplane mode takes precedence over induced Wi-Fi/Bluetooth changes).
 - Control center Wi-Fi tile expands (`Collapsible`) to list `WIFI_NETWORKS` and `Auto-connect`. Open/unlocked networks connect on click; locked networks without saved unlock show an inline password form with hint; clicking the active network disconnects.
@@ -96,7 +103,7 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 
 ### Terminal & Session
 
-- **Terminal:** Lazy-loaded in `AppWindow` using `@xterm/xterm` + `@xterm/addon-fit`, `ResizeObserver`, and `MutationObserver` over `src/lib/terminal-shell.ts`. Supports line editing, history, tab completion, fake filesystem, and commands `theme` (`light`/`dark`), `open`, and `exit`.
+- **Terminal:** Lazy-loaded in `AppWindow` using `@xterm/xterm` + `@xterm/addon-fit`, `ResizeObserver`, and `MutationObserver` over `src/lib/terminal/terminal-shell.ts`. Supports line editing, history, tab completion, fake filesystem, and commands `theme` (`light`/`dark`), `open`, and `exit`.
 - **Session:** Control center Settings/Session opens Lock/Logout/Shutdown overlay (`Esc`/`L`/`O`/`S`; Logout/Shutdown require a second click to confirm). Lock screen validates password via `isPasswordHash`, displays `getDeviceName()`, and notes fingerprint status (`fingerprintEnabled`). Auto-lock runs after `AUTO_LOCK_MS` (15 min) via `useAutoLock` unless `caffeine` is active, persisting activity in `"auto-lock-activity"`. Shutdown tries `window.close()` and falls back to `about:blank`.
 
 ## Testing & Deployment

@@ -11,9 +11,9 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 import { ShutdownButton } from "@/features/session/components/actions/shutdown-button"
-import { getInitials } from "@/lib/initials"
-import { getDeviceName, type SessionUser } from "@/lib/profile"
-import { isLockScreenPassword } from "@/lib/session"
+import { getInitials } from "@/lib/common/initials"
+import { getDeviceName, type SessionUser } from "@/lib/session/profile"
+import { isLockScreenPassword } from "@/lib/session/session"
 import { useSessionStore } from "@/store/session"
 import { useSettingsStore } from "@/store/settings"
 
@@ -47,6 +47,10 @@ function LockIdentity({
   )
 }
 
+/**
+ * Lock screen with SHA-256 password verification, visibility toggle, hints,
+ * and fingerprint-status messaging. Focuses the password input on open.
+ */
 export function LockScreen({ user }: LockScreenProps) {
   const unlock = useSessionStore((state) => state.unlock)
   const chooseUser = useSessionStore((state) => state.chooseUser)

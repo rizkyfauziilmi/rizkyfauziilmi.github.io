@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { USER } from "@/lib/profile"
+import { USER } from "@/lib/session/profile"
 
 function createLocalStorage() {
   const data = new Map<string, string>()

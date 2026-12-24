@@ -6,10 +6,12 @@ const DEFAULT_NIGHT_LIGHT_STRENGTH = 80
 
 const NIGHT_LIGHT_TRANSITION = { duration: 0.8, ease: "easeOut" } as const
 
+/** Clamps night-light strength to 0–100. */
 export function clampNightLightStrength(strength: number) {
   return Math.min(100, Math.max(0, strength))
 }
 
+/** Warm multiply-blend overlay whose opacity follows the given strength. */
 export function NightLightOverlay({
   strength = DEFAULT_NIGHT_LIGHT_STRENGTH,
 }: {
@@ -30,6 +32,7 @@ export function NightLightOverlay({
   )
 }
 
+/** Animated night-light overlay controlled by the persisted setting. */
 export function NightLight({
   strength = DEFAULT_NIGHT_LIGHT_STRENGTH,
 }: {

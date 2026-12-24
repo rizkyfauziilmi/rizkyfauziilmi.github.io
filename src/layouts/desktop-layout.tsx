@@ -8,7 +8,7 @@ import { Brightness } from "@/features/theme/components/brightness"
 import { NightLight } from "@/features/theme/components/night-light"
 import { TopBar } from "@/features/top-bar/components/top-bar"
 import { WindowLayer } from "@/features/window-manager/components/window-layer"
-import { shutdownSite } from "@/lib/session"
+import { shutdownSite } from "@/lib/session/session"
 import { useSessionStore } from "@/store/session"
 import type { AppWindow } from "@/store/windows"
 
@@ -32,6 +32,7 @@ function appFallback(label: string) {
   )
 }
 
+/** Lazy-loads the browser and terminal apps; other apps have no content yet. */
 function renderAppContent(win: AppWindow, focused: boolean) {
   if (win.appId === "terminal") {
     return (
@@ -52,6 +53,10 @@ function renderAppContent(win: AppWindow, focused: boolean) {
   return null
 }
 
+/**
+ * Main desktop shell composing the top bar, window layer, dock, session
+ * overlays, night light, brightness, and setting OSD.
+ */
 export function DesktopLayout() {
   const screen = useSessionStore((state) => state.screen)
   const isDesktop = screen === "desktop"

@@ -2,7 +2,7 @@ import * as React from "react"
 import { AnimatePresence, motion } from "motion/react"
 
 import { AppWindow } from "@/features/window-manager/components/app-window"
-import { snapRect } from "@/lib/window-geometry"
+import { snapRect } from "@/lib/window/window-geometry"
 import { cn } from "@/lib/utils"
 import {
   useWindowStore,
@@ -13,6 +13,11 @@ type WindowLayerProps = {
   renderApp?: (win: AppWindowState, focused: boolean) => React.ReactNode
 }
 
+/**
+ * Renders visible windows in z-order above the desktop background.
+ * Keeps desktop bounds synced with the layer element, locks body selection
+ * during drag/resize interactions, and draws the active snap preview.
+ */
 export function WindowLayer({ renderApp }: WindowLayerProps = {}) {
   const layerRef = React.useRef<HTMLDivElement>(null)
   const windows = useWindowStore((state) => state.windows)

@@ -3,8 +3,8 @@ import * as React from "react"
 
 import { useTheme } from "@/features/theme/hooks/use-theme"
 import { useXterm } from "@/features/terminal/hooks/use-xterm"
-import { getUser } from "@/lib/session"
-import type { TerminalEffect } from "@/lib/terminal-shell"
+import { getUser } from "@/lib/session/session"
+import type { TerminalEffect } from "@/lib/terminal/terminal-shell"
 import { useSessionStore } from "@/store/session"
 import { useWindowStore } from "@/store/windows"
 
@@ -13,6 +13,10 @@ type TerminalAppProps = {
   focused: boolean
 }
 
+/**
+ * Lazy-loaded terminal window. Translates shell effects (open app, theme,
+ * close window) into store/theme actions and hosts the xterm container.
+ */
 export function TerminalApp({ windowId, focused }: TerminalAppProps) {
   const { setTheme } = useTheme()
   const activeUserId = useSessionStore((state) => state.activeUserId)

@@ -1,6 +1,7 @@
-import type { SiteAccent } from "@/lib/projects"
+import type { SiteAccent } from "@/lib/browser/projects"
 import { cn } from "@/lib/utils"
 
+/** Background classes for project mark tiles. */
 export const ACCENT_TILE: Record<SiteAccent, string> = {
   mint: "bg-mint",
   sky: "bg-sky",
@@ -8,6 +9,7 @@ export const ACCENT_TILE: Record<SiteAccent, string> = {
   rose: "bg-rose",
 }
 
+/** Panel border/background classes for project detail fallbacks. */
 export const ACCENT_PANEL: Record<SiteAccent, string> = {
   mint: "border-mint/25 bg-mint/10",
   sky: "border-sky/25 bg-sky/10",
@@ -29,6 +31,7 @@ type SiteMarkProps = {
   className?: string
 }
 
+/** Renders a project's initial mark in its accent color at a preset size. */
 export function SiteMark({
   mark,
   accent,

@@ -8,11 +8,15 @@ import {
   DOCK_WIDTH,
   useDockVisibility,
 } from "@/features/dock/hooks/use-dock-visibility"
-import { APPS } from "@/lib/apps"
-import { getDockInstances } from "@/lib/dock"
+import { APPS } from "@/lib/window/apps"
+import { getDockInstances } from "@/lib/window/dock"
 import { cn } from "@/lib/utils"
 import { useWindowStore } from "@/store/windows"
 
+/**
+ * Desktop dock with pointer-proximity magnification. Hides when windows
+ * overlap it and resets proximity hover after hiding.
+ */
 export function Dock() {
   const mouseX = useMotionValue(Number.POSITIVE_INFINITY)
   const windows = useWindowStore((state) => state.windows)

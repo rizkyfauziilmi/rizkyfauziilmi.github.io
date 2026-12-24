@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { MACHINE, USER } from "@/lib/profile"
+import { MACHINE, USER } from "@/lib/session/profile"
 import {
   appendTranscript,
   createInitialShellState,
@@ -9,7 +9,7 @@ import {
   MAX_TRANSCRIPT_LENGTH,
   tokenizeTerminalInput,
   type TerminalShellState,
-} from "@/lib/terminal-shell"
+} from "@/lib/terminal/terminal-shell"
 
 const FIXED_NOW = new Date("2026-12-23T12:34:56.000Z")
 const TEST_USERNAME = USER.username

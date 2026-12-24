@@ -2,8 +2,8 @@ import * as React from "react"
 import { FitAddon } from "@xterm/addon-fit"
 import { Terminal, type ITheme } from "@xterm/xterm"
 
-import type { ResolvedTheme } from "@/lib/theme"
-import type { TerminalEffect } from "@/lib/terminal-shell"
+import type { ResolvedTheme } from "@/lib/system/theme"
+import type { TerminalEffect } from "@/lib/terminal/terminal-shell"
 import { useTerminalStore } from "@/store/terminal"
 
 type UseXtermOptions = {
@@ -73,6 +73,12 @@ function readActiveTheme(): ResolvedTheme {
   return document.documentElement.classList.contains("dark") ? "dark" : "light"
 }
 
+/**
+ * Mounts an xterm instance for a terminal window and binds it to the store.
+ * Replays the persisted transcript, forwards raw input to the pure shell,
+ * re-themes on light/dark changes, and re-fits on resize/font load. Returns the
+ * container ref to attach to the DOM.
+ */
 export function useXterm({
   windowId,
   username,

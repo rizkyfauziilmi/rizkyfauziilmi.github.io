@@ -2,6 +2,7 @@ import * as React from "react"
 
 import { ThemeProviderContext } from "@/features/theme/theme-context"
 
+/** Returns the current theme and setter from `ThemeProvider`; throws outside the provider. */
 export const useTheme = () => {
   const context = React.useContext(ThemeProviderContext)
 
