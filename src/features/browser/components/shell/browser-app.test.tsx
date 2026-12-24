@@ -81,6 +81,12 @@ async function renderBrowser(
   return result
 }
 
+async function renderBrowserApp(windowId: string) {
+  const result = render(<BrowserApp windowId={windowId} />)
+  await act(async () => {})
+  return result
+}
+
 async function renderConnectedBrowser(
   session: BrowserSession,
   wifi = true,
@@ -476,7 +482,7 @@ describe("BrowserApp", () => {
     useBrowserStore.setState({
       visitedPages: { [windowId]: { [KSE_HOME_URL]: true } },
     })
-    render(<BrowserApp windowId={windowId} />)
+    await renderBrowserApp(windowId)
 
     expect(await screen.findByText("Kyra Search Engine")).toBeInTheDocument()
     expect(useBrowserStore.getState().sessions[windowId]?.tabs[0].id).toBe(
@@ -497,7 +503,7 @@ describe("BrowserApp", () => {
         [windowId]: { [KSE_HOME_URL]: true },
       },
     }))
-    render(<BrowserApp windowId={windowId} />)
+    await renderBrowserApp(windowId)
 
     expect(await screen.findByText("Kyra Search Engine")).toBeInTheDocument()
     expect(useBrowserStore.getState().loads[windowId]).toEqual({
@@ -507,7 +513,7 @@ describe("BrowserApp", () => {
 
   it("marks an uncached page visited after its synthetic latency finishes", async () => {
     const windowId = "uncached-browser"
-    render(<BrowserApp windowId={windowId} />)
+    await renderBrowserApp(windowId)
 
     expect(await screen.findByText("Kyra Search Engine")).toBeInTheDocument()
     expect(
@@ -526,7 +532,7 @@ describe("BrowserApp", () => {
         [windowId]: { [KSE_HOME_URL]: true },
       },
     }))
-    render(<BrowserApp windowId={windowId} />)
+    await renderBrowserApp(windowId)
 
     expect(await screen.findByText("KSE network offline")).toBeInTheDocument()
     expect(useBrowserStore.getState().loads[windowId]).toEqual({

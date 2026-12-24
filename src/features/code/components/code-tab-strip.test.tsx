@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 
 import { CodeTabStrip } from "@/features/code/components/code-tab-strip"
 
 describe("CodeTabStrip", () => {
-  it("renders open tabs, selects files, closes tabs, and skips stale paths", () => {
+  it("renders open tabs, selects files, closes tabs, and skips stale paths", async () => {
     const onSelectFile = vi.fn()
     const onCloseFile = vi.fn()
 
@@ -16,6 +16,7 @@ describe("CodeTabStrip", () => {
         onCloseFile={onCloseFile}
       />
     )
+    await act(async () => {})
 
     expect(
       screen.getByRole("tablist", { name: "Open files" })

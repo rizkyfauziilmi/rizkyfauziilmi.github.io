@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import {
@@ -162,9 +162,11 @@ describe("SessionActionsOverlay", () => {
       fireEvent.keyDown(window, { key: "s" })
       expect(onShutdown).toHaveBeenCalledTimes(2)
 
-      vi.advanceTimersByTime(1000)
-      vi.setSystemTime(new Date("2026-01-01T09:01:00"))
-      vi.advanceTimersByTime(1000)
+      act(() => {
+        vi.advanceTimersByTime(1000)
+        vi.setSystemTime(new Date("2026-01-01T09:01:00"))
+        vi.advanceTimersByTime(1000)
+      })
       expect(screen.getByText(/9:0[01] AM/)).toBeInTheDocument()
     } finally {
       vi.useRealTimers()

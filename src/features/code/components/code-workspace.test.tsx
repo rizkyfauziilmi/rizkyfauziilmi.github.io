@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type * as React from "react"
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 
 import { CodeWorkspace } from "@/features/code/components/code-workspace"
 import {
@@ -121,7 +121,7 @@ vi.mock("@/components/ui/resizable", () => ({
   ResizableHandle: () => <div data-slot="resizable-handle" />,
 }))
 
-function renderWorkspace(
+async function renderWorkspace(
   session: EditorSession,
   options: { focused?: boolean } = {}
 ) {
@@ -142,14 +142,18 @@ function renderWorkspace(
     onPanelSizeChange: vi.fn(),
   }
   const result = render(<CodeWorkspace {...props} />)
+  await act(async () => {})
   return { ...result, props }
 }
 
 describe("CodeWorkspace", () => {
-  it("toggles the terminal with Ctrl+Backquote only while focused", () => {
-    const { props, rerender } = renderWorkspace(createInitialEditorSession(), {
-      focused: false,
-    })
+  it("toggles the terminal with Ctrl+Backquote only while focused", async () => {
+    const { props, rerender } = await renderWorkspace(
+      createInitialEditorSession(),
+      {
+        focused: false,
+      }
+    )
 
     fireEvent.keyDown(window, { code: "Backquote", ctrlKey: true })
     expect(props.onTerminalOpenChange).not.toHaveBeenCalled()
@@ -185,19 +189,21 @@ describe("CodeWorkspace", () => {
     fireEvent.keyDown(window, { code: "KeyK", ctrlKey: true })
     expect(props.onTerminalOpenChange).toHaveBeenCalledTimes(1)
 
-    rerender(
-      <CodeWorkspace
-        {...props}
-        focused
-        session={{ ...createInitialEditorSession(), terminalOpen: true }}
-      />
-    )
+    await act(async () => {
+      rerender(
+        <CodeWorkspace
+          {...props}
+          focused
+          session={{ ...createInitialEditorSession(), terminalOpen: true }}
+        />
+      )
+    })
     fireEvent.keyDown(window, { code: "Backquote", ctrlKey: true })
     expect(props.onTerminalOpenChange).toHaveBeenLastCalledWith(false)
   })
 
   it("renders terminal split panes with existing and fallback sizes", async () => {
-    const { props, rerender } = renderWorkspace(
+    const { props, rerender } = await renderWorkspace(
       {
         ...createInitialEditorSession(),
         terminalOpen: true,
@@ -267,7 +273,7 @@ describe("CodeWorkspace", () => {
   })
 
   it("wires terminal controls and closes the panel", async () => {
-    const { props } = renderWorkspace({
+    const { props } = await renderWorkspace({
       ...createInitialEditorSession(),
       terminalOpen: true,
       terminals: ["terminal-1", "terminal-2"],
@@ -308,8 +314,8 @@ describe("CodeWorkspace", () => {
     expect(props.onCloseTerminal).toHaveBeenCalledWith("terminal-1")
   })
 
-  it("resets markdown preview on file actions and toggles wrap locally", () => {
-    const { props, rerender } = renderWorkspace({
+  it("resets markdown preview on file actions and toggles wrap locally", async () => {
+    const { props, rerender } = await renderWorkspace({
       ...createInitialEditorSession(),
       openFiles: ["README.md", "profile.ts"],
       activeFileId: "README.md",
@@ -367,8 +373,8 @@ describe("CodeWorkspace", () => {
     expect(props.onOpenFile).toHaveBeenLastCalledWith("README.md")
   })
 
-  it("uses singular line counts for single-line files", () => {
-    renderWorkspace({
+  it("uses singular line counts for single-line files", async () => {
+    await renderWorkspace({
       ...createInitialEditorSession(),
       openFiles: ["single-line.txt"],
       activeFileId: "single-line.txt",
@@ -377,8 +383,10 @@ describe("CodeWorkspace", () => {
     expect(screen.getByText("1 line")).toBeInTheDocument()
   })
 
-  it("persists resizable panel changes for explorer and terminal panels", () => {
-    const { props, rerender } = renderWorkspace(createInitialEditorSession())
+  it("persists resizable panel changes for explorer and terminal panels", async () => {
+    const { props, rerender } = await renderWorkspace(
+      createInitialEditorSession()
+    )
 
     const outer = "horizontal-code-explorer-code-main"
     fireEvent.click(screen.getByTestId(`fallback-${outer}`))
@@ -395,12 +403,14 @@ describe("CodeWorkspace", () => {
     fireEvent.click(screen.getByTestId(`fallback-${inner}`))
     expect(props.onPanelSizeChange).toHaveBeenCalledTimes(callsAfterExplorer)
 
-    rerender(
-      <CodeWorkspace
-        {...props}
-        session={{ ...createInitialEditorSession(), terminalOpen: true }}
-      />
-    )
+    await act(async () => {
+      rerender(
+        <CodeWorkspace
+          {...props}
+          session={{ ...createInitialEditorSession(), terminalOpen: true }}
+        />
+      )
+    })
     fireEvent.click(screen.getByTestId(`fallback-${inner}`))
     expect(props.onPanelSizeChange).toHaveBeenLastCalledWith("terminal", 28)
 

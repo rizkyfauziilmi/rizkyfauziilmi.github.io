@@ -129,8 +129,10 @@ describe("useAutoLock", () => {
     const { rerender } = renderHook(() => useAutoLock())
     expect(window.localStorage.getItem("auto-lock-activity")).toBeNull()
 
-    setScreen("desktop")
-    useSettingsStore.setState({ caffeine: true })
+    act(() => {
+      setScreen("desktop")
+      useSettingsStore.setState({ caffeine: true })
+    })
     rerender()
 
     act(() => {
@@ -147,8 +149,8 @@ describe("useAutoLock", () => {
 
     act(() => {
       vi.advanceTimersByTime(5000)
+      useSettingsStore.setState({ caffeine: false })
     })
-    useSettingsStore.setState({ caffeine: false })
     rerender()
 
     expect(window.localStorage.getItem("auto-lock-activity")).toBe(

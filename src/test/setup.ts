@@ -25,6 +25,15 @@ if (typeof window !== "undefined") {
   if (typeof Element.prototype.scrollIntoView !== "function") {
     Element.prototype.scrollIntoView = () => undefined
   }
+
+  // jsdom logs "Not implemented" for these browser APIs. Motion only restores
+  // document scroll while measuring layout, and xterm tolerates a null 2D
+  // canvas context when canvas rendering is unavailable.
+  window.scrollTo = () => undefined
+  Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+    configurable: true,
+    value: () => null,
+  })
 }
 
 if (typeof globalThis.ResizeObserver === "undefined") {
