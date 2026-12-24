@@ -124,4 +124,20 @@ describe("terminal store", () => {
     useWindowStore.getState().resetWindows()
     expect(useTerminalStore.getState().sessions).toEqual({})
   })
+
+  it("ignores input and removals for missing sessions", () => {
+    const windowId = openTerminal()
+    useTerminalStore.getState().ensureSession(windowId, USER.username)
+
+    expect(
+      useTerminalStore
+        .getState()
+        .processInput("missing", "echo hi\r", { theme: "dark" })
+    ).toBeNull()
+
+    const before = useTerminalStore.getState().sessions
+    useTerminalStore.getState().removeSessions([])
+    useTerminalStore.getState().removeSessions(["missing"])
+    expect(useTerminalStore.getState().sessions).toBe(before)
+  })
 })

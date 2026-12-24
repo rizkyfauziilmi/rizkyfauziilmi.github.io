@@ -342,4 +342,236 @@ describe("terminal shell", () => {
     expect(capped.endsWith("tail")).toBe(true)
     expect(capped.startsWith("\x1b[0m")).toBe(true)
   })
+
+  it("trims transcripts without newline boundaries", () => {
+    const initial = "x".repeat(MAX_TRANSCRIPT_LENGTH + 5)
+    const capped = appendTranscript(initial, "tail")
+
+    expect(capped.startsWith("\x1b[0m")).toBe(true)
+    expect(capped).toContain("tail")
+    expect(capped.length).toBeLessThan(initial.length + 4)
+  })
+
+  it("handles cursor movement, home/end, delete, and CRLF pastes", () => {
+    let state = type(createInitialShellState(), "abcd").state
+    state = type(state, "\x1b[D\x1b[D").state
+    expect(state.cursor).toBe(2)
+
+    state = type(state, "\x1b[H\x1b[1~").state
+    expect(state.cursor).toBe(0)
+
+    state = type(state, "\x1b[F").state
+    expect(state.cursor).toBe(4)
+
+    state = type(state, "\x1b[H\x1b[4~").state
+    expect(state.cursor).toBe(4)
+
+    state = type(state, "\x1b[D\x1b[D\x1b[3~").state
+    expect(state.buffer).toBe("abd")
+    expect(state.cursor).toBe(2)
+
+    state = type(state, "\x1b[F\x1b[3~").state
+    expect(state.buffer).toBe("abd")
+
+    state = type(state, "\x1b[H\x1b[D").state
+    expect(state.cursor).toBe(0)
+
+    const pasted = type(state, "echo hi\r\necho bye\r")
+    expect(pasted.state.buffer).toBe("")
+    expect(pasted.output).toContain("hi")
+    expect(pasted.output).toContain("bye")
+  })
+
+  it("tracks draft and boundary history navigation", () => {
+    const empty = type(createInitialShellState(), "\x1b[A\x1b[B")
+    expect(empty.output).toBe("")
+    expect(empty.state).toEqual(createInitialShellState())
+
+    let state = run(createInitialShellState(), "echo one").state
+    state = run(state, "echo two").state
+    state = type(state, "draft").state
+
+    state = type(state, "\x1b[A").state
+    expect(state.buffer).toBe("echo two")
+    state = type(state, "\x1b[A").state
+    expect(state.buffer).toBe("echo one")
+    state = type(state, "\x1b[A").state
+    expect(state.buffer).toBe("echo one")
+
+    state = type(state, "\x1b[B").state
+    expect(state.buffer).toBe("echo two")
+    state = type(state, "\x1b[B").state
+    expect(state.buffer).toBe("draft")
+    expect(state.historyIndex).toBeNull()
+    state = type(state, "\x1b[B").state
+    expect(state.buffer).toBe("draft")
+  })
+
+  it("completes unique commands and lists ambiguous or missing matches", () => {
+    let result = type(createInitialShellState(), "whoa\t")
+    expect(result.state.buffer).toBe("whoami ")
+
+    result = type(createInitialShellState(), "zz\t")
+    expect(result.state.buffer).toBe("zz")
+    expect(result.output).not.toContain("\n")
+
+    result = type(createInitialShellState(), "c\t")
+    expect(result.state.buffer).toBe("c")
+    expect(result.output).toContain("cat")
+    expect(result.output).toContain("clear")
+
+    result = type(createInitialShellState(), "echo x\t")
+    expect(result.state.buffer).toBe("echo x")
+    expect(result.output).not.toContain("\n")
+  })
+
+  it("skips OSC terminators and strips unsupported escapes", () => {
+    expect(
+      type(createInitialShellState(), "a\x1b]0;title\x1b\\b").state.buffer
+    ).toBe("ab")
+    expect(type(createInitialShellState(), "a\x1bOb").state.buffer).toBe("ab")
+    expect(type(createInitialShellState(), "a\x1b").state.buffer).toBe("a")
+    expect(type(createInitialShellState(), "a\x1b[").state.buffer).toBe("a")
+    expect(type(createInitialShellState(), "abc\x03de").state.buffer).toBe("de")
+  })
+
+  it("caps the prompt buffer length", () => {
+    const result = type(createInitialShellState(), "a".repeat(2005))
+    expect(result.state.buffer).toHaveLength(2000)
+  })
+
+  it("supports additional shell commands and error branches", () => {
+    const history = run(createInitialShellState(), "history")
+    expect(stripAnsi(history.output)).toContain("history")
+    let state = history.state
+    let result = run(state, "ls skills/")
+    expect(result.output).toContain("frontend.json")
+    state = result.state
+
+    result = run(state, "ls README")
+    expect(result.output).toContain("README")
+    state = result.state
+
+    result = run(state, "ls nope")
+    expect(result.output).toContain("cannot access 'nope'")
+    state = result.state
+
+    result = run(state, "cat")
+    expect(result.output).toContain("cat: missing file operand")
+    state = result.state
+
+    result = run(state, "skills")
+    expect(result.output).toContain("Frontend")
+    state = result.state
+
+    result = run(state, "skills --category FRONTEND")
+    expect(result.output).toContain("React")
+    state = result.state
+
+    result = run(state, "sudo please rm -rf /")
+    expect(result.output).toContain("nice try")
+    state = result.state
+
+    result = run(state, "rm file")
+    expect(result.output).toContain("Read-only file system")
+    state = result.state
+
+    result = run(state, "coffee")
+    expect(result.output).toContain("caffeinated")
+    state = result.state
+
+    const fortune = run(state, "fortune")
+    const fortunes = [
+      "Ship small. Ship often. Drink water.",
+      "There is no place like ~",
+      "A clean desk is a sign of a stolen monitor.",
+      "It works on my machine. That is why it is called a portfolio.",
+    ]
+    expect(fortunes.some((entry) => fortune.output.includes(entry))).toBe(true)
+  })
+
+  it("tokenizes empty quoted strings and unclosed quotes", () => {
+    expect(tokenizeTerminalInput('echo "" ""tail')).toEqual([
+      "echo",
+      "",
+      "tail",
+    ])
+    expect(tokenizeTerminalInput('echo "open')).toEqual(["echo", "open"])
+  })
+
+  it("reports zero uptime when no start time is supplied", () => {
+    const result = handleTerminalInput(
+      createInitialShellState(),
+      "neofetch\r",
+      {
+        now: FIXED_NOW,
+        username: TEST_USERNAME,
+        theme: "dark",
+      }
+    )
+    expect(stripAnsi(result.output)).toContain("Uptime: 0s")
+  })
+
+  it("moves right, ignores backspace at the start, and handles blank repeats", () => {
+    const state = type(createInitialShellState(), "abc\x1b[H\x1b[C").state
+    expect(state.cursor).toBe(1)
+
+    const backspace = type(createInitialShellState(), "\x7f")
+    expect(backspace.state).toEqual(createInitialShellState())
+    expect(backspace.output).toBe("")
+
+    const blank = type(createInitialShellState(), "\r")
+    expect(blank.state.history).toEqual([])
+    expect(stripAnsi(blank.output)).toContain("$ ")
+
+    const repeated = run(
+      run(createInitialShellState(), "echo one").state,
+      "echo one"
+    )
+    expect(repeated.state.history).toEqual(["echo one"])
+  })
+
+  it("handles leading whitespace, missing arguments, and ambient clock fallbacks", () => {
+    expect(tokenizeTerminalInput("   ")).toEqual([])
+    expect(tokenizeTerminalInput("  echo   'hi there'  ")).toEqual([
+      "echo",
+      "hi there",
+    ])
+
+    const context = { username: TEST_USERNAME, theme: "dark" as const }
+    const theme = handleTerminalInput(
+      createInitialShellState(),
+      "theme\r",
+      context
+    )
+    expect(theme.output).toContain("usage: theme")
+
+    const open = handleTerminalInput(
+      createInitialShellState(),
+      "open\r",
+      context
+    )
+    expect(open.output).toContain("open: unknown app '?'")
+
+    const neofetch = handleTerminalInput(
+      createInitialShellState(),
+      "neofetch\r",
+      context
+    )
+    expect(neofetch.output).toContain("Uptime")
+
+    const fortune = handleTerminalInput(
+      createInitialShellState(),
+      "fortune\r",
+      context
+    )
+    expect(stripAnsi(fortune.output).length).toBeGreaterThan(0)
+
+    const date = handleTerminalInput(
+      createInitialShellState(),
+      "date\r",
+      context
+    )
+    expect(date.output).toContain("UTC")
+  })
 })
