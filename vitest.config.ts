@@ -9,6 +9,11 @@ export default mergeConfig(
       globals: true,
       include: ["src/**/*.test.{ts,tsx}"],
       setupFiles: ["./src/test/setup.ts"],
+      coverage: {
+        provider: "v8",
+        include: ["src/**/*.{ts,tsx}"],
+        exclude: ["src/components/ui/**", "src/main.tsx"],
+      },
     },
   })
 )
