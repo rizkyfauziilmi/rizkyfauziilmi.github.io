@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -34,6 +35,15 @@ const existing: UserWallpaper = {
   filename: "wp-file",
   size: 4,
   createdAt: 1,
+}
+
+const second: UserWallpaper = {
+  id: "wp-2",
+  name: "second.png",
+  mime: "image/png",
+  filename: "wp-file-2",
+  size: 4,
+  createdAt: 2,
 }
 
 function renderSettings() {
@@ -104,16 +114,18 @@ describe("SettingsApp", () => {
     expect(window.localStorage.getItem("theme")).toBe("dark")
   })
 
-  it("lists both built-in wallpapers and selects them", async () => {
+  it("lists system and built-in wallpapers and selects them", async () => {
     const user = userEvent.setup()
     renderSettings()
 
     expect(
       screen.getByRole("heading", { name: "Wallpaper" })
     ).toBeInTheDocument()
+    const system = screen.getByRole("button", { name: "Default System" })
     const light = screen.getByRole("button", { name: "Default Light" })
     const dark = screen.getByRole("button", { name: "Default Dark" })
-    expect(light).toHaveAttribute("aria-pressed", "true")
+    expect(system).toHaveAttribute("aria-pressed", "true")
+    expect(light).toHaveAttribute("aria-pressed", "false")
     expect(dark).toHaveAttribute("aria-pressed", "false")
     expect(
       screen.queryByRole("button", { name: /^Delete / })
@@ -131,6 +143,42 @@ describe("SettingsApp", () => {
     await user.click(light)
     expect(useWallpapersStore.getState().selectedId).toBe("default-light")
     expect(light).toHaveAttribute("aria-pressed", "true")
+
+    await user.click(system)
+    expect(useWallpapersStore.getState().selectedId).toBe("default-system")
+    expect(system).toHaveAttribute("aria-pressed", "true")
+    expect(light).toHaveAttribute("aria-pressed", "false")
+  })
+
+  it("previews the active wallpaper in both theme cards unless the system option is selected", async () => {
+    const user = userEvent.setup()
+    renderSettings()
+
+    const light = screen.getByRole("button", { name: "Light" })
+    const dark = screen.getByRole("button", { name: "Dark" })
+    const lightPreview = light.firstElementChild as HTMLElement
+    const darkPreview = dark.firstElementChild as HTMLElement
+    expect(lightPreview.style.backgroundImage).toContain("/orb-light.webp")
+    expect(darkPreview.style.backgroundImage).toContain("/orb-dark.png")
+
+    await user.click(screen.getByRole("button", { name: "Default Dark" }))
+    expect(lightPreview.style.backgroundImage).toContain("/orb-dark.png")
+    expect(darkPreview.style.backgroundImage).toContain("/orb-dark.png")
+
+    await user.click(screen.getByRole("button", { name: "Default System" }))
+    expect(lightPreview.style.backgroundImage).toContain("/orb-light.webp")
+    expect(darkPreview.style.backgroundImage).toContain("/orb-dark.png")
+
+    act(() => {
+      useWallpapersStore.setState({
+        selectedId: "wp-1",
+        wallpapers: [existing],
+      })
+    })
+    await waitFor(() =>
+      expect(lightPreview.style.backgroundImage).toContain("blob:wallpaper")
+    )
+    expect(darkPreview.style.backgroundImage).toContain("blob:wallpaper")
   })
 
   it("uploads a wallpaper, stores it in OPFS, and lets the user select it", async () => {
@@ -257,7 +305,7 @@ describe("SettingsApp", () => {
       expect(useWallpapersStore.getState().wallpapers).toEqual([])
     )
     expect(opfsMock.deleteWallpaperFile).toHaveBeenCalledWith("wp-file")
-    expect(useWallpapersStore.getState().selectedId).toBeNull()
+    expect(useWallpapersStore.getState().selectedId).toBe("default-system")
     expect(
       screen.queryByRole("button", { name: "banner.png" })
     ).not.toBeInTheDocument()
@@ -290,6 +338,113 @@ describe("SettingsApp", () => {
     expect(
       screen.getByRole("button", { name: "Delete banner.png" })
     ).toBeEnabled()
+  })
+
+  it("places fit and slideshow controls before the wallpaper cards", () => {
+    renderSettings()
+
+    const fit = screen.getByRole("heading", { name: "Fit" })
+    const slideshow = screen.getByRole("heading", { name: "Slideshow" })
+    const systemCard = screen.getByRole("button", { name: "Default System" })
+
+    expect(
+      fit.compareDocumentPosition(systemCard) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    expect(
+      slideshow.compareDocumentPosition(systemCard) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it("switches wallpaper fit modes from the fit picker", async () => {
+    const user = userEvent.setup()
+    renderSettings()
+
+    expect(screen.getByRole("heading", { name: "Fit" })).toBeInTheDocument()
+    const cover = screen.getByRole("button", { name: "Cover" })
+    const stretch = screen.getByRole("button", { name: "Stretch" })
+    expect(cover).toHaveAttribute("aria-pressed", "true")
+    expect(stretch).toHaveAttribute("aria-pressed", "false")
+
+    await user.click(stretch)
+    expect(useWallpapersStore.getState().fit).toBe("stretch")
+    expect(stretch).toHaveAttribute("aria-pressed", "true")
+    expect(cover).toHaveAttribute("aria-pressed", "false")
+
+    const light = screen.getByRole("button", { name: "Light" })
+    expect((light.firstElementChild as HTMLElement).style.backgroundSize).toBe(
+      "100% 100%"
+    )
+  })
+
+  it("disables slideshow controls until at least two user wallpapers exist", async () => {
+    const user = userEvent.setup()
+    renderSettings()
+
+    const toggle = screen.getByRole("switch", {
+      name: "Wallpaper slideshow",
+    })
+    expect(toggle).toHaveAttribute("aria-disabled", "true")
+    expect(
+      screen.getByText("Upload at least 2 wallpapers to enable slideshow.")
+    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "15s" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "30s" })).toBeDisabled()
+    expect(screen.getByRole("timer")).toHaveTextContent("Off")
+
+    await act(async () => {
+      useWallpapersStore.setState({
+        selectedId: "wp-1",
+        wallpapers: [existing],
+      })
+    })
+    expect(toggle).toHaveAttribute("aria-disabled", "true")
+    expect(
+      screen.getByText("Upload at least 2 wallpapers to enable slideshow.")
+    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "1m" })).toBeDisabled()
+    expect(screen.getByRole("timer")).toHaveTextContent("Off")
+
+    await act(async () => {
+      useWallpapersStore.setState({
+        selectedId: "wp-1",
+        wallpapers: [existing, second],
+      })
+    })
+    await waitFor(() =>
+      expect(toggle).not.toHaveAttribute("aria-disabled", "true")
+    )
+    expect(
+      screen.getByText("Rotate your uploaded wallpapers automatically.")
+    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "1m" })).toBeEnabled()
+
+    await user.click(toggle)
+    expect(useWallpapersStore.getState()).toMatchObject({
+      slideshowEnabled: true,
+      selectedId: "wp-1",
+    })
+    expect(useWallpapersStore.getState().nextSlideAt).toEqual(
+      expect.any(Number)
+    )
+    expect(toggle).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByRole("timer")).toHaveTextContent(
+      /Next wallpaper in 0:(29|30)/
+    )
+
+    await user.click(screen.getByRole("button", { name: "1m" }))
+    expect(useWallpapersStore.getState().slideshowIntervalMs).toBe(60_000)
+    expect(screen.getByRole("button", { name: "1m" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
+
+    await user.click(toggle)
+    expect(useWallpapersStore.getState()).toMatchObject({
+      slideshowEnabled: false,
+      nextSlideAt: null,
+    })
+    expect(screen.getByRole("timer")).toHaveTextContent("Off")
   })
 })
 

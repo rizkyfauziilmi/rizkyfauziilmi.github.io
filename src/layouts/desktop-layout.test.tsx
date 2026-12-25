@@ -110,4 +110,57 @@ describe("DesktopLayout", () => {
 
     unmount()
   })
+
+  it("resolves the system wallpaper per theme and applies the selected fit", () => {
+    useWallpapersStore.setState({
+      selectedId: "default-system",
+      fit: "contain",
+    })
+
+    const { container, unmount } = renderShell()
+    const root = container.firstElementChild as HTMLElement
+
+    expect(root.style.backgroundImage).toContain("/orb-light.webp")
+    expect(root.style.backgroundSize).toBe("contain")
+    expect(root.style.backgroundRepeat).toBe("no-repeat")
+    expect(root.style.backgroundPosition).toBe("center center")
+    unmount()
+
+    window.localStorage.setItem("theme", "dark")
+    const darkRender = renderShell()
+    const darkRoot = darkRender.container.firstElementChild as HTMLElement
+    expect(darkRoot.style.backgroundImage).toContain("/orb-dark.png")
+    darkRender.unmount()
+  })
+
+  it("advances the user wallpaper slideshow on its interval", async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(10_000)
+    const second: UserWallpaper = {
+      id: "wp-2",
+      name: "second.png",
+      mime: "image/png",
+      filename: "wp-2-file",
+      size: 4,
+      createdAt: 2,
+    }
+    useWallpapersStore.setState({
+      wallpapers: [wallpaper, second],
+      selectedId: "wp-1",
+      slideshowEnabled: true,
+      slideshowIntervalMs: 15_000,
+      nextSlideAt: 25_000,
+    })
+    opfsMock.readWallpaperFile.mockResolvedValue(new Blob(["x"]))
+
+    const { unmount } = renderShell()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_000)
+    })
+    expect(useWallpapersStore.getState().selectedId).toBe("wp-2")
+    expect(useWallpapersStore.getState().nextSlideAt).toBe(40_000)
+
+    unmount()
+    vi.useRealTimers()
+  })
 })

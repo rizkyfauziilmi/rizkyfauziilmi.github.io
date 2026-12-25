@@ -43,7 +43,7 @@
 - **Desktop shell** — Provides a desktop workspace with wallpaper, top bar, dock, and window management.
 - **Control center** — Offers quick controls for network, appearance, audio, power, system status, and a single-instance Settings window.
 - **Theme & OSD** — Supports light, dark, and system themes with night light, brightness, and setting notifications.
-- **Settings** — Opens the single-instance Settings window with Appearance controls for Light/Dark previews, built-in wallpapers, and user wallpapers stored in OPFS (upload, select, and delete with confirmation).
+- **Settings** — Opens the single-instance Settings window with Appearance controls for Light/Dark previews, built-in/system wallpapers, user wallpapers stored in OPFS (upload, select, and delete with confirmation), wallpaper fit modes, and a user-wallpaper slideshow (requires at least two user wallpapers) with adjustable interval and countdown.
 - **Browser (KSE)** — Simulates a search browser with tabs, project pages, and offline error pages.
 - **Browser extras** — Adds fake latency, an offline Snake game, and playful search actions.
 - **Code** — Provides a virtual editor with file explorer, syntax highlighting, and integrated terminals.
@@ -112,12 +112,12 @@ src/
     music/           track list, footer media player, queue sidebar, and compact sheet panel
     osd/             unified setting-change and Now Playing OSD
     session/         lock, logout, shutdown, auto-lock, session actions host (screens, actions components)
-    settings/        Settings rail and Appearance page with theme previews, wallpapers, upload, and delete
+    settings/        Settings rail and Appearance page with theme previews, wallpapers, fit modes, slideshow, upload, and delete
     terminal/        lazy xterm.js easter egg
     theme/           night light, brightness
     top-bar/         top bar with status and control-center components (quick settings, Wi-Fi panel)
     window-manager/  window layer, drag/resize/restore hooks; lib/resize-config
-  hooks/             shared hooks (`use-mobile`, `use-xterm`, `use-theme`, `use-terminal-host`, `use-wallpaper-url`)
+  hooks/             shared hooks (`use-mobile`, `use-xterm`, `use-theme`, `use-terminal-host`, `use-wallpaper-url`, `use-wallpaper-slideshow`, `use-countdown`)
   layouts/           desktop shell composition and lazy app content registry
   lib/               framework-free domain logic shared across features and stores
     browser/         browser, projects
@@ -130,7 +130,7 @@ src/
     skills/          skill data and generated JSON/YAML/Markdown files
     system/          network, theme
     terminal/        terminal shell
-    wallpapers/      built-in catalog, validation, and OPFS storage helpers
+    wallpapers/      built-in/system catalog, fit modes, slideshow helpers, persisted state, validation, and OPFS storage helpers
     window/          apps, window geometry/layout
     utils.ts         shared `cn` helper
   store/             Zustand stores and persistence (`settings`, `windows`, `session`, `browser`, `editor`, `terminal`, `library`, `mail`, `music`, `music-playback`, `wallpapers`, `storage`)

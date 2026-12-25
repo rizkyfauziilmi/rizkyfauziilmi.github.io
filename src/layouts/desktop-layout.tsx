@@ -10,9 +10,11 @@ import { NightLight } from "@/features/theme/components/night-light"
 import { TopBar } from "@/features/top-bar/components/top-bar"
 import { WindowLayer } from "@/features/window-manager/components/window-layer"
 import { useTheme } from "@/hooks/use-theme"
+import { useWallpaperSlideshow } from "@/hooks/use-wallpaper-slideshow"
 import { useWallpaperUrl } from "@/hooks/use-wallpaper-url"
 import { renderAppContent } from "@/layouts/app-content"
-import { getActiveWallpaperId } from "@/lib/wallpapers/catalog"
+import { resolveWallpaperId } from "@/lib/wallpapers/catalog"
+import { getWallpaperFitStyle } from "@/lib/wallpapers/fit"
 import { useSessionStore } from "@/store/session"
 import { useWallpapersStore } from "@/store/wallpapers"
 
@@ -26,7 +28,8 @@ export function DesktopLayout() {
   const { resolvedTheme } = useTheme()
   const selectedId = useWallpapersStore((state) => state.selectedId)
   const wallpapers = useWallpapersStore((state) => state.wallpapers)
-  const activeWallpaperId = getActiveWallpaperId(
+  const fit = useWallpapersStore((state) => state.fit)
+  const activeWallpaperId = resolveWallpaperId(
     selectedId,
     wallpapers,
     resolvedTheme
@@ -35,13 +38,15 @@ export function DesktopLayout() {
 
   useAutoLock()
   useShutdownSite()
+  useWallpaperSlideshow()
 
   return (
     <div
-      className="flex h-svh w-full flex-col overflow-hidden bg-background bg-[image:var(--wallpaper)] bg-cover bg-center p-2 text-foreground sm:p-3"
-      style={
-        wallpaperUrl ? { backgroundImage: `url("${wallpaperUrl}")` } : undefined
-      }
+      className="flex h-svh w-full flex-col overflow-hidden bg-background bg-[image:var(--wallpaper)] p-2 text-foreground sm:p-3"
+      style={{
+        ...getWallpaperFitStyle(fit),
+        ...(wallpaperUrl ? { backgroundImage: `url("${wallpaperUrl}")` } : {}),
+      }}
     >
       <MusicPlaybackHost />
       <div

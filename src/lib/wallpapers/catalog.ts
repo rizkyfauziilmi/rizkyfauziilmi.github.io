@@ -1,9 +1,13 @@
 import type { ResolvedTheme } from "@/lib/system/theme"
 
-export type BuiltinWallpaperId = "default-light" | "default-dark"
+export type ConcreteBuiltinWallpaperId = "default-light" | "default-dark"
+export type BuiltinWallpaperId = "default-system" | ConcreteBuiltinWallpaperId
+
+/** Selection id that follows the active resolved theme. */
+export const SYSTEM_WALLPAPER_ID = "default-system" satisfies BuiltinWallpaperId
 
 export type BuiltinWallpaper = {
-  id: BuiltinWallpaperId
+  id: ConcreteBuiltinWallpaperId
   label: string
   url: string
 }
@@ -17,7 +21,7 @@ export type UserWallpaper = {
   createdAt: number
 }
 
-/** Built-in wallpapers shown before any user uploads. */
+/** Built-in file wallpapers; the system option resolves to one of these. */
 export const BUILTIN_WALLPAPERS: [BuiltinWallpaper, BuiltinWallpaper] = [
   {
     id: "default-light",
@@ -31,36 +35,52 @@ export const BUILTIN_WALLPAPERS: [BuiltinWallpaper, BuiltinWallpaper] = [
   },
 ]
 
-const BUILTIN_IDS = new Set<string>(
-  BUILTIN_WALLPAPERS.map((wallpaper) => wallpaper.id)
-)
+const THEME_DEFAULT_URLS: Record<ResolvedTheme, string> = {
+  light: BUILTIN_WALLPAPERS[0].url,
+  dark: BUILTIN_WALLPAPERS[1].url,
+}
 
-/** Returns whether an id belongs to a built-in wallpaper. */
+const BUILTIN_IDS = new Set<string>([
+  SYSTEM_WALLPAPER_ID,
+  ...BUILTIN_WALLPAPERS.map((wallpaper) => wallpaper.id),
+])
+
+/** Returns whether an id belongs to a built-in wallpaper option. */
 export function isBuiltinWallpaperId(id: string): id is BuiltinWallpaperId {
   return BUILTIN_IDS.has(id)
 }
 
-/** Looks up built-in wallpaper metadata by id. */
+/** Returns whether an id is the theme-following system wallpaper. */
+export function isSystemWallpaperId(id: string) {
+  return id === SYSTEM_WALLPAPER_ID
+}
+
+/** Looks up a concrete built-in wallpaper by id. */
 export function getBuiltinWallpaper(id: string) {
   return BUILTIN_WALLPAPERS.find((wallpaper) => wallpaper.id === id)
 }
 
-/** Resolves the built-in wallpaper that matches the active theme. */
+/** Resolves the concrete built-in wallpaper that matches the active theme. */
 export function getDefaultWallpaperId(
   theme: ResolvedTheme
-): BuiltinWallpaperId {
+): ConcreteBuiltinWallpaperId {
   return theme === "dark" ? "default-dark" : "default-light"
 }
 
+/** Returns the public URL of the theme's default built-in wallpaper. */
+export function getDefaultWallpaperUrl(theme: ResolvedTheme) {
+  return THEME_DEFAULT_URLS[theme]
+}
+
 /**
- * Resolves the wallpaper to apply: an explicit selection when it still exists,
- * otherwise the default that follows the active theme.
+ * Resolves the stored selection to an option that still exists, falling back
+ * to the theme-following default for null, missing, or unknown ids.
  */
-export function getActiveWallpaperId(
-  selectedId: string | null,
-  wallpapers: UserWallpaper[],
-  theme: ResolvedTheme
-) {
+export function normalizeSelectedWallpaperId(
+  selectedId: string | null | undefined,
+  wallpapers: UserWallpaper[]
+): string {
+  if (selectedId === SYSTEM_WALLPAPER_ID) return SYSTEM_WALLPAPER_ID
   if (
     selectedId &&
     (isBuiltinWallpaperId(selectedId) ||
@@ -68,5 +88,21 @@ export function getActiveWallpaperId(
   ) {
     return selectedId
   }
-  return getDefaultWallpaperId(theme)
+  return SYSTEM_WALLPAPER_ID
+}
+
+/**
+ * Resolves the concrete wallpaper to render: the theme default for the system
+ * option, otherwise the explicit built-in or user wallpaper selection.
+ */
+export function resolveWallpaperId(
+  selectedId: string | null | undefined,
+  wallpapers: UserWallpaper[],
+  theme: ResolvedTheme
+) {
+  const normalized = normalizeSelectedWallpaperId(selectedId, wallpapers)
+  if (isSystemWallpaperId(normalized)) {
+    return getDefaultWallpaperId(theme)
+  }
+  return normalized
 }

@@ -1,7 +1,8 @@
 import { Check, Moon, Sun, type LucideIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { BUILTIN_WALLPAPERS } from "@/lib/wallpapers/catalog"
+import { Skeleton } from "@/components/ui/skeleton"
+import { getWallpaperFitStyle, type WallpaperFit } from "@/lib/wallpapers/fit"
 import type { ResolvedTheme } from "@/lib/system/theme"
 import { cn } from "@/lib/utils"
 
@@ -42,14 +43,12 @@ const THEME_PREVIEWS: Record<ResolvedTheme, ThemePreviewChrome> = {
   },
 }
 
-const PREVIEW_WALLPAPERS: Record<ResolvedTheme, string> = {
-  light: BUILTIN_WALLPAPERS[0].url,
-  dark: BUILTIN_WALLPAPERS[1].url,
-}
-
 type ThemePreviewCardProps = {
   theme: ResolvedTheme
   active: boolean
+  wallpaperUrl: string
+  wallpaperLoading?: boolean
+  fit: WallpaperFit
   onSelect: (theme: ResolvedTheme) => void
 }
 
@@ -57,11 +56,13 @@ type ThemePreviewCardProps = {
 export function ThemePreviewCard({
   theme,
   active,
+  wallpaperUrl,
+  wallpaperLoading = false,
+  fit,
   onSelect,
 }: ThemePreviewCardProps) {
   const preview = THEME_PREVIEWS[theme]
   const Icon = preview.icon
-  const wallpaper = PREVIEW_WALLPAPERS[theme]
 
   return (
     <Button
@@ -77,11 +78,19 @@ export function ThemePreviewCard({
     >
       <div
         className={cn(
-          "relative aspect-[16/10] overflow-hidden rounded-lg border bg-cover bg-center",
+          "relative aspect-[16/10] overflow-hidden rounded-lg border bg-muted",
           preview.previewBorder
         )}
-        style={{ backgroundImage: `url("${wallpaper}")` }}
+        style={{
+          ...getWallpaperFitStyle(fit),
+          ...(wallpaperLoading
+            ? {}
+            : { backgroundImage: `url("${wallpaperUrl}")` }),
+        }}
       >
+        {wallpaperLoading && (
+          <Skeleton className="absolute inset-0 rounded-none" />
+        )}
         <div
           className={cn(
             "absolute inset-x-2 top-2 flex h-4 items-center gap-1 rounded-md px-1.5",
