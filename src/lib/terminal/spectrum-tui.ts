@@ -1,3 +1,4 @@
+import type { RepeatMode } from "@/lib/music/queue"
 import { SPECTRUM_BASELINE } from "@/lib/music/spectrum-meter"
 
 /** Enters xterm's alternate screen buffer with the cursor hidden. */
@@ -6,6 +7,10 @@ export const SPECTRUM_TUI_ENTER = "\x1b[?1049h\x1b[?25l\x1b[2J\x1b[H"
 export const SPECTRUM_TUI_LEAVE = "\x1b[0m\x1b[?25h\x1b[?1049l"
 export const SPECTRUM_TUI_MIN_COLS = 36
 export const SPECTRUM_TUI_MIN_ROWS = 12
+/** Seconds moved by each seek key press. */
+export const SPECTRUM_TUI_SEEK_STEP_SECONDS = 5
+/** Player volume percentage changed by each volume key press. */
+export const SPECTRUM_TUI_VOLUME_STEP = 5
 
 const RESET = "\x1b[0m"
 const MAX_BARS = 48
@@ -25,6 +30,21 @@ const STATUS_COLORS = {
 
 export type SpectrumTuiStatus = keyof typeof STATUS_LABELS
 
+/** Media controls triggered while the spectrum TUI owns terminal input. */
+export type SpectrumTuiControl =
+  | "toggle-play"
+  | "next"
+  | "previous"
+  | "seek-backward"
+  | "seek-forward"
+  | "volume-down"
+  | "volume-up"
+  | "cycle-repeat"
+  | "toggle-shuffle"
+
+/** Parsed terminal input action; `exit` restores the shell screen. */
+export type SpectrumTuiAction = "exit" | SpectrumTuiControl
+
 export type SpectrumTuiView = {
   cols: number
   rows: number
@@ -34,6 +54,10 @@ export type SpectrumTuiView = {
   trackTitle?: string
   trackArtist?: string
   timeLabel?: string
+  /** Player volume percentage, shown in the footer when present. */
+  volume?: number
+  repeat?: RepeatMode
+  shuffle?: boolean
 }
 
 const tone = (code: string, text: string) => `\x1b[${code}m${text}${RESET}`
@@ -67,9 +91,38 @@ export function spectrumTuiBarCount(cols: number): number {
   return Math.max(1, Math.min(MAX_BARS, Math.floor((cols - 1) / 2)))
 }
 
+const KEY_ACTIONS = new Map<string, SpectrumTuiAction>([
+  ["q", "exit"],
+  ["Q", "exit"],
+  ["\x03", "exit"],
+  ["\x1b", "exit"],
+  [" ", "toggle-play"],
+  ["n", "next"],
+  ["N", "next"],
+  ["p", "previous"],
+  ["P", "previous"],
+  ["\x1b[D", "seek-backward"],
+  ["\x1bOD", "seek-backward"],
+  ["\x1b[C", "seek-forward"],
+  ["\x1bOC", "seek-forward"],
+  ["\x1b[B", "volume-down"],
+  ["\x1bOB", "volume-down"],
+  ["\x1b[A", "volume-up"],
+  ["\x1bOA", "volume-up"],
+  ["r", "cycle-repeat"],
+  ["R", "cycle-repeat"],
+  ["s", "toggle-shuffle"],
+  ["S", "toggle-shuffle"],
+])
+
+/** Maps raw xterm input chunks to a spectrum TUI action. */
+export function parseSpectrumTuiInput(data: string): SpectrumTuiAction | null {
+  return KEY_ACTIONS.get(data) ?? null
+}
+
 /** Whether a raw xterm input chunk should close the spectrum TUI. */
 export function isSpectrumTuiExitKey(data: string): boolean {
-  return data === "q" || data === "Q" || data === "\x03" || data === "\x1b"
+  return parseSpectrumTuiInput(data) === "exit"
 }
 
 function centerText(text: string, cols: number): string {
@@ -85,7 +138,7 @@ function renderTooSmall(cols: number, rows: number): string[] {
       text: `${cols}x${rows} - need ${SPECTRUM_TUI_MIN_COLS}x${SPECTRUM_TUI_MIN_ROWS}`,
       code: "2",
     },
-    { text: "q quit", code: "2" },
+    { text: "Space play · q quit", code: "2" },
   ]
   const screen = Array.from({ length: Math.max(0, rows) }, () =>
     " ".repeat(Math.max(0, cols))
@@ -140,13 +193,25 @@ function renderChartRow(
 }
 
 function footerHint(view: SpectrumTuiView, hasTrack: boolean): string {
-  if (view.status === "reduced") {
-    return "Reduced motion: live spectrum off · q quit"
+  if (view.status === "reduced") return "Reduced motion: live spectrum off"
+  if (view.status === "idle" && !hasTrack) return "waiting for Music playback"
+  const parts: string[] = []
+  if (view.volume !== undefined) parts.push(`vol ${Math.round(view.volume)}%`)
+  if (view.repeat !== undefined) parts.push(`repeat ${view.repeat}`)
+  if (view.shuffle !== undefined) {
+    parts.push(view.shuffle ? "shuffle on" : "shuffle off")
   }
-  if (view.status === "idle" && !hasTrack) {
-    return "q quit · waiting for Music playback"
+  return parts.length > 0 ? parts.join(" · ") : "q / Esc / Ctrl+C quit"
+}
+
+function controlsHint(cols: number): string {
+  if (cols >= 80) {
+    return "Space play · n/p track · ←/→ seek · ↑/↓ vol · r repeat · s shuffle · q quit"
   }
-  return "q / Esc / Ctrl+C quit"
+  if (cols >= 64) {
+    return "Space play · n/p track · ←/→ seek · ↑/↓ vol · r/s mode · q quit"
+  }
+  return "Spc play · n/p · ←/→ · q quit"
 }
 
 /**
@@ -175,7 +240,7 @@ export function renderSpectrumTui(view: SpectrumTuiView): string[] {
     .join(" — ")
   const hasTrack = trackName.length > 0
   const trackLine =
-    trackName || "No audio playing — open Music and start a track."
+    trackName || "No audio playing — press Space to play or open Music."
   const trackTone = hasTrack ? "1" : "2"
   screen[1] = styledPair(
     cols,
@@ -207,6 +272,7 @@ export function renderSpectrumTui(view: SpectrumTuiView): string[] {
     "20 Hz - 20 kHz",
     "2"
   )
+  screen[rows - 1] = styledPair(cols, controlsHint(cols), "2", "", "2")
   return screen
 }
 

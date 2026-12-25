@@ -13,6 +13,10 @@ import {
   SpectrumTuiSession,
   type SpectrumTuiMusic,
 } from "@/lib/terminal/spectrum-tui-session"
+import {
+  SPECTRUM_TUI_SEEK_STEP_SECONDS,
+  SPECTRUM_TUI_VOLUME_STEP,
+} from "@/lib/terminal/spectrum-tui"
 import { useMusicPlaybackStore } from "@/store/music-playback"
 import { useMusicStore } from "@/store/music"
 import { useTerminalStore } from "@/store/terminal"
@@ -149,6 +153,9 @@ export function useXterm({
         status: playback.status,
         currentTime: playback.currentTime,
         duration: playback.duration,
+        playerVolume: music.playerVolume,
+        repeat: music.repeat,
+        shuffle: music.shuffle,
         track: track
           ? {
               title: track.title,
@@ -175,6 +182,47 @@ export function useXterm({
           return () => {
             unsubscribeMusic()
             unsubscribePlayback()
+          }
+        },
+        onControl: (control) => {
+          const playback = useMusicPlaybackStore.getState()
+          const music = useMusicStore.getState()
+          switch (control) {
+            case "toggle-play":
+              playback.togglePlay()
+              break
+            case "next":
+              playback.next()
+              break
+            case "previous":
+              playback.previous()
+              break
+            case "seek-backward":
+              playback.seek(
+                playback.currentTime - SPECTRUM_TUI_SEEK_STEP_SECONDS
+              )
+              break
+            case "seek-forward":
+              playback.seek(
+                playback.currentTime + SPECTRUM_TUI_SEEK_STEP_SECONDS
+              )
+              break
+            case "volume-down":
+              music.setPlayerVolume(
+                music.playerVolume - SPECTRUM_TUI_VOLUME_STEP
+              )
+              break
+            case "volume-up":
+              music.setPlayerVolume(
+                music.playerVolume + SPECTRUM_TUI_VOLUME_STEP
+              )
+              break
+            case "cycle-repeat":
+              music.cycleRepeat()
+              break
+            case "toggle-shuffle":
+              music.toggleShuffle()
+              break
           }
         },
         onExit: () => {
