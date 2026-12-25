@@ -42,6 +42,12 @@ const MusicApp = React.lazy(() =>
   }))
 )
 
+const SettingsApp = React.lazy(() =>
+  import("@/features/settings/components/settings-app").then((module) => ({
+    default: module.SettingsApp,
+  }))
+)
+
 function appFallback(label: string) {
   return (
     <div className="flex h-full items-center justify-center gap-2 bg-inset font-mono text-xs text-muted-foreground">
@@ -95,7 +101,7 @@ function renderAppView(
   )
 }
 
-/** Lazy-loads the browser, code, terminal, library, mail, and music apps; other apps have no content yet. */
+/** Lazy-loads the browser, code, terminal, library, mail, music, and settings apps; other apps have no content yet. */
 export function renderAppContent(win: AppWindow, focused: boolean) {
   if (win.appId === "terminal") {
     return renderAppView(
@@ -127,6 +133,10 @@ export function renderAppContent(win: AppWindow, focused: boolean) {
 
   if (win.appId === "music") {
     return renderAppView(win, "music", <MusicApp />)
+  }
+
+  if (win.appId === "settings") {
+    return renderAppView(win, "settings", <SettingsApp />)
   }
 
   return null

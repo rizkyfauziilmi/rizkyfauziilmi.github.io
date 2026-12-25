@@ -9,8 +9,12 @@ import { Brightness } from "@/features/theme/components/brightness"
 import { NightLight } from "@/features/theme/components/night-light"
 import { TopBar } from "@/features/top-bar/components/top-bar"
 import { WindowLayer } from "@/features/window-manager/components/window-layer"
+import { useTheme } from "@/hooks/use-theme"
+import { useWallpaperUrl } from "@/hooks/use-wallpaper-url"
 import { renderAppContent } from "@/layouts/app-content"
+import { getActiveWallpaperId } from "@/lib/wallpapers/catalog"
 import { useSessionStore } from "@/store/session"
+import { useWallpapersStore } from "@/store/wallpapers"
 
 /**
  * Main desktop shell composing the top bar, window layer, dock, session
@@ -19,12 +23,26 @@ import { useSessionStore } from "@/store/session"
 export function DesktopLayout() {
   const screen = useSessionStore((state) => state.screen)
   const isDesktop = screen === "desktop"
+  const { resolvedTheme } = useTheme()
+  const selectedId = useWallpapersStore((state) => state.selectedId)
+  const wallpapers = useWallpapersStore((state) => state.wallpapers)
+  const activeWallpaperId = getActiveWallpaperId(
+    selectedId,
+    wallpapers,
+    resolvedTheme
+  )
+  const { url: wallpaperUrl } = useWallpaperUrl(activeWallpaperId)
 
   useAutoLock()
   useShutdownSite()
 
   return (
-    <div className="flex h-svh w-full flex-col overflow-hidden bg-background bg-[image:var(--wallpaper)] bg-cover bg-center p-2 text-foreground sm:p-3">
+    <div
+      className="flex h-svh w-full flex-col overflow-hidden bg-background bg-[image:var(--wallpaper)] bg-cover bg-center p-2 text-foreground sm:p-3"
+      style={
+        wallpaperUrl ? { backgroundImage: `url("${wallpaperUrl}")` } : undefined
+      }
+    >
       <MusicPlaybackHost />
       <div
         className="flex h-full w-full flex-col gap-2"
