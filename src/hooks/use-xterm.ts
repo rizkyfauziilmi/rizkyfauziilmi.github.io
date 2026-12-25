@@ -5,7 +5,10 @@ import { Terminal, type ITheme } from "@xterm/xterm"
 import { musicEngine } from "@/lib/music/engine"
 import { getTrack } from "@/lib/music/tracks"
 import type { ResolvedTheme } from "@/lib/system/theme"
-import type { TerminalEffect } from "@/lib/terminal/terminal-shell"
+import type {
+  TerminalEffect,
+  TerminalTuiId,
+} from "@/lib/terminal/terminal-shell"
 import {
   SpectrumTuiSession,
   type SpectrumTuiMusic,
@@ -175,12 +178,18 @@ export function useXterm({
           }
         },
         onExit: () => {
-          if (tui === next) tui = null
+          if (tui !== next) return
+          tui = null
+          useTerminalStore.getState().setActiveTui(windowId, null)
         },
       })
       tui = next
       next.start()
     }
+
+    // Minimizing a window or hiding a Code terminal unmounts this surface.
+    // Resume the TUI from the persisted session marker when it mounts again.
+    if ((session.activeTui ?? null) === "spectrum") startTui()
 
     const resizeDisposable = terminal.onResize(() => {
       tui?.resize()
@@ -199,15 +208,18 @@ export function useXterm({
       if (result.output) {
         terminal.write(result.output)
       }
-      let launchTui = false
+      let launchTui: TerminalTuiId | null = null
       for (const effect of result.effects) {
         if (effect.type === "launchTui") {
-          launchTui = true
+          launchTui = effect.id
           continue
         }
         onEffectRef.current(effect)
       }
-      if (launchTui) startTui()
+      if (launchTui) {
+        useTerminalStore.getState().setActiveTui(windowId, launchTui)
+        startTui()
+      }
     })
 
     const resizeObserver = new ResizeObserver(fit)

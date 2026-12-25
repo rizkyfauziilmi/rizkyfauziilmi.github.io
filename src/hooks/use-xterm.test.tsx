@@ -395,7 +395,8 @@ describe("useXterm", () => {
     })
     expect(terminal.write.mock.calls.at(-1)?.[0]).toContain("after-tui")
 
-    // Unmounting an active TUI disposes it without writing a leave sequence.
+    // Unmounting an active TUI disposes it without writing a leave sequence,
+    // keeping the persisted marker so the next mount resumes it.
     act(() => {
       terminal.dataHandler?.("spectrum\r")
     })
@@ -403,6 +404,44 @@ describe("useXterm", () => {
     unmount()
     expect(terminal.write).toHaveBeenCalledTimes(writesBeforeUnmount)
     expect(xtermMock.onResizeDisposers[0]).toHaveBeenCalledTimes(1)
+    expect(useTerminalStore.getState().sessions["term-tui"]?.activeTui).toBe(
+      "spectrum"
+    )
+
+    const restored = render(
+      <Host
+        windowId="term-tui"
+        username={USER.username}
+        focused={false}
+        onEffect={onEffect}
+      />
+    )
+    const restoredTerminal = xtermMock.terminals[1]
+    const restoredWrites = restoredTerminal.write.mock.calls
+      .map((call) => call[0] as string)
+      .join("")
+    expect(restoredWrites).toContain("\x1b[?1049h")
+    expect(restoredWrites).toContain("KSE AUDIO SPECTRUM")
+
+    const transcriptBeforeInput =
+      useTerminalStore.getState().sessions["term-tui"]?.transcript
+    act(() => {
+      restoredTerminal.dataHandler?.("x")
+    })
+    expect(useTerminalStore.getState().sessions["term-tui"]?.transcript).toBe(
+      transcriptBeforeInput
+    )
+
+    act(() => {
+      restoredTerminal.dataHandler?.("q")
+    })
+    expect(restoredTerminal.write.mock.calls.at(-1)?.[0]).toBe(
+      "\x1b[0m\x1b[?25h\x1b[?1049l"
+    )
+    expect(
+      useTerminalStore.getState().sessions["term-tui"]?.activeTui
+    ).toBeNull()
+    restored.unmount()
   })
 
   it("attaches the TUI analyzer to active Music playback", () => {
