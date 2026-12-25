@@ -50,6 +50,23 @@ function renderOsd() {
   )
 }
 
+function playTrack(index: number) {
+  const nextTrack = TRACKS[index]
+  act(() => {
+    useMusicPlaybackStore.setState({ status: "paused" })
+  })
+  act(() => {
+    useMusicStore.setState({ currentId: nextTrack.id })
+  })
+  act(() => {
+    useMusicPlaybackStore.setState({ status: "loading" })
+  })
+  act(() => {
+    useMusicPlaybackStore.setState({ status: "playing" })
+  })
+  return nextTrack
+}
+
 describe("SettingOsd media card", () => {
   beforeEach(() => {
     vi.useFakeTimers()
@@ -99,17 +116,59 @@ describe("SettingOsd media card", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument()
   })
 
+  it("does not re-show the media card when resuming the same track", () => {
+    renderOsd()
+    playTrack(0)
+    expect(screen.getByRole("status")).toHaveTextContent(track.title)
+
+    act(() => {
+      vi.advanceTimersByTime(4500)
+    })
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+
+    act(() => {
+      useMusicPlaybackStore.setState({ status: "paused" })
+    })
+    act(() => {
+      useMusicPlaybackStore.setState({ status: "loading" })
+    })
+    act(() => {
+      useMusicPlaybackStore.setState({ status: "playing" })
+    })
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+  })
+
+  it("shows the media card when starting playback on a different track", () => {
+    renderOsd()
+    playTrack(1)
+    expect(screen.getByRole("status")).toHaveTextContent(TRACKS[1].title)
+
+    act(() => {
+      vi.advanceTimersByTime(4500)
+    })
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+
+    // Selecting another track while paused waits for playback to start.
+    act(() => {
+      useMusicPlaybackStore.setState({ status: "paused" })
+    })
+    act(() => {
+      useMusicStore.setState({ currentId: TRACKS[2].id })
+    })
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+
+    act(() => {
+      useMusicPlaybackStore.setState({ status: "loading" })
+    })
+    act(() => {
+      useMusicPlaybackStore.setState({ status: "playing" })
+    })
+    expect(screen.getByRole("status")).toHaveTextContent(TRACKS[2].title)
+  })
+
   it("holds the media card while hovered or focused", () => {
     renderOsd()
-    const showMedia = () => {
-      act(() => {
-        useMusicPlaybackStore.setState({ status: "paused" })
-      })
-      act(() => {
-        useMusicPlaybackStore.setState({ status: "playing" })
-      })
-    }
-    showMedia()
+    playTrack(0)
     const status = screen.getByRole("status")
 
     fireEvent.pointerEnter(status)
@@ -128,7 +187,7 @@ describe("SettingOsd media card", () => {
     })
     expect(screen.queryByRole("status")).not.toBeInTheDocument()
 
-    showMedia()
+    playTrack(1)
     const pauseButton = screen.getByRole("button", { name: "Pause" })
     fireEvent.focus(pauseButton)
     act(() => {
@@ -153,16 +212,7 @@ describe("SettingOsd media card", () => {
 
   it("lets setting events replace media and suppresses media during them", () => {
     renderOsd()
-    const showMedia = () => {
-      act(() => {
-        useMusicPlaybackStore.setState({ status: "paused" })
-      })
-      act(() => {
-        useMusicPlaybackStore.setState({ status: "playing" })
-      })
-    }
-
-    showMedia()
+    playTrack(0)
     expect(screen.getByRole("status")).toHaveTextContent(track.title)
 
     act(() => {
@@ -172,13 +222,8 @@ describe("SettingOsd media card", () => {
     expect(screen.getByText("42%")).toBeInTheDocument()
     expect(screen.queryByText(track.title)).not.toBeInTheDocument()
 
-    // A playback transition while the setting card is active is ignored.
-    act(() => {
-      useMusicPlaybackStore.setState({ status: "paused" })
-    })
-    act(() => {
-      useMusicPlaybackStore.setState({ status: "playing" })
-    })
+    // A new track starting while the setting card is active is ignored.
+    playTrack(1)
     expect(screen.getByRole("status")).toHaveTextContent("System volume")
 
     act(() => {
@@ -190,9 +235,18 @@ describe("SettingOsd media card", () => {
     })
     expect(screen.queryByRole("status")).not.toBeInTheDocument()
 
-    // Once the setting card is gone, a fresh playback transition appears.
-    showMedia()
-    expect(screen.getByRole("status")).toHaveTextContent(track.title)
+    // The suppressed track does not surface later when resumed.
+    act(() => {
+      useMusicPlaybackStore.setState({ status: "paused" })
+    })
+    act(() => {
+      useMusicPlaybackStore.setState({ status: "playing" })
+    })
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+
+    // Once the setting card is gone, a different track still appears.
+    playTrack(2)
+    expect(screen.getByRole("status")).toHaveTextContent(TRACKS[2].title)
   })
 
   it("acts on media transport controls and ignores repeated playing snapshots", async () => {
