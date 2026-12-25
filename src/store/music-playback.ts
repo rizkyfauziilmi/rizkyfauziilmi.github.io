@@ -171,8 +171,7 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
         stopAtEnd()
         return
       }
-      const status = get().status
-      switchTrack(target, status === "playing" || status === "loading")
+      switchTrack(target, true)
     },
 
     previous: () => {
@@ -183,9 +182,10 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
         musicEngine.seekTo(0)
         music.setPosition(0)
         set({ currentTime: 0, error: null })
+        if (status !== "playing" && status !== "loading") get().play()
         return
       }
-      switchTrack(target, status === "playing" || status === "loading")
+      switchTrack(target, true)
     },
 
     handleTimeUpdate: (currentTime, duration) => {

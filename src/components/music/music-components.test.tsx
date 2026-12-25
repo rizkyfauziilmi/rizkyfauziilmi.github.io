@@ -304,6 +304,23 @@ describe("MusicTransportControls", () => {
     expect(useMusicStore.getState().currentId).toBe(track.id)
   })
 
+  it("starts playback when next or previous is pressed while paused", async () => {
+    const user = userEvent.setup()
+    setupStore()
+    render(<MusicTransportControls />)
+
+    await user.click(screen.getByRole("button", { name: "Next track" }))
+    expect(useMusicStore.getState().currentId).toBe(second.id)
+    expect(engineMock.play).toHaveBeenCalledWith(second.src, 0)
+    expect(useMusicPlaybackStore.getState().status).not.toBe("paused")
+
+    engineMock.play.mockClear()
+    useMusicPlaybackStore.setState({ status: "paused" })
+    await user.click(screen.getByRole("button", { name: "Previous track" }))
+    expect(useMusicStore.getState().currentId).toBe(track.id)
+    expect(engineMock.play).toHaveBeenCalledWith(track.src, 0)
+  })
+
   it("shows pause/loading states and hides modes when requested", async () => {
     const user = userEvent.setup()
     setupStore()

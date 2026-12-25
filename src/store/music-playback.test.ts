@@ -253,11 +253,12 @@ describe("useMusicPlaybackStore", () => {
     await flush()
     expect(useMusicPlaybackStore.getState().status).toBe("playing")
 
-    // Loading also keeps autoplay while paused advances silently.
+    // Loading keeps autoplay and paused starts playback of the next track.
     useMusicStore.setState({ currentId: first.id })
     useMusicPlaybackStore.setState({ status: "loading" })
     useMusicPlaybackStore.getState().next()
     expect(useMusicStore.getState().currentId).toBe(second.id)
+    expect(engineMock.play).toHaveBeenLastCalledWith(second.src, 0)
     await flush()
 
     useMusicStore.setState({ currentId: first.id })
@@ -265,8 +266,9 @@ describe("useMusicPlaybackStore", () => {
     engineMock.play.mockClear()
     useMusicPlaybackStore.getState().next()
     expect(useMusicStore.getState().currentId).toBe(second.id)
-    expect(useMusicPlaybackStore.getState().status).toBe("paused")
-    expect(engineMock.play).not.toHaveBeenCalled()
+    expect(engineMock.play).toHaveBeenCalledWith(second.src, 0)
+    await flush()
+    expect(useMusicPlaybackStore.getState().status).toBe("playing")
 
     // At the end the queue wraps to the first track and autoplays.
     engineMock.play.mockClear()
@@ -308,9 +310,14 @@ describe("useMusicPlaybackStore", () => {
     useMusicPlaybackStore.setState({ status: "paused" })
     useMusicPlaybackStore.getState().previous()
     expect(useMusicStore.getState().currentId).toBe(second.id)
+    expect(engineMock.play).toHaveBeenLastCalledWith(second.src, 0)
+    await flush()
+    expect(useMusicPlaybackStore.getState().status).toBe("playing")
 
     // Empty queues keep the current track and restart it.
     useMusicStore.setState({ queue: [], currentId: second.id })
+    useMusicPlaybackStore.setState({ status: "paused" })
+    engineMock.play.mockClear()
     useMusicPlaybackStore.getState().previous()
     expect(engineMock.seekTo).toHaveBeenLastCalledWith(0)
     expect(useMusicPlaybackStore.getState()).toMatchObject({
@@ -318,6 +325,15 @@ describe("useMusicPlaybackStore", () => {
       error: null,
     })
     expect(useMusicStore.getState().position).toBe(0)
+    expect(engineMock.play).toHaveBeenCalledWith(second.src, 0)
+    await flush()
+
+    // While active, restarting the current track does not start another play.
+    engineMock.play.mockClear()
+    useMusicPlaybackStore.setState({ status: "playing" })
+    useMusicPlaybackStore.getState().previous()
+    expect(engineMock.seekTo).toHaveBeenLastCalledWith(0)
+    expect(engineMock.play).not.toHaveBeenCalled()
 
     useMusicStore.setState({
       queue: [first.id, second.id],
@@ -340,12 +356,16 @@ describe("useMusicPlaybackStore", () => {
     engineMock.play.mockClear()
     useMusicPlaybackStore.getState().previous()
     expect(useMusicStore.getState().currentId).toBe(first.id)
-    expect(useMusicPlaybackStore.getState().status).toBe("paused")
+    expect(engineMock.play).toHaveBeenCalledWith(first.src, 0)
+    await flush()
+    expect(useMusicPlaybackStore.getState().status).toBe("playing")
 
     useMusicStore.setState({ currentId: first.id, repeat: "all" })
     useMusicPlaybackStore.setState({ status: "paused" })
+    engineMock.play.mockClear()
     useMusicPlaybackStore.getState().previous()
     expect(useMusicStore.getState().currentId).toBe(second.id)
+    expect(engineMock.play).toHaveBeenCalledWith(second.src, 0)
   })
 
   it("ignores previous requests that resolve to an unknown track", () => {
