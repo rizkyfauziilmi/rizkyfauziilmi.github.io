@@ -1,6 +1,8 @@
 import * as React from "react"
 import { Columns2, Plus, Rows2, SquareTerminal, X } from "lucide-react"
+import { ErrorBoundary } from "react-error-boundary"
 
+import { ErrorFallback } from "@/components/error-fallback"
 import { Button } from "@/components/ui/button"
 import { Item } from "@/components/ui/item"
 import {
@@ -41,21 +43,40 @@ function TerminalPane({
   onClose,
 }: TerminalPaneProps) {
   return (
-    <React.Suspense
-      fallback={
-        <div className="flex h-full items-center justify-center gap-2 font-mono text-xs text-muted-foreground">
-          <Spinner aria-hidden="true" className="size-3.5" />
-          Loading terminal...
-        </div>
-      }
+    <ErrorBoundary
+      resetKeys={[windowId, terminalId]}
+      onError={(error, info) => {
+        console.error(
+          `[code-terminal:${terminalId}] render error`,
+          error,
+          info.componentStack
+        )
+      }}
+      fallbackRender={({ error, resetErrorBoundary }) => (
+        <ErrorFallback
+          title="Terminal crashed"
+          error={error}
+          onRetry={resetErrorBoundary}
+          action={{ label: "Close terminal", icon: <X />, onClick: onClose }}
+        />
+      )}
     >
-      <CodeTerminal
-        sessionId={codeTerminalSessionId(windowId, terminalId)}
-        label={getEditorTerminalLabel(terminalId)}
-        focused={focused}
-        onClose={onClose}
-      />
-    </React.Suspense>
+      <React.Suspense
+        fallback={
+          <div className="flex h-full items-center justify-center gap-2 font-mono text-xs text-muted-foreground">
+            <Spinner aria-hidden="true" className="size-3.5" />
+            Loading terminal...
+          </div>
+        }
+      >
+        <CodeTerminal
+          sessionId={codeTerminalSessionId(windowId, terminalId)}
+          label={getEditorTerminalLabel(terminalId)}
+          focused={focused}
+          onClose={onClose}
+        />
+      </React.Suspense>
+    </ErrorBoundary>
   )
 }
 

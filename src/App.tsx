@@ -1,5 +1,7 @@
-import { Monitor } from "lucide-react"
+import { ErrorBoundary } from "react-error-boundary"
+import { Monitor, RotateCw } from "lucide-react"
 
+import { ErrorFallback } from "@/components/error-fallback"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { DesktopLayout } from "@/layouts/desktop-layout"
@@ -22,7 +24,28 @@ export function App() {
     )
   }
 
-  return <DesktopLayout />
+  return (
+    <ErrorBoundary
+      onError={(error, info) => {
+        console.error("[desktop] render error", error, info.componentStack)
+      }}
+      fallbackRender={({ error, resetErrorBoundary }) => (
+        <ErrorFallback
+          title="Desktop crashed"
+          error={error}
+          onRetry={resetErrorBoundary}
+          action={{
+            label: "Reload page",
+            icon: <RotateCw />,
+            href: "/",
+          }}
+          className="min-h-svh bg-background"
+        />
+      )}
+    >
+      <DesktopLayout />
+    </ErrorBoundary>
+  )
 }
 
 export default App
