@@ -2,7 +2,7 @@ import { create } from "zustand"
 
 import { musicEngine } from "@/lib/music/engine"
 import { getNextTrackId, getPreviousTrackId } from "@/lib/music/queue"
-import { clampPosition } from "@/lib/music/state"
+import { clampPosition, type MusicState } from "@/lib/music/state"
 import { getTrack, TRACK_IDS } from "@/lib/music/tracks"
 import { useMusicStore } from "@/store/music"
 
@@ -11,6 +11,9 @@ export type MusicPlaybackStatus = "paused" | "loading" | "playing" | "error"
 
 /** User-facing error when a play request fails. */
 export const MUSIC_PLAYBACK_ERROR = "Could not play this track."
+
+/** Elapsed playback seconds after which Previous restarts the current track. */
+export const MUSIC_PREVIOUS_RESTART_SECONDS = 3
 
 type MusicPlaybackStore = {
   status: MusicPlaybackStatus
@@ -73,6 +76,34 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
     musicEngine.pause()
     useMusicStore.getState().setPosition(0)
     set({ status: "paused", currentTime: 0, error: null })
+  }
+
+  const restartCurrent = () => {
+    const music = useMusicStore.getState()
+    if (!getTrack(music.currentId)) return
+    musicEngine.seekTo(0)
+    music.setPosition(0)
+    set({ currentTime: 0, error: null })
+    const status = get().status
+    if (status !== "playing" && status !== "loading") get().play()
+  }
+
+  /**
+   * Resolves the next track for the queue. Wrapping while shuffled starts a
+   * fresh shuffled cycle so the order changes and the finished track does not
+   * immediately repeat.
+   */
+  const resolveNextTrack = (
+    music: MusicState,
+    wrap: boolean
+  ): string | null => {
+    const index = music.queue.indexOf(music.currentId)
+    const atEnd = index >= 0 && index === music.queue.length - 1
+    if (wrap && music.shuffle && atEnd) {
+      useMusicStore.getState().reshuffleQueueForNextCycle()
+      return useMusicStore.getState().queue[0] ?? null
+    }
+    return getNextTrackId(music.queue, music.currentId, wrap)
   }
 
   return {
@@ -166,9 +197,10 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
 
     next: () => {
       const music = useMusicStore.getState()
-      const target = getNextTrackId(music.queue, music.currentId, true)
+      const target = resolveNextTrack(music, music.repeat !== "off")
       if (!target) {
-        stopAtEnd()
+        const status = get().status
+        if (status === "playing" || status === "loading") stopAtEnd()
         return
       }
       switchTrack(target, true)
@@ -176,13 +208,23 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
 
     previous: () => {
       const music = useMusicStore.getState()
-      const target = getPreviousTrackId(music.queue, music.currentId, true)
-      const status = get().status
+      const track = getTrack(music.currentId)
+      const engineTime = musicEngine.getCurrentTime()
+      const elapsed = clampPosition(
+        engineTime ?? get().currentTime,
+        track?.duration ?? 0
+      )
+      if (track && elapsed >= MUSIC_PREVIOUS_RESTART_SECONDS) {
+        restartCurrent()
+        return
+      }
+      const target = getPreviousTrackId(
+        music.queue,
+        music.currentId,
+        music.repeat !== "off"
+      )
       if (target === music.currentId) {
-        musicEngine.seekTo(0)
-        music.setPosition(0)
-        set({ currentTime: 0, error: null })
-        if (status !== "playing" && status !== "loading") get().play()
+        restartCurrent()
         return
       }
       switchTrack(target, true)
@@ -215,7 +257,7 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
         get().play()
         return
       }
-      const target = getNextTrackId(music.queue, music.currentId, true)
+      const target = resolveNextTrack(music, music.repeat === "all")
       if (!target) {
         stopAtEnd()
         return

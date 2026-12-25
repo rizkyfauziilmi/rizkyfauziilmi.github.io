@@ -33,8 +33,27 @@ export function normalizeQueue(value: unknown): string[] {
 }
 
 /**
- * Shuffles a queue using an injectable random source. The active track stays
- * first so enabling shuffle never interrupts what is currently playing.
+ * Shuffles a copy of the queue with an injectable random source. The active
+ * track is not treated specially; use `shuffleQueueKeepingCurrent` when the
+ * currently playing track must stay first.
+ */
+export function shuffleQueue(
+  queue: string[],
+  random: () => number = Math.random
+): string[] {
+  const rest = [...queue]
+  const shuffled: string[] = []
+  while (rest.length > 0) {
+    const raw = Math.floor(random() * rest.length)
+    const index = Math.min(rest.length - 1, Math.max(0, raw))
+    shuffled.push(rest.splice(index, 1)[0])
+  }
+  return shuffled
+}
+
+/**
+ * Shuffles a queue while keeping the active track first so enabling shuffle
+ * never interrupts what is currently playing.
  */
 export function shuffleQueueKeepingCurrent(
   queue: string[],
@@ -42,15 +61,29 @@ export function shuffleQueueKeepingCurrent(
   random: () => number = Math.random
 ): string[] {
   const rest = queue.filter((id) => id !== currentId)
-  const shuffled: string[] = []
-  while (rest.length > 0) {
-    const raw = Math.floor(random() * rest.length)
-    const index = Math.min(rest.length - 1, Math.max(0, raw))
-    shuffled.push(rest.splice(index, 1)[0])
-  }
+  const shuffled = shuffleQueue(rest, random)
   return currentId && queue.includes(currentId)
     ? [currentId, ...shuffled]
     : shuffled
+}
+
+/**
+ * Builds a fresh shuffle order for the next playback cycle. When the queue has
+ * more than one track, the track that just finished is kept away from the
+ * first slot so a new cycle does not immediately repeat it.
+ */
+export function shuffleQueueForNextCycle(
+  queue: string[],
+  avoidFirstId: string,
+  random: () => number = Math.random
+): string[] {
+  const shuffled = shuffleQueue(queue, random)
+  if (shuffled.length > 1 && shuffled[0] === avoidFirstId) {
+    const raw = Math.floor(random() * (shuffled.length - 1))
+    const index = Math.min(shuffled.length - 1, Math.max(1, raw + 1))
+    ;[shuffled[0], shuffled[index]] = [shuffled[index], shuffled[0]]
+  }
+  return shuffled
 }
 
 /** Restores catalog order for the tracks still present in a queue. */

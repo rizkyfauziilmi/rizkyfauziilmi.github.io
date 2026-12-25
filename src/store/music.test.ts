@@ -99,6 +99,35 @@ describe("useMusicStore", () => {
     ])
   })
 
+  it("reshuffles the queue for a new cycle only when shuffle is active", () => {
+    useMusicStore.setState({
+      queue: [first.id, second.id, third.id],
+      currentId: first.id,
+      shuffle: true,
+    })
+    useMusicStore.getState().reshuffleQueueForNextCycle(() => 0)
+    expect(useMusicStore.getState().queue).toEqual([
+      second.id,
+      first.id,
+      third.id,
+    ])
+
+    // Turning shuffle off keeps the current queue untouched.
+    useMusicStore.setState({ shuffle: false })
+    const ordered = useMusicStore.getState().queue
+    useMusicStore.getState().reshuffleQueueForNextCycle(() => 0)
+    expect(useMusicStore.getState().queue).toBe(ordered)
+
+    // Single-track queues have no alternative order.
+    useMusicStore.setState({
+      shuffle: true,
+      queue: [first.id],
+      currentId: first.id,
+    })
+    useMusicStore.getState().reshuffleQueueForNextCycle(() => 0)
+    expect(useMusicStore.getState().queue).toEqual([first.id])
+  })
+
   it("cycles repeat modes", () => {
     useMusicStore.getState().cycleRepeat()
     expect(useMusicStore.getState().repeat).toBe("all")
