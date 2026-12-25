@@ -70,7 +70,7 @@ export function MusicStatus({ className }: { className?: string }) {
           {track.artist}
         </span>
       </PopoverTrigger>
-      <PopoverContent align="center" sideOffset={10} className="w-72 gap-3">
+      <PopoverContent align="center" sideOffset={16} className="w-72 gap-3">
         <PopoverTitle className="sr-only">Music</PopoverTitle>
         <div className="flex min-w-0 items-center gap-2">
           <MusicEqualizerBars playing={playing} className="text-primary" />
