@@ -5,6 +5,8 @@ import {
   isRepeatMode,
   normalizeQueue,
   restoreCatalogOrder,
+  shuffleQueue,
+  shuffleQueueForNextCycle,
   shuffleQueueKeepingCurrent,
 } from "@/lib/music/queue"
 import { TRACK_IDS } from "@/lib/music/tracks"
@@ -32,6 +34,18 @@ describe("music queue helpers", () => {
     ).toEqual(["bubbles", "shimmer"])
   })
 
+  it("shuffles every track with an injectable random source", () => {
+    expect(shuffleQueue(["bubbles", "shimmer", "warm-fuzz"], () => 0)).toEqual([
+      "bubbles",
+      "shimmer",
+      "warm-fuzz",
+    ])
+    expect(
+      shuffleQueue(["bubbles", "shimmer", "warm-fuzz"], () => 0.999)
+    ).toEqual(["warm-fuzz", "shimmer", "bubbles"])
+    expect(shuffleQueue([], () => 0)).toEqual([])
+  })
+
   it("shuffles while keeping the active track first", () => {
     const queue = ["bubbles", "shimmer", "warm-fuzz", "still-life"]
     expect(shuffleQueueKeepingCurrent(queue, "shimmer", () => 0)).toEqual([
@@ -56,6 +70,34 @@ describe("music queue helpers", () => {
     expect(shuffleQueueKeepingCurrent(queue, "", () => 0.5)).toHaveLength(4)
     expect(shuffleQueueKeepingCurrent([], "bubbles")).toEqual([])
     expect(shuffleQueueKeepingCurrent([], "")).toEqual([])
+  })
+
+  it("builds the next shuffle cycle without repeating the finished track first", () => {
+    expect(
+      shuffleQueueForNextCycle(
+        ["bubbles", "shimmer", "warm-fuzz"],
+        "bubbles",
+        () => 0
+      )
+    ).toEqual(["shimmer", "bubbles", "warm-fuzz"])
+    expect(
+      shuffleQueueForNextCycle(
+        ["bubbles", "shimmer", "warm-fuzz"],
+        "shimmer",
+        () => 0
+      )
+    ).toEqual(["bubbles", "shimmer", "warm-fuzz"])
+    expect(
+      shuffleQueueForNextCycle(
+        ["bubbles", "shimmer", "warm-fuzz"],
+        "warm-fuzz",
+        () => 0.999
+      )
+    ).toEqual(["bubbles", "shimmer", "warm-fuzz"])
+    expect(shuffleQueueForNextCycle(["bubbles"], "bubbles", () => 0)).toEqual([
+      "bubbles",
+    ])
+    expect(shuffleQueueForNextCycle([], "bubbles", () => 0)).toEqual([])
   })
 
   it("restores catalog order for remaining tracks", () => {

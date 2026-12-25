@@ -1,6 +1,7 @@
 import { SPECTRUM_BASELINE } from "@/lib/music/spectrum-meter"
 import {
   isSpectrumTuiExitKey,
+  parseSpectrumTuiInput,
   renderSpectrumTui,
   renderSpectrumTuiFrame,
   SPECTRUM_TUI_MIN_COLS,
@@ -37,9 +38,38 @@ describe("spectrum TUI", () => {
   it("parses exit keys without treating escape sequences as Escape", () => {
     for (const key of ["q", "Q", "\x03", "\x1b"]) {
       expect(isSpectrumTuiExitKey(key)).toBe(true)
+      expect(parseSpectrumTuiInput(key)).toBe("exit")
     }
     for (const key of ["\x1b[A", "\x1b[D", "x", "quit", "", "\r"]) {
       expect(isSpectrumTuiExitKey(key)).toBe(false)
+    }
+  })
+
+  it("maps media control keys and ignores unknown input", () => {
+    const cases: Array<[string, string]> = [
+      [" ", "toggle-play"],
+      ["n", "next"],
+      ["N", "next"],
+      ["p", "previous"],
+      ["P", "previous"],
+      ["\x1b[D", "seek-backward"],
+      ["\x1bOD", "seek-backward"],
+      ["\x1b[C", "seek-forward"],
+      ["\x1bOC", "seek-forward"],
+      ["\x1b[B", "volume-down"],
+      ["\x1bOB", "volume-down"],
+      ["\x1b[A", "volume-up"],
+      ["\x1bOA", "volume-up"],
+      ["r", "cycle-repeat"],
+      ["R", "cycle-repeat"],
+      ["s", "toggle-shuffle"],
+      ["S", "toggle-shuffle"],
+    ]
+    for (const [key, action] of cases) {
+      expect(parseSpectrumTuiInput(key)).toBe(action)
+    }
+    for (const key of ["x", "\x1b[Z", "", "quit", "constructor"]) {
+      expect(parseSpectrumTuiInput(key)).toBeNull()
     }
   })
 
@@ -92,6 +122,8 @@ describe("spectrum TUI", () => {
     expect(plain[21]).toBe("─".repeat(80))
     expect(plain[22]).toContain("q / Esc / Ctrl+C quit")
     expect(plain[22]).toContain("20 Hz - 20 kHz")
+    expect(plain[23]).toContain("Space play")
+    expect(plain[23]).toContain("q quit")
 
     // Baseline levels fill the bottom rows and leave the top of the chart clear.
     expect(plain[3]).toBe(" ".repeat(80))
@@ -117,7 +149,7 @@ describe("spectrum TUI", () => {
     )
     expect(stripAnsi(idle[0])).toContain("IDLE")
     expect(stripAnsi(idle[1])).toContain(
-      "No audio playing — open Music and start a track."
+      "No audio playing — press Space to play or open Music."
     )
     expect(stripAnsi(idle[22])).toContain("waiting for Music playback")
 
@@ -126,9 +158,10 @@ describe("spectrum TUI", () => {
     )
     expect(stripAnsi(reduced[0])).toContain("STATIC")
     expect(stripAnsi(reduced[22])).toContain(
-      "Reduced motion: live spectrum off · q quit"
+      "Reduced motion: live spectrum off"
     )
     expect(stripAnsi(reduced[22])).toContain("20 Hz - 20 kHz")
+    expect(stripAnsi(reduced[23])).toContain("q quit")
 
     const full = renderSpectrumTui(
       view({
@@ -143,6 +176,32 @@ describe("spectrum TUI", () => {
     }
     // Columns past the supplied levels fall back to the baseline.
     expect(fullPlain[18]).toContain("▆")
+  })
+
+  it("shows media indicators and responsive control hints", () => {
+    const wide = renderSpectrumTui(
+      view({ volume: 85, repeat: "all", shuffle: true })
+    )
+    expect(stripAnsi(wide[22])).toContain("vol 85% · repeat all · shuffle on")
+    expect(stripAnsi(wide[23])).toContain(
+      "Space play · n/p track · ←/→ seek · ↑/↓ vol · r repeat · s shuffle · q quit"
+    )
+    for (const row of wide) {
+      expect(visibleWidth(row)).toBe(80)
+    }
+
+    const medium = renderSpectrumTui(view({ cols: 64, rows: 12, levels: [] }))
+    expect(stripAnsi(medium[11])).toContain("r/s mode")
+    for (const row of medium) {
+      expect(visibleWidth(row)).toBe(64)
+    }
+
+    const compact = renderSpectrumTui(view({ cols: 36, rows: 12, levels: [] }))
+    expect(stripAnsi(compact[11])).toContain("Spc play")
+    expect(stripAnsi(compact[11])).toContain("q quit")
+    for (const row of compact) {
+      expect(visibleWidth(row)).toBe(36)
+    }
   })
 
   it("truncates long metadata while keeping every row exactly terminal-wide", () => {

@@ -2,6 +2,7 @@ import { AudioMotionAnalyzer } from "audiomotion-analyzer"
 
 import type { MusicAudioGraph } from "@/lib/music/engine"
 import { formatMusicTime } from "@/lib/music/format"
+import type { RepeatMode } from "@/lib/music/queue"
 import { resampleSpectrumBars } from "@/lib/music/spectrum"
 import {
   advanceSpectrumMeter,
@@ -12,12 +13,13 @@ import {
 } from "@/lib/music/spectrum-meter"
 import { spectrumGainScale } from "@/lib/music/volume"
 import {
-  isSpectrumTuiExitKey,
+  parseSpectrumTuiInput,
   renderSpectrumTui,
   renderSpectrumTuiFrame,
   SPECTRUM_TUI_ENTER,
   SPECTRUM_TUI_LEAVE,
   spectrumTuiBarCount,
+  type SpectrumTuiControl,
   type SpectrumTuiStatus,
 } from "@/lib/terminal/spectrum-tui"
 
@@ -30,6 +32,9 @@ export type SpectrumTuiMusic = {
   status: SpectrumTuiPlaybackStatus
   currentTime: number
   duration: number
+  playerVolume: number
+  repeat: RepeatMode
+  shuffle: boolean
   track: {
     title: string
     artist: string
@@ -46,6 +51,7 @@ export type SpectrumTuiSessionOptions = {
   getMusic: () => SpectrumTuiMusic
   isReducedMotion: () => boolean
   subscribe: (listener: () => void) => () => void
+  onControl: (control: SpectrumTuiControl) => void
   onExit: () => void
 }
 
@@ -101,7 +107,13 @@ export class SpectrumTuiSession {
   /** Handles raw terminal input while the TUI is active. */
   handleInput(data: string): void {
     if (!this.active) return
-    if (isSpectrumTuiExitKey(data)) this.exit()
+    const action = parseSpectrumTuiInput(data)
+    if (!action) return
+    if (action === "exit") {
+      this.exit()
+      return
+    }
+    this.options.onControl(action)
   }
 
   /** Reflows bars and repaints after the xterm viewport changes size. */
@@ -266,6 +278,9 @@ export class SpectrumTuiSession {
       trackTitle: track?.title,
       trackArtist: track?.artist,
       timeLabel,
+      volume: music.playerVolume,
+      repeat: music.repeat,
+      shuffle: music.shuffle,
     })
   }
 

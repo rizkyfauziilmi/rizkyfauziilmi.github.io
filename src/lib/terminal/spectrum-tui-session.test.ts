@@ -88,6 +88,9 @@ function makeTrackMusic(
     status: "playing",
     currentTime: 42,
     duration: 135,
+    playerVolume: 80,
+    repeat: "off",
+    shuffle: false,
     track: {
       title: "Midnight Study",
       artist: "HoliznaCC0",
@@ -114,6 +117,9 @@ function makeHarness(
       status: "paused" as const,
       currentTime: 0,
       duration: 0,
+      playerVolume: 80,
+      repeat: "off" as const,
+      shuffle: false,
       track: null,
     },
     reduced: options.reduced ?? false,
@@ -133,6 +139,7 @@ function makeHarness(
       listeners.delete(listener)
     }
   })
+  const onControl = vi.fn()
   const onExit = vi.fn()
   const sessionOptions: SpectrumTuiSessionOptions = {
     write,
@@ -142,6 +149,7 @@ function makeHarness(
     getMusic: () => state.music,
     isReducedMotion: () => state.reduced,
     subscribe,
+    onControl,
     onExit,
   }
   const session = new SpectrumTuiSession(sessionOptions)
@@ -163,6 +171,7 @@ function makeHarness(
     write,
     subscribe,
     unsubscribe,
+    onControl,
     onExit,
     emit,
     data,
@@ -211,7 +220,8 @@ describe("SpectrumTuiSession", () => {
 
     const writeCount = harness.writes.length
     session.handleInput("x")
-    session.handleInput("\x1b[A")
+    session.handleInput("\x1b[Z")
+    expect(harness.onControl).not.toHaveBeenCalled()
     expect(harness.writes).toHaveLength(writeCount)
     expect(onExit).not.toHaveBeenCalled()
 
@@ -226,6 +236,37 @@ describe("SpectrumTuiSession", () => {
     expect(
       harness.writes.filter((w) => w.data === SPECTRUM_TUI_LEAVE)
     ).toHaveLength(1)
+  })
+
+  it("dispatches media controls and shows player state in the footer", () => {
+    const harness = makeHarness({
+      music: makeTrackMusic({ playerVolume: 85, repeat: "all", shuffle: true }),
+      graph: graph(),
+    })
+    const { session, onControl } = harness
+    session.start()
+    expect(harness.data()).toContain("vol 85% · repeat all · shuffle on")
+
+    const cases: Array<[string, string]> = [
+      [" ", "toggle-play"],
+      ["n", "next"],
+      ["p", "previous"],
+      ["\x1b[D", "seek-backward"],
+      ["\x1b[C", "seek-forward"],
+      ["\x1b[B", "volume-down"],
+      ["\x1b[A", "volume-up"],
+      ["r", "cycle-repeat"],
+      ["s", "toggle-shuffle"],
+    ]
+    for (const [key, action] of cases) {
+      session.handleInput(key)
+      expect(onControl).toHaveBeenLastCalledWith(action)
+    }
+    expect(onControl).toHaveBeenCalledTimes(cases.length)
+
+    session.handleInput("q")
+    expect(onControl).toHaveBeenCalledTimes(cases.length)
+    expect(harness.onExit).toHaveBeenCalledTimes(1)
   })
 
   it("attaches headless audioMotion, reacts to pause, mute, and track changes", () => {

@@ -4,6 +4,7 @@ import { persist } from "zustand/middleware"
 import {
   cycleRepeatMode,
   restoreCatalogOrder,
+  shuffleQueueForNextCycle,
   shuffleQueueKeepingCurrent,
 } from "@/lib/music/queue"
 import {
@@ -22,6 +23,11 @@ type MusicStore = MusicState & {
   setCurrentTrack: (id: string, position?: number) => void
   setPosition: (position: number) => void
   toggleShuffle: (random?: () => number) => void
+  /**
+   * Reorders the queue for a new playback cycle when shuffle is active,
+   * keeping the just-finished track from starting the cycle again.
+   */
+  reshuffleQueueForNextCycle: (random?: () => number) => void
   cycleRepeat: () => void
   setPlayerVolume: (volume: number) => void
   resetPlayback: () => void
@@ -71,6 +77,18 @@ export const useMusicStore = create<MusicStore>()(
           return {
             shuffle: true,
             queue: shuffleQueueKeepingCurrent(
+              state.queue,
+              state.currentId,
+              random
+            ),
+          }
+        }),
+
+      reshuffleQueueForNextCycle: (random) =>
+        set((state) => {
+          if (!state.shuffle || state.queue.length <= 1) return state
+          return {
+            queue: shuffleQueueForNextCycle(
               state.queue,
               state.currentId,
               random

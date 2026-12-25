@@ -67,8 +67,53 @@ describe("terminal store", () => {
 
     expect(next).not.toBe(first)
     expect(next.username).toBe("alice")
+    expect(next.activeTui).toBeNull()
     expect(next.transcript).toContain(`alice@${MACHINE.hostname}`)
     expect(next.transcript).not.toContain("echo hi")
+  })
+
+  it("tracks the active TUI per session and preserves it through input", () => {
+    const windowId = openTerminal()
+    const session = useTerminalStore
+      .getState()
+      .ensureSession(windowId, USER.username)
+    expect(session.activeTui).toBeNull()
+
+    useTerminalStore.getState().setActiveTui(windowId, "spectrum")
+    expect(useTerminalStore.getState().sessions[windowId].activeTui).toBe(
+      "spectrum"
+    )
+
+    useTerminalStore
+      .getState()
+      .processInput(windowId, "echo hi\r", { theme: "dark" })
+    expect(useTerminalStore.getState().sessions[windowId].activeTui).toBe(
+      "spectrum"
+    )
+
+    const before = useTerminalStore.getState().sessions
+    useTerminalStore.getState().setActiveTui("missing", "spectrum")
+    useTerminalStore.getState().setActiveTui(windowId, "spectrum")
+    expect(useTerminalStore.getState().sessions).toBe(before)
+
+    useTerminalStore.getState().setActiveTui(windowId, null)
+    expect(useTerminalStore.getState().sessions[windowId].activeTui).toBeNull()
+  })
+
+  it("normalizes legacy sessions that lack an active TUI marker", () => {
+    const windowId = openTerminal()
+    const session = useTerminalStore
+      .getState()
+      .ensureSession(windowId, USER.username)
+    const legacy = { ...session } as Partial<typeof session>
+    delete legacy.activeTui
+    useTerminalStore.setState({ sessions: { [windowId]: legacy as never } })
+
+    const restored = useTerminalStore
+      .getState()
+      .ensureSession(windowId, USER.username)
+    expect(restored.activeTui).toBeNull()
+    expect(useTerminalStore.getState().sessions[windowId]).toBe(restored)
   })
 
   it("keeps the session when a window is minimized", () => {

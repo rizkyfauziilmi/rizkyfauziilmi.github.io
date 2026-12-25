@@ -9,6 +9,7 @@ import {
   handleTerminalInput,
   type TerminalEffect,
   type TerminalShellState,
+  type TerminalTuiId,
 } from "@/lib/terminal/terminal-shell"
 import { createPersistStorage } from "@/store/storage"
 
@@ -18,6 +19,8 @@ export type TerminalSession = {
   startedAt: number
   transcript: string
   shell: TerminalShellState
+  /** Full-screen TUI currently owning the terminal, restored on remount. */
+  activeTui: TerminalTuiId | null
 }
 
 /** Runtime values that are not persisted with the terminal session. */
@@ -43,6 +46,7 @@ type TerminalStore = {
     data: string,
     context: TerminalProcessContext
   ) => TerminalProcessResult | null
+  setActiveTui: (windowId: string, activeTui: TerminalTuiId | null) => void
   removeSessions: (windowIds: string[]) => void
   reset: () => void
 }
@@ -62,13 +66,19 @@ export const useTerminalStore = create<TerminalStore>()(
         const existing = get().sessions[windowId]
         // A different active user gets a fresh shell and transcript.
         if (existing?.username === username) {
-          return existing
+          if (existing.activeTui !== undefined) return existing
+          const normalized: TerminalSession = { ...existing, activeTui: null }
+          set((state) => ({
+            sessions: { ...state.sessions, [windowId]: normalized },
+          }))
+          return normalized
         }
         const session: TerminalSession = {
           username,
           startedAt: now.getTime(),
           transcript: createInitialTranscript(username),
           shell: createInitialShellState(),
+          activeTui: null,
         }
         set((state) => ({
           sessions: { ...state.sessions, [windowId]: session },
@@ -95,11 +105,26 @@ export const useTerminalStore = create<TerminalStore>()(
               startedAt: session.startedAt,
               shell: result.state,
               transcript: appendTranscript(session.transcript, result.output),
+              activeTui: session.activeTui ?? null,
             },
           },
         }))
         return { output: result.output, effects: result.effects }
       },
+
+      setActiveTui: (windowId, activeTui) =>
+        set((state) => {
+          const session = state.sessions[windowId]
+          if (!session || (session.activeTui ?? null) === activeTui) {
+            return state
+          }
+          return {
+            sessions: {
+              ...state.sessions,
+              [windowId]: { ...session, activeTui },
+            },
+          }
+        }),
 
       removeSessions: (windowIds) =>
         set((state) => {

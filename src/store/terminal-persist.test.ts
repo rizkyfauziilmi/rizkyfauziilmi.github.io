@@ -36,6 +36,7 @@ describe("terminal session persistence", () => {
       theme: "dark",
       now: new Date("2026-12-23T12:01:00.000Z"),
     })
+    first.useTerminalStore.getState().setActiveTui("window-1", "spectrum")
     const before = first.useTerminalStore.getState().sessions["window-1"]
 
     vi.resetModules()
@@ -43,6 +44,7 @@ describe("terminal session persistence", () => {
     const restored = second.useTerminalStore.getState().sessions["window-1"]
 
     expect(restored).toEqual(before)
+    expect(restored.activeTui).toBe("spectrum")
     expect(restored.transcript).toContain("hi")
     expect(
       second.useTerminalStore

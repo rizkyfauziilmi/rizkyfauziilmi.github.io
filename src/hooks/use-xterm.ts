@@ -5,11 +5,18 @@ import { Terminal, type ITheme } from "@xterm/xterm"
 import { musicEngine } from "@/lib/music/engine"
 import { getTrack } from "@/lib/music/tracks"
 import type { ResolvedTheme } from "@/lib/system/theme"
-import type { TerminalEffect } from "@/lib/terminal/terminal-shell"
+import type {
+  TerminalEffect,
+  TerminalTuiId,
+} from "@/lib/terminal/terminal-shell"
 import {
   SpectrumTuiSession,
   type SpectrumTuiMusic,
 } from "@/lib/terminal/spectrum-tui-session"
+import {
+  SPECTRUM_TUI_SEEK_STEP_SECONDS,
+  SPECTRUM_TUI_VOLUME_STEP,
+} from "@/lib/terminal/spectrum-tui"
 import { useMusicPlaybackStore } from "@/store/music-playback"
 import { useMusicStore } from "@/store/music"
 import { useTerminalStore } from "@/store/terminal"
@@ -146,6 +153,9 @@ export function useXterm({
         status: playback.status,
         currentTime: playback.currentTime,
         duration: playback.duration,
+        playerVolume: music.playerVolume,
+        repeat: music.repeat,
+        shuffle: music.shuffle,
         track: track
           ? {
               title: track.title,
@@ -174,13 +184,60 @@ export function useXterm({
             unsubscribePlayback()
           }
         },
+        onControl: (control) => {
+          const playback = useMusicPlaybackStore.getState()
+          const music = useMusicStore.getState()
+          switch (control) {
+            case "toggle-play":
+              playback.togglePlay()
+              break
+            case "next":
+              playback.next()
+              break
+            case "previous":
+              playback.previous()
+              break
+            case "seek-backward":
+              playback.seek(
+                playback.currentTime - SPECTRUM_TUI_SEEK_STEP_SECONDS
+              )
+              break
+            case "seek-forward":
+              playback.seek(
+                playback.currentTime + SPECTRUM_TUI_SEEK_STEP_SECONDS
+              )
+              break
+            case "volume-down":
+              music.setPlayerVolume(
+                music.playerVolume - SPECTRUM_TUI_VOLUME_STEP
+              )
+              break
+            case "volume-up":
+              music.setPlayerVolume(
+                music.playerVolume + SPECTRUM_TUI_VOLUME_STEP
+              )
+              break
+            case "cycle-repeat":
+              music.cycleRepeat()
+              break
+            case "toggle-shuffle":
+              music.toggleShuffle()
+              break
+          }
+        },
         onExit: () => {
-          if (tui === next) tui = null
+          if (tui !== next) return
+          tui = null
+          useTerminalStore.getState().setActiveTui(windowId, null)
         },
       })
       tui = next
       next.start()
     }
+
+    // Minimizing a window or hiding a Code terminal unmounts this surface.
+    // Resume the TUI from the persisted session marker when it mounts again.
+    if ((session.activeTui ?? null) === "spectrum") startTui()
 
     const resizeDisposable = terminal.onResize(() => {
       tui?.resize()
@@ -199,15 +256,18 @@ export function useXterm({
       if (result.output) {
         terminal.write(result.output)
       }
-      let launchTui = false
+      let launchTui: TerminalTuiId | null = null
       for (const effect of result.effects) {
         if (effect.type === "launchTui") {
-          launchTui = true
+          launchTui = effect.id
           continue
         }
         onEffectRef.current(effect)
       }
-      if (launchTui) startTui()
+      if (launchTui) {
+        useTerminalStore.getState().setActiveTui(windowId, launchTui)
+        startTui()
+      }
     })
 
     const resizeObserver = new ResizeObserver(fit)

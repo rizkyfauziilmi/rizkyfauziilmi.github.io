@@ -20,6 +20,10 @@ const engineMock = vi.hoisted(() => ({
     () => { context: AudioContext; source: AudioNode } | null
   >(() => null),
   getGain: vi.fn(() => 1),
+  play: vi.fn(() => Promise.resolve()),
+  pause: vi.fn(),
+  seekTo: vi.fn(),
+  getCurrentTime: vi.fn(() => null as number | null),
 }))
 
 vi.mock("@/lib/music/engine", () => ({ musicEngine: engineMock }))
@@ -161,6 +165,10 @@ describe("useXterm", () => {
     engineMock.getAudioGraph.mockReturnValue(null)
     engineMock.getGain.mockReset()
     engineMock.getGain.mockReturnValue(1)
+    engineMock.play.mockClear()
+    engineMock.pause.mockClear()
+    engineMock.seekTo.mockClear()
+    engineMock.getCurrentTime.mockClear()
   })
 
   afterEach(() => {
@@ -364,7 +372,7 @@ describe("useXterm", () => {
     const activeWrites = terminal.write.mock.calls.length
     act(() => {
       terminal.dataHandler?.("x")
-      terminal.dataHandler?.("\x1b[A")
+      terminal.dataHandler?.("\x1b[Z")
     })
     expect(terminal.write).toHaveBeenCalledTimes(activeWrites)
     expect(useTerminalStore.getState().sessions["term-tui"]?.transcript).toBe(
@@ -395,7 +403,8 @@ describe("useXterm", () => {
     })
     expect(terminal.write.mock.calls.at(-1)?.[0]).toContain("after-tui")
 
-    // Unmounting an active TUI disposes it without writing a leave sequence.
+    // Unmounting an active TUI disposes it without writing a leave sequence,
+    // keeping the persisted marker so the next mount resumes it.
     act(() => {
       terminal.dataHandler?.("spectrum\r")
     })
@@ -403,6 +412,140 @@ describe("useXterm", () => {
     unmount()
     expect(terminal.write).toHaveBeenCalledTimes(writesBeforeUnmount)
     expect(xtermMock.onResizeDisposers[0]).toHaveBeenCalledTimes(1)
+    expect(useTerminalStore.getState().sessions["term-tui"]?.activeTui).toBe(
+      "spectrum"
+    )
+
+    const restored = render(
+      <Host
+        windowId="term-tui"
+        username={USER.username}
+        focused={false}
+        onEffect={onEffect}
+      />
+    )
+    const restoredTerminal = xtermMock.terminals[1]
+    const restoredWrites = restoredTerminal.write.mock.calls
+      .map((call) => call[0] as string)
+      .join("")
+    expect(restoredWrites).toContain("\x1b[?1049h")
+    expect(restoredWrites).toContain("KSE AUDIO SPECTRUM")
+
+    const transcriptBeforeInput =
+      useTerminalStore.getState().sessions["term-tui"]?.transcript
+    act(() => {
+      restoredTerminal.dataHandler?.("x")
+    })
+    expect(useTerminalStore.getState().sessions["term-tui"]?.transcript).toBe(
+      transcriptBeforeInput
+    )
+
+    act(() => {
+      restoredTerminal.dataHandler?.("q")
+    })
+    expect(restoredTerminal.write.mock.calls.at(-1)?.[0]).toBe(
+      "\x1b[0m\x1b[?25h\x1b[?1049l"
+    )
+    expect(
+      useTerminalStore.getState().sessions["term-tui"]?.activeTui
+    ).toBeNull()
+    restored.unmount()
+  })
+
+  it("wires spectrum media controls to playback and music stores", () => {
+    mockFonts()
+    mockResizeObserver()
+    useMusicStore.setState({
+      active: false,
+      currentId: TRACKS[0].id,
+      queue: TRACKS.map((track) => track.id),
+      position: 0,
+      playerVolume: 80,
+      repeat: "off",
+      shuffle: false,
+    })
+    useMusicPlaybackStore.setState({
+      status: "paused",
+      currentTime: 0,
+      duration: TRACKS[0].duration,
+      error: null,
+    })
+    const { unmount } = render(
+      <Host
+        windowId="term-controls"
+        username={USER.username}
+        focused={false}
+        onEffect={vi.fn()}
+      />
+    )
+    const terminal = xtermMock.terminals[0]
+    act(() => {
+      terminal.dataHandler?.("spectrum\r")
+    })
+    const transcript =
+      useTerminalStore.getState().sessions["term-controls"]?.transcript
+
+    act(() => {
+      terminal.dataHandler?.(" ")
+    })
+    expect(useMusicStore.getState().active).toBe(true)
+    expect(["loading", "playing"]).toContain(
+      useMusicPlaybackStore.getState().status
+    )
+
+    act(() => {
+      terminal.dataHandler?.("n")
+    })
+    expect(useMusicStore.getState().currentId).toBe(TRACKS[1].id)
+
+    act(() => {
+      terminal.dataHandler?.("p")
+    })
+    expect(useMusicStore.getState().currentId).toBe(TRACKS[0].id)
+
+    act(() => {
+      terminal.dataHandler?.("\x1b[C")
+    })
+    expect(useMusicPlaybackStore.getState().currentTime).toBe(5)
+    expect(engineMock.seekTo).toHaveBeenLastCalledWith(5)
+
+    act(() => {
+      terminal.dataHandler?.("\x1b[D")
+    })
+    expect(useMusicPlaybackStore.getState().currentTime).toBe(0)
+
+    act(() => {
+      terminal.dataHandler?.("\x1b[A")
+    })
+    expect(useMusicStore.getState().playerVolume).toBe(85)
+    act(() => {
+      terminal.dataHandler?.("\x1b[B")
+    })
+    expect(useMusicStore.getState().playerVolume).toBe(80)
+
+    act(() => {
+      terminal.dataHandler?.("r")
+    })
+    expect(useMusicStore.getState().repeat).toBe("all")
+    act(() => {
+      terminal.dataHandler?.("s")
+    })
+    expect(useMusicStore.getState().shuffle).toBe(true)
+
+    expect(
+      useTerminalStore.getState().sessions["term-controls"]?.transcript
+    ).toBe(transcript)
+    expect(
+      useTerminalStore.getState().sessions["term-controls"]?.activeTui
+    ).toBe("spectrum")
+
+    act(() => {
+      terminal.dataHandler?.("q")
+    })
+    expect(
+      useTerminalStore.getState().sessions["term-controls"]?.activeTui
+    ).toBeNull()
+    unmount()
   })
 
   it("attaches the TUI analyzer to active Music playback", () => {

@@ -23,6 +23,7 @@ import { useTheme } from "@/hooks/use-theme"
 import { getWifiNetwork, type WifiStrength } from "@/lib/system/network"
 import { getSystemTheme, type Theme } from "@/lib/system/theme"
 import { useMusicPlaybackStore } from "@/store/music-playback"
+import { useMusicStore } from "@/store/music"
 import { useSettingsStore, type SettingsData } from "@/store/settings"
 
 const SETTING_OSD_DURATION_MS = 1800
@@ -199,8 +200,8 @@ type ActiveOsd =
 
 /**
  * Unified top-center OSD host for setting changes and Now Playing. Setting
- * events show for 1.8s and take priority over media; a transition into
- * `playing` shows a 4.5s media card that stays visible while hovered or
+ * events show for 1.8s and take priority over media; entering `playing` on a
+ * different track shows a 4.5s media card that stays visible while hovered or
  * focused. Each event replaces the current card and restarts the timer.
  */
 export function SettingOsd() {
@@ -210,6 +211,7 @@ export function SettingOsd() {
   const [focusInside, setFocusInside] = React.useState(false)
   const activeKindRef = React.useRef<ActiveOsd["kind"] | null>(null)
   const nonceRef = React.useRef(0)
+  const lastMediaTrackRef = React.useRef<string | null>(null)
   const previousThemeRef = React.useRef(theme)
 
   const showSetting = React.useCallback((nextEvent: SettingOsdEvent) => {
@@ -240,9 +242,15 @@ export function SettingOsd() {
     )
     const unsubscribePlayback = useMusicPlaybackStore.subscribe(
       (state, previousState) => {
-        if (state.status === "playing" && previousState.status !== "playing") {
-          showMedia()
+        if (state.status !== "playing" || previousState.status === "playing") {
+          return
         }
+        const currentTrackId = useMusicStore.getState().currentId
+        if (currentTrackId === lastMediaTrackRef.current) return
+        // Mark the track even when a setting card suppresses the media card
+        // so resuming it later does not surface a delayed Now Playing OSD.
+        lastMediaTrackRef.current = currentTrackId
+        showMedia()
       }
     )
 
