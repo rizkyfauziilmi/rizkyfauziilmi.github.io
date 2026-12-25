@@ -23,6 +23,7 @@ describe("MusicStatus", () => {
     expect(button).toHaveAttribute("title", `${track.title} — ${track.artist}`)
     expect(screen.getByText(track.title)).toBeInTheDocument()
     expect(screen.getByText(track.artist)).toBeInTheDocument()
+    expect(button.querySelector(".lucide-music")).not.toBeNull()
     expect(container.querySelector('[data-slot="music-eq"]')).toHaveAttribute(
       "data-playing",
       "true"

@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Eye, EyeOff, LogOut } from "lucide-react"
+import { Eye, EyeOff, LogOut, Music } from "lucide-react"
 
 import { MusicEqualizerBars } from "@/components/music/music-equalizer-bars"
 import { MusicSeekSlider } from "@/components/music/music-seek-slider"
@@ -64,11 +64,12 @@ export function MusicStatus({ className }: { className?: string }) {
           />
         }
       >
-        <MusicEqualizerBars playing={playing} className="text-primary" />
+        <Music aria-hidden="true" className="size-3.5 shrink-0" />
         <span className="truncate">{track.title}</span>
         <span className="hidden truncate text-[10px] text-muted-foreground xl:inline">
           {track.artist}
         </span>
+        <MusicEqualizerBars playing={playing} className="text-primary" />
       </PopoverTrigger>
       <PopoverContent align="center" sideOffset={16} className="w-72 gap-3">
         <PopoverTitle className="sr-only">Music</PopoverTitle>
