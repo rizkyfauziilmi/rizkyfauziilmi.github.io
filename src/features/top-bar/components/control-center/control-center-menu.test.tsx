@@ -4,8 +4,10 @@ import userEvent from "@testing-library/user-event"
 
 import { ThemeProvider } from "@/components/theme-provider"
 import { ControlCenterMenu } from "@/features/top-bar/components/control-center/control-center-menu"
+import { useMusicStore } from "@/store/music"
 import { useSessionStore } from "@/store/session"
 import { useSettingsStore } from "@/store/settings"
+import { useWindowStore } from "@/store/windows"
 
 function renderMenu() {
   return render(
@@ -23,6 +25,7 @@ describe("ControlCenterMenu", () => {
 
   it("opens and closes the popover and forwards toggle changes to settings", async () => {
     const user = userEvent.setup()
+    useMusicStore.setState({ active: true })
     renderMenu()
     const trigger = screen.getByRole("button", { name: "Open control center" })
 
@@ -33,6 +36,20 @@ describe("ControlCenterMenu", () => {
     expect(await screen.findByText("Software Engineer")).toBeInTheDocument()
     expect(screen.getByText("Control center")).toBeInTheDocument()
 
+    const controlCard = screen
+      .getByText("Software Engineer")
+      .closest('[data-slot="card"]')
+    const mediaCard = screen
+      .getByText("One Night in France")
+      .closest('[data-slot="music-media-card"]')
+    expect(controlCard).not.toBeNull()
+    expect(mediaCard).not.toBeNull()
+    expect(controlCard?.contains(mediaCard as Node)).toBe(false)
+    expect(
+      (controlCard as Node).compareDocumentPosition(mediaCard as Node) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+
     await user.click(screen.getByRole("button", { name: "Bluetooth" }))
     expect(useSettingsStore.getState().bluetooth).toBe(true)
 
@@ -40,6 +57,28 @@ describe("ControlCenterMenu", () => {
     await waitFor(() => {
       expect(screen.queryByText("Software Engineer")).not.toBeInTheDocument()
     })
+  })
+
+  it("hides the media card when Music is inactive or exits", async () => {
+    const user = userEvent.setup()
+    renderMenu()
+    await user.click(
+      screen.getByRole("button", { name: "Open control center" })
+    )
+    await screen.findByText("Software Engineer")
+    expect(screen.queryByText("One Night in France")).not.toBeInTheDocument()
+
+    act(() => {
+      useMusicStore.setState({ active: true })
+    })
+    expect(await screen.findByText("One Night in France")).toBeInTheDocument()
+
+    act(() => {
+      useWindowStore.getState().resetWindows()
+    })
+    await waitFor(() =>
+      expect(screen.queryByText("One Night in France")).not.toBeInTheDocument()
+    )
   })
 
   it("wires Wi-Fi connection, disconnection, and auto-connect controls", async () => {

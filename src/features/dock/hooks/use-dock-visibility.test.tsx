@@ -92,19 +92,35 @@ describe("useDockVisibility", () => {
     rerender(<Harness windows={{ a: makeWindow() }} />)
     expect(screen.getByTestId("hidden")).toHaveTextContent("true")
 
+    // Hovering the hidden dock area away from the bottom edge does not reveal.
     act(() => {
-      fireEvent.pointerMove(window, { clientX: 512, clientY: 760 })
+      fireEvent.pointerMove(window, { clientX: 512, clientY: 700 })
+    })
+    expect(screen.getByTestId("hidden")).toHaveTextContent("true")
+
+    act(() => {
+      fireEvent.pointerMove(window, { clientX: 5, clientY: 760 })
     })
     expect(screen.getByTestId("hidden")).toHaveTextContent("false")
 
-    // Same proximity keeps state stable (setState returns current value).
+    // Once revealed, hovering the dock keeps it visible.
     act(() => {
-      fireEvent.pointerMove(window, { clientX: 520, clientY: 760 })
+      fireEvent.pointerMove(window, { clientX: 512, clientY: 700 })
     })
     expect(screen.getByTestId("hidden")).toHaveTextContent("false")
 
     act(() => {
       fireEvent.pointerMove(window, { clientX: 10, clientY: 10 })
+    })
+    expect(screen.getByTestId("hidden")).toHaveTextContent("true")
+
+    // Hovering outside the dock after reveal does not keep it open.
+    act(() => {
+      fireEvent.pointerMove(window, { clientX: 512, clientY: 760 })
+    })
+    expect(screen.getByTestId("hidden")).toHaveTextContent("false")
+    act(() => {
+      fireEvent.pointerMove(window, { clientX: 900, clientY: 700 })
     })
     expect(screen.getByTestId("hidden")).toHaveTextContent("true")
   })

@@ -135,10 +135,15 @@ describe("Dock", () => {
     fireEvent.mouseMove(card, { clientX: 512 })
     expect(card).toHaveAttribute("aria-hidden", "true")
 
+    // Hovering near the dock without reaching the bottom window edge is ignored.
+    fireEvent.pointerMove(window, { clientX: 512, clientY: 700 })
+    expect(card).toHaveAttribute("aria-hidden", "true")
+
     fireEvent.pointerMove(window, { clientX: 512, clientY: 760 })
     expect(card).toHaveAttribute("aria-hidden", "false")
     fireEvent.mouseMove(card, { clientX: 500 })
-    fireEvent.pointerMove(window, { clientX: 512, clientY: 760 })
+    fireEvent.pointerMove(window, { clientX: 512, clientY: 700 })
+    expect(card).toHaveAttribute("aria-hidden", "false")
 
     fireEvent.pointerMove(window, { clientX: 0, clientY: 0 })
     expect(card).toHaveAttribute("aria-hidden", "true")

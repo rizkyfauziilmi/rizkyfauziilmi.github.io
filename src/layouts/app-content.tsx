@@ -33,6 +33,12 @@ const MailApp = React.lazy(() =>
   }))
 )
 
+const MusicApp = React.lazy(() =>
+  import("@/features/music/components/music-app").then((module) => ({
+    default: module.MusicApp,
+  }))
+)
+
 function appFallback(label: string) {
   return (
     <div className="flex h-full items-center justify-center gap-2 bg-inset font-mono text-xs text-muted-foreground">
@@ -42,7 +48,7 @@ function appFallback(label: string) {
   )
 }
 
-/** Lazy-loads the browser, code, terminal, library, and mail apps; other apps have no content yet. */
+/** Lazy-loads the browser, code, terminal, library, mail, and music apps; other apps have no content yet. */
 export function renderAppContent(win: AppWindow, focused: boolean) {
   if (win.appId === "terminal") {
     return (
@@ -80,6 +86,14 @@ export function renderAppContent(win: AppWindow, focused: boolean) {
     return (
       <React.Suspense fallback={appFallback("mail")}>
         <MailApp />
+      </React.Suspense>
+    )
+  }
+
+  if (win.appId === "music") {
+    return (
+      <React.Suspense fallback={appFallback("music")}>
+        <MusicApp />
       </React.Suspense>
     )
   }

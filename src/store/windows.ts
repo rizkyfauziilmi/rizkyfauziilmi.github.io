@@ -17,6 +17,8 @@ import { resizeSnappedWindows } from "@/lib/window/window-layout"
 import { useBrowserStore } from "@/store/browser"
 import { useEditorStore } from "@/store/editor"
 import { useLibraryStore } from "@/store/library"
+import { useMusicStore } from "@/store/music"
+import { useMusicPlaybackStore } from "@/store/music-playback"
 import { createPersistStorage } from "@/store/storage"
 import { useTerminalStore } from "@/store/terminal"
 
@@ -54,6 +56,7 @@ type WindowStore = {
   interaction: Interaction | null
   snapPreview: SnapPreview | null
   openWindow: (appId: AppId) => void
+  openOrFocusApp: (appId: AppId) => void
   closeWindow: (id: string) => void
   minimizeWindow: (id: string) => void
   toggleMinimize: (id: string) => void
@@ -162,6 +165,31 @@ export const useWindowStore = create<WindowStore>()(
         if (openedId && appId === "library") {
           useLibraryStore.getState().ensureSession(openedId)
         }
+        if (openedId && appId === "music") {
+          useMusicStore.getState().activate()
+        }
+      },
+
+      openOrFocusApp: (appId) => {
+        if (appId === "music") useMusicStore.getState().activate()
+        const state = get()
+        const appWindows = Object.values(state.windows)
+          .filter((win) => win.appId === appId)
+          .sort((a, b) => b.zIndex - a.zIndex)
+        if (appWindows.length === 0) {
+          state.openWindow(appId)
+          return
+        }
+        const target = appWindows[0]
+        if (target.minimized) {
+          const windows = {
+            ...state.windows,
+            [target.id]: { ...target, minimized: false },
+          }
+          set(focusPatch(windows, state.topZ, target.id) ?? state)
+          return
+        }
+        state.focusWindow(target.id)
       },
 
       closeWindow: (id) =>
@@ -475,6 +503,9 @@ export const useWindowStore = create<WindowStore>()(
           useBrowserStore.getState().removeSessions(removedIds)
           useEditorStore.getState().removeSessions(removedIds)
           useLibraryStore.getState().removeSessions(removedIds)
+          if (appId === "music") {
+            useMusicPlaybackStore.getState().stopAndReset()
+          }
           const windows = Object.fromEntries(remaining) as Record<
             string,
             AppWindow
@@ -546,6 +577,7 @@ export const useWindowStore = create<WindowStore>()(
         useBrowserStore.getState().reset()
         useEditorStore.getState().reset()
         useLibraryStore.getState().reset()
+        useMusicPlaybackStore.getState().stopAndReset()
         set({
           windows: {},
           focusedId: null,

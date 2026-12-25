@@ -1,3 +1,4 @@
+import { MusicPlaybackHost } from "@/components/music/music-playback-host"
 import { Dock } from "@/features/dock/components/dock"
 import { SettingOsd } from "@/features/osd/components/setting-osd"
 import { SessionActionsHost } from "@/features/session/components/actions/session-actions-host"
@@ -24,6 +25,7 @@ export function DesktopLayout() {
 
   return (
     <div className="flex h-svh w-full flex-col overflow-hidden bg-background bg-[image:var(--wallpaper)] bg-cover bg-center p-2 text-foreground sm:p-3">
+      <MusicPlaybackHost />
       <div
         className="flex h-full w-full flex-col gap-2"
         inert={!isDesktop}

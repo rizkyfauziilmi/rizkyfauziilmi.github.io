@@ -119,7 +119,7 @@ export function ControlCenterCard({
           <BatteryItem />
           <SliderRow
             icon={Volume2}
-            label="Volume"
+            label="System volume"
             accent="sky"
             value={volume}
             onValueChange={onVolumeChange}

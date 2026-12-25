@@ -4,6 +4,7 @@ import { persist } from "zustand/middleware"
 import { USER } from "@/lib/session/profile"
 import { writeLastActivity } from "@/lib/session/session"
 import { createPersistStorage } from "@/store/storage"
+import { useMusicPlaybackStore } from "@/store/music-playback"
 import { useWindowStore } from "@/store/windows"
 
 /** Active full-screen session state; fresh sessions start on `lock`. */
@@ -35,7 +36,10 @@ export const useSessionStore = create<SessionStore>()(
       screen: "lock",
       activeUserId: USER.id,
       sessionActionsOpen: false,
-      lock: () => set({ screen: "lock", sessionActionsOpen: false }),
+      lock: () => {
+        useMusicPlaybackStore.getState().pause()
+        set({ screen: "lock", sessionActionsOpen: false })
+      },
       logout: () => {
         useWindowStore.getState().resetWindows()
         set({ screen: "logout", sessionActionsOpen: false })

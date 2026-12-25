@@ -275,11 +275,15 @@ describe("terminal shell", () => {
     expect(result.effects).toEqual([{ type: "openApp", appId: "code" }])
     expect(result.output).toContain("Opening code...")
 
+    result = run(result.state, "open music")
+    expect(result.effects).toEqual([{ type: "openApp", appId: "music" }])
+    expect(result.output).toContain("Opening music...")
+
     result = run(result.state, "open terminal")
     expect(result.effects).toEqual([])
     expect(result.output).toContain("open: unknown app 'terminal'")
     expect(result.output).toContain(
-      "Try finder, browser, code, library, or mail."
+      "Try finder, browser, code, library, mail, or music."
     )
 
     result = run(result.state, "exit")

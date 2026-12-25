@@ -214,7 +214,7 @@ describe("SettingOsd events", () => {
     })
     expect(getSettingOsdContent({ type: "volume", value: 0 })).toMatchObject({
       Icon: VolumeX,
-      title: "Volume",
+      title: "System volume",
       detail: "0%",
     })
     expect(getSettingOsdContent({ type: "volume", value: 49.6 })).toMatchObject(

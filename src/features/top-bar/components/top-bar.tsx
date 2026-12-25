@@ -17,6 +17,7 @@ import { Card } from "@/components/ui/card"
 import { getWifiNetwork, type WifiNetwork } from "@/lib/system/network"
 import { BatteryIcon } from "@/features/top-bar/components/status/battery-icon"
 import { CalendarMenu } from "@/features/top-bar/components/status/calendar-menu"
+import { MusicStatus } from "@/features/top-bar/components/status/music-status"
 import { ControlCenterMenu } from "@/features/top-bar/components/control-center/control-center-menu"
 import { WorkspaceSwitcher } from "@/features/top-bar/components/status/workspace-switcher"
 import { useBattery } from "@/features/top-bar/hooks/use-battery"
@@ -84,6 +85,9 @@ export function TopBar() {
           <WorkspaceSwitcher />
         </div>
         <div className="flex items-center gap-2">
+          <div className="hidden min-w-0 items-center lg:flex">
+            <MusicStatus />
+          </div>
           <StatusIcons />
           <ControlCenterMenu />
         </div>

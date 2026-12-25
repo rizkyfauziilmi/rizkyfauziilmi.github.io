@@ -49,6 +49,7 @@
 - **Terminal** — lazy xterm.js shell with fake filesystem, history, tab completion, persistent sessions, shared skill files (`ls`, `cat`, `skills`), and `theme`/`open`/`exit` commands.
 - **Mail** — simulated inbox from GitHub, LinkedIn, and Instagram with folder rail, search, read/unread and star actions, account cards linking real profiles, and a contact view with WhatsApp plus a validated `mailto:` form and social links.
 - **Library** — personal reading journal with shelf rail, searchable and sortable book catalog, grid/list layout toggle, cover fallbacks, synopsis, ratings, reviews, and per-window persisted shelf/search/sort/layout/selection state across minimize and reload.
+- **Music** — system-wide lofi player with 10 bundled CC0 HoliznaCC0 tracks, searchable track list with auto-scroll to the active track, live audio spectrum visualization, global footer media player, toggleable right queue sidebar, shuffle/repeat with queue wrap-around, seek, and separate player volume; keeps playing when minimized/closed, pauses on lock, integrates with the top bar, control center media card, and Now Playing OSD, toggles all Music windows from the tray, and clears those surfaces on Exit Music.
 - **Session** — lock screen with SHA-256 password, user chooser, logout, shutdown, 15-minute auto-lock, and persisted settings/theme/session.
 - **Pending** — Finder app, workspace isolation, settings app, Bluetooth submenu, fingerprint unlock, mobile layout.
 
@@ -83,6 +84,7 @@ Good to know:
 - `pnpm install` sets `core.hooksPath` to `.githooks`; the pre-commit hook runs `pnpm check`.
 - Tests use Vitest in Node by default with global test APIs (`vitest.config.ts` sets `globals: true`); interactive DOM tests opt into jsdom per file and use `@testing-library/react` + `@testing-library/user-event`. Zustand stores reset automatically after each test.
 - Coverage thresholds (statements/lines 99%, branches 97.5%, functions 99%) are enforced by `pnpm test:coverage`, `pnpm check`, and CI, excluding shadcn UI primitives and `src/main.tsx`.
+- The bundled Music tracks in `public/music/` are HoliznaCC0 — *Public Domain Lofi* (CC0); credits also appear in the Music UI.
 
 Add shadcn components with `pnpm dlx shadcn@latest add <component>`.
 
@@ -96,6 +98,7 @@ src/
     wifi-signal-icon.tsx  shared Wi-Fi strength icon mapping
     markdown-preview.tsx  shared sanitized Markdown renderer (project README + Code preview)
     terminal-surface.tsx  shared xterm surface (Terminal window + Code terminal panel)
+    music/           shared music artwork, playback bars, seek/transport, media card, playback host
     ui/              shadcn/Base UI primitives (presentational, reusable)
   features/          feature UI, hooks, and local domain logic
     browser/         KSE fake browser: shell, pages (with integrated error page), search, project, shared components; lib/ (readme, snake), hooks/ (project README, synthetic load)
@@ -103,7 +106,8 @@ src/
     dock/            dock rendering, items, visibility; lib/dock
     library/         reading journal with shelf rail, catalog, covers, ratings, and book detail
     mail/            simulated inbox rail, list, reader, contact view, and contact form; lib/contact validation
-    osd/             setting-change OSD
+    music/           track list, footer media player, queue sidebar, and compact sheet panel
+    osd/             unified setting-change and Now Playing OSD
     session/         lock, logout, shutdown, auto-lock, session actions host (screens, actions components)
     terminal/        lazy xterm.js easter egg
     theme/           night light, brightness
@@ -117,17 +121,18 @@ src/
     common/          date, initials, markdown, DOM helpers
     library/         reading list data and shelf/filter/sort helpers
     mail/            platforms, seeded emails, folder/search helpers
+    music/           CC0 track catalog, queue, volume, formatting, state, audio engine
     session/         password, profile, session
     skills/          skill data and generated JSON/YAML/Markdown files
     system/          network, theme
     terminal/        terminal shell
     window/          apps, window geometry/layout
     utils.ts         shared `cn` helper
-  store/             Zustand stores and persistence (`settings`, `windows`, `session`, `browser`, `editor`, `terminal`, `library`, `mail`, `storage`)
+  store/             Zustand stores and persistence (`settings`, `windows`, `session`, `browser`, `editor`, `terminal`, `library`, `mail`, `music`, `music-playback`, `storage`)
   App.tsx            desktop/mobile gate
   main.tsx           entry, wraps `App` in `ThemeProvider`
   index.css          Tailwind v4 styles, theme tokens, wallpaper variable
-public/              wallpaper images and static assets
+public/              wallpaper images, bundled music tracks, and static assets
 ```
 
 ## Troubleshooting

@@ -11,7 +11,14 @@ const INPUT_LIMIT = 2000
 /** Maximum persisted transcript size; older lines are trimmed first. */
 export const MAX_TRANSCRIPT_LENGTH = 100_000
 
-const OPENABLE_APPS: AppId[] = ["finder", "browser", "code", "library", "mail"]
+const OPENABLE_APPS: AppId[] = [
+  "finder",
+  "browser",
+  "code",
+  "library",
+  "mail",
+  "music",
+]
 
 export type TerminalTheme = Extract<Theme, "light" | "dark">
 
@@ -84,7 +91,7 @@ const HELP_LINES = [
   `${cyan("echo <text>")}       print text`,
   `${cyan("neofetch")}          system info`,
   `${cyan("theme <mode>")}      light | dark`,
-  `${cyan("open <app>")}        finder | browser | code | library | mail`,
+  `${cyan("open <app>")}        finder | browser | code | library | mail | music`,
   `${cyan("skills")}            skills --list | --json | --category <id>`,
   `${cyan("history")}           command history`,
   `${cyan("clear")}             clear screen`,
@@ -808,7 +815,7 @@ function runCommand(
       if (!OPENABLE_APPS.includes(app as AppId)) {
         return result([
           red(`open: unknown app '${app || "?"}'`),
-          "Try finder, browser, code, library, or mail.",
+          "Try finder, browser, code, library, mail, or music.",
         ])
       }
       return result([`Opening ${app}...`], {
