@@ -8,27 +8,75 @@ import {
 } from "@testing-library/react"
 
 import { useXterm } from "@/hooks/use-xterm"
+import { TRACKS } from "@/lib/music/tracks"
 import { USER } from "@/lib/session/profile"
 import type { TerminalEffect } from "@/lib/terminal/terminal-shell"
+import { useMusicPlaybackStore } from "@/store/music-playback"
+import { useMusicStore } from "@/store/music"
 import { useTerminalStore } from "@/store/terminal"
+
+const engineMock = vi.hoisted(() => ({
+  getAudioGraph: vi.fn<
+    () => { context: AudioContext; source: AudioNode } | null
+  >(() => null),
+  getGain: vi.fn(() => 1),
+}))
+
+vi.mock("@/lib/music/engine", () => ({ musicEngine: engineMock }))
+
+const audioMotionMock = vi.hoisted(() => {
+  const instances: Array<{
+    options: { onCanvasDraw?: (instance: unknown) => void }
+    getBars: () => Array<{ freq: number; value: [number] }>
+    destroy: ReturnType<typeof vi.fn>
+  }> = []
+  const AudioMotionAnalyzer = vi.fn(function (options: {
+    onCanvasDraw?: (instance: unknown) => void
+  }) {
+    const instance = {
+      options,
+      getBars: () => [{ freq: 100, value: [0.5] as [number] }],
+      destroy: vi.fn(),
+    }
+    instances.push(instance)
+    return instance
+  })
+  return { AudioMotionAnalyzer, instances }
+})
+
+vi.mock("audiomotion-analyzer", () => ({
+  AudioMotionAnalyzer: audioMotionMock.AudioMotionAnalyzer,
+}))
 
 const xtermMock = vi.hoisted(() => {
   const terminals: MockTerminal[] = []
   const onDataDisposers: Array<ReturnType<typeof vi.fn>> = []
+  const onResizeDisposers: Array<ReturnType<typeof vi.fn>> = []
   const fit = vi.fn()
 
   class MockTerminal {
     options: Record<string, unknown>
+    cols = 80
+    rows = 24
     dataHandler: ((data: string) => void) | null = null
+    resizeHandler: (() => void) | null = null
     loadAddon = vi.fn()
     open = vi.fn()
-    write = vi.fn()
+    write = vi.fn((_data: string, callback?: () => void) => {
+      callback?.()
+    })
     focus = vi.fn()
     dispose = vi.fn()
     onData = vi.fn((handler: (data: string) => void) => {
       this.dataHandler = handler
       const dispose = vi.fn()
       onDataDisposers.push(dispose)
+      return { dispose }
+    })
+    onResize = vi.fn((handler: () => void) => {
+      this.resizeHandler = handler
+      const dispose = vi.fn()
+      onResizeDisposers.push(dispose)
       return { dispose }
     })
 
@@ -42,7 +90,14 @@ const xtermMock = vi.hoisted(() => {
     fit = fit
   }
 
-  return { terminals, onDataDisposers, fit, MockTerminal, MockFitAddon }
+  return {
+    terminals,
+    onDataDisposers,
+    onResizeDisposers,
+    fit,
+    MockTerminal,
+    MockFitAddon,
+  }
 })
 
 vi.mock("@xterm/xterm", () => ({ Terminal: xtermMock.MockTerminal }))
@@ -98,7 +153,14 @@ describe("useXterm", () => {
   beforeEach(() => {
     xtermMock.terminals.length = 0
     xtermMock.onDataDisposers.length = 0
+    xtermMock.onResizeDisposers.length = 0
     xtermMock.fit.mockReset()
+    audioMotionMock.instances.length = 0
+    audioMotionMock.AudioMotionAnalyzer.mockClear()
+    engineMock.getAudioGraph.mockReset()
+    engineMock.getAudioGraph.mockReturnValue(null)
+    engineMock.getGain.mockReset()
+    engineMock.getGain.mockReturnValue(1)
   })
 
   afterEach(() => {
@@ -241,6 +303,7 @@ describe("useXterm", () => {
     container.appendChild(document.createElement("span"))
     unmount()
     expect(xtermMock.onDataDisposers[0]).toHaveBeenCalledTimes(1)
+    expect(xtermMock.onResizeDisposers[0]).toHaveBeenCalledTimes(1)
     expect(terminal.dispose).toHaveBeenCalledTimes(1)
     expect(resize.disconnect).toHaveBeenCalledTimes(1)
     expect(container.childElementCount).toBe(0)
@@ -268,5 +331,136 @@ describe("useXterm", () => {
       await Promise.resolve()
     })
     expect(xtermMock.fit).toHaveBeenCalledTimes(1)
+  })
+
+  it("launches the spectrum TUI, routes input to it, and restores the shell", () => {
+    mockFonts()
+    mockResizeObserver()
+    const onEffect = vi.fn()
+    const { unmount } = render(
+      <Host
+        windowId="term-tui"
+        username={USER.username}
+        focused={false}
+        onEffect={onEffect}
+      />
+    )
+    const terminal = xtermMock.terminals[0]
+    const writesBefore = terminal.write.mock.calls.length
+
+    act(() => {
+      terminal.dataHandler?.("spectrum\r")
+    })
+    const launchWrites = terminal.write.mock.calls
+      .slice(writesBefore)
+      .map((call) => call[0] as string)
+    expect(onEffect).not.toHaveBeenCalled()
+    expect(launchWrites.some((data) => data.includes("\x1b[?1049h"))).toBe(true)
+    expect(launchWrites.join("")).toContain("KSE AUDIO SPECTRUM")
+    const session = useTerminalStore.getState().sessions["term-tui"]
+    const transcriptAfterLaunch = session?.transcript
+
+    // While the TUI is active, keys and resizes never reach the shell.
+    const activeWrites = terminal.write.mock.calls.length
+    act(() => {
+      terminal.dataHandler?.("x")
+      terminal.dataHandler?.("\x1b[A")
+    })
+    expect(terminal.write).toHaveBeenCalledTimes(activeWrites)
+    expect(useTerminalStore.getState().sessions["term-tui"]?.transcript).toBe(
+      transcriptAfterLaunch
+    )
+    terminal.cols = 60
+    terminal.rows = 18
+    act(() => {
+      terminal.resizeHandler?.()
+    })
+    expect(
+      (terminal.write.mock.calls.at(-1)?.[0] as string).includes("\x1b[2J")
+    ).toBe(true)
+
+    act(() => {
+      terminal.dataHandler?.("q")
+    })
+    expect(terminal.write.mock.calls.at(-1)?.[0]).toBe(
+      "\x1b[0m\x1b[?25h\x1b[?1049l"
+    )
+    expect(useTerminalStore.getState().sessions["term-tui"]?.transcript).toBe(
+      transcriptAfterLaunch
+    )
+
+    // The shell handles input again after quitting.
+    act(() => {
+      terminal.dataHandler?.("echo after-tui\r")
+    })
+    expect(terminal.write.mock.calls.at(-1)?.[0]).toContain("after-tui")
+
+    // Unmounting an active TUI disposes it without writing a leave sequence.
+    act(() => {
+      terminal.dataHandler?.("spectrum\r")
+    })
+    const writesBeforeUnmount = terminal.write.mock.calls.length
+    unmount()
+    expect(terminal.write).toHaveBeenCalledTimes(writesBeforeUnmount)
+    expect(xtermMock.onResizeDisposers[0]).toHaveBeenCalledTimes(1)
+  })
+
+  it("attaches the TUI analyzer to active Music playback", () => {
+    mockFonts()
+    mockResizeObserver()
+    const track = TRACKS[0]
+    const graph = { context: {} as AudioContext, source: {} as AudioNode }
+    engineMock.getAudioGraph.mockReturnValue(graph)
+    useMusicStore.setState({
+      active: true,
+      currentId: track.id,
+      queue: [track.id],
+    })
+    useMusicPlaybackStore.setState({
+      status: "playing",
+      currentTime: 12,
+      duration: track.duration,
+    })
+
+    const { unmount } = render(
+      <Host
+        windowId="term-music"
+        username={USER.username}
+        focused={false}
+        onEffect={vi.fn()}
+      />
+    )
+    const terminal = xtermMock.terminals[0]
+    const writesBefore = terminal.write.mock.calls.length
+
+    act(() => {
+      terminal.dataHandler?.("spectrum\r")
+    })
+    const output = terminal.write.mock.calls
+      .slice(writesBefore)
+      .map((call) => call[0] as string)
+      .join("")
+    expect(engineMock.getAudioGraph).toHaveBeenCalled()
+    expect(audioMotionMock.AudioMotionAnalyzer).toHaveBeenCalledTimes(1)
+    expect(output).toContain("PLAYING")
+    expect(output).toContain(track.title)
+
+    const instance = audioMotionMock.instances[0]
+    act(() => {
+      instance?.options.onCanvasDraw?.(instance)
+    })
+    expect(engineMock.getGain).toHaveBeenCalled()
+
+    act(() => {
+      useMusicPlaybackStore.setState({ status: "paused" })
+    })
+    expect(
+      terminal.write.mock.calls.some((call) =>
+        (call[0] as string).includes("PAUSED")
+      )
+    ).toBe(true)
+
+    unmount()
+    expect(instance?.destroy).toHaveBeenCalled()
   })
 })

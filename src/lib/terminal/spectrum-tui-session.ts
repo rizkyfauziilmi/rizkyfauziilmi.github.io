@@ -1,0 +1,308 @@
+import { AudioMotionAnalyzer } from "audiomotion-analyzer"
+
+import type { MusicAudioGraph } from "@/lib/music/engine"
+import { formatMusicTime } from "@/lib/music/format"
+import { resampleSpectrumBars } from "@/lib/music/spectrum"
+import {
+  advanceSpectrumMeter,
+  baselineSpectrumLevels,
+  createSpectrumMeter,
+  resetSpectrumMeter,
+  type SpectrumMeterState,
+} from "@/lib/music/spectrum-meter"
+import { spectrumGainScale } from "@/lib/music/volume"
+import {
+  isSpectrumTuiExitKey,
+  renderSpectrumTui,
+  renderSpectrumTuiFrame,
+  SPECTRUM_TUI_ENTER,
+  SPECTRUM_TUI_LEAVE,
+  spectrumTuiBarCount,
+  type SpectrumTuiStatus,
+} from "@/lib/terminal/spectrum-tui"
+
+export type SpectrumTuiPlaybackStatus =
+  "paused" | "loading" | "playing" | "error"
+
+/** Music snapshot consumed by the spectrum TUI. */
+export type SpectrumTuiMusic = {
+  active: boolean
+  status: SpectrumTuiPlaybackStatus
+  currentTime: number
+  duration: number
+  track: {
+    title: string
+    artist: string
+    duration: number
+  } | null
+}
+
+/** Injectable host bindings for the terminal spectrum TUI. */
+export type SpectrumTuiSessionOptions = {
+  write: (data: string, callback?: () => void) => void
+  getSize: () => { cols: number; rows: number }
+  getAudioGraph: () => MusicAudioGraph | null
+  getGain: () => number
+  getMusic: () => SpectrumTuiMusic
+  isReducedMotion: () => boolean
+  subscribe: (listener: () => void) => () => void
+  onExit: () => void
+}
+
+type PendingFrame = {
+  rows: string[]
+  full: boolean
+}
+
+function sameGraph(a: MusicAudioGraph, b: MusicAudioGraph): boolean {
+  return a.context === b.context && a.source === b.source
+}
+
+/**
+ * Owns one terminal TUI instance: routes keys, renders spectrum frames with
+ * xterm write backpressure, attaches audioMotion to the shared Music graph,
+ * and tears everything down on exit or unmount.
+ */
+export class SpectrumTuiSession {
+  private readonly options: SpectrumTuiSessionOptions
+  private active = false
+  private reduced = false
+  private analyzer: AudioMotionAnalyzer | null = null
+  private attachedGraph: MusicAudioGraph | null = null
+  private failedGraph: MusicAudioGraph | null = null
+  private unsubscribe: (() => void) | null = null
+  private meter: SpectrumMeterState = []
+  private barCount = 0
+  private levels: number[] = []
+  private lastWrittenRows: string[] | null = null
+  private inFlight = false
+  private inFlightRows: string[] | null = null
+  private pending: PendingFrame | null = null
+  private writeToken = 0
+
+  constructor(options: SpectrumTuiSessionOptions) {
+    this.options = options
+  }
+
+  /** Enters the alternate screen and starts syncing with Music and audio. */
+  start(): void {
+    if (this.active) return
+    this.active = true
+    this.writeToken += 1
+    this.lastWrittenRows = null
+    this.inFlight = false
+    this.inFlightRows = null
+    this.pending = null
+    this.options.write(SPECTRUM_TUI_ENTER)
+    this.unsubscribe = this.options.subscribe(() => this.sync())
+    this.sync()
+  }
+
+  /** Handles raw terminal input while the TUI is active. */
+  handleInput(data: string): void {
+    if (!this.active) return
+    if (isSpectrumTuiExitKey(data)) this.exit()
+  }
+
+  /** Reflows bars and repaints after the xterm viewport changes size. */
+  resize(): void {
+    if (!this.active) return
+    const count = spectrumTuiBarCount(this.options.getSize().cols)
+    if (count !== this.barCount) {
+      this.barCount = count
+      this.meter = createSpectrumMeter(count)
+      this.levels = baselineSpectrumLevels(count)
+    }
+    this.queueRender(true)
+  }
+
+  /** Restores the normal screen and releases audio/subscriptions. */
+  exit(): void {
+    if (!this.active) return
+    this.stop()
+    this.options.write(SPECTRUM_TUI_LEAVE)
+    this.options.onExit()
+  }
+
+  /** Releases resources when the terminal unmounts without writing output. */
+  dispose(): void {
+    if (!this.active) return
+    this.stop()
+  }
+
+  private stop(): void {
+    this.active = false
+    this.writeToken += 1
+    this.unsubscribe?.()
+    this.unsubscribe = null
+    this.destroyAnalyzer()
+    this.pending = null
+    this.inFlight = false
+    this.inFlightRows = null
+  }
+
+  private destroyAnalyzer(): void {
+    this.analyzer?.destroy()
+    this.analyzer = null
+    this.attachedGraph = null
+  }
+
+  private sync(): void {
+    const count = spectrumTuiBarCount(this.options.getSize().cols)
+    if (count !== this.barCount) {
+      this.barCount = count
+      this.meter = createSpectrumMeter(count)
+      this.levels = baselineSpectrumLevels(count)
+    }
+
+    this.reduced = this.options.isReducedMotion()
+    const music = this.options.getMusic()
+    const shouldAnalyze = !this.reduced && music.active && music.track !== null
+    const graph = shouldAnalyze ? this.options.getAudioGraph() : null
+    this.syncAnalyzer(graph)
+
+    if (!this.analyzer) {
+      resetSpectrumMeter(this.meter)
+      this.levels = baselineSpectrumLevels(this.barCount)
+    }
+    this.queueRender()
+  }
+
+  private syncAnalyzer(graph: MusicAudioGraph | null): void {
+    if (
+      this.analyzer &&
+      this.attachedGraph &&
+      graph &&
+      sameGraph(this.attachedGraph, graph)
+    ) {
+      return
+    }
+    if (this.analyzer) this.destroyAnalyzer()
+    if (!graph) {
+      this.failedGraph = null
+      return
+    }
+    if (this.failedGraph && sameGraph(this.failedGraph, graph)) return
+
+    try {
+      this.analyzer = new AudioMotionAnalyzer({
+        audioCtx: graph.context,
+        source: graph.source,
+        connectSpeakers: false,
+        start: true,
+        useCanvas: false,
+        mode: 4,
+        frequencyScale: "log",
+        smoothing: 0.8,
+        fftSize: 2048,
+        minDecibels: -85,
+        maxDecibels: -25,
+        maxFPS: 30,
+        width: 64,
+        height: 64,
+        onCanvasDraw: (instance) => {
+          this.drawFrame(instance)
+        },
+      })
+      this.attachedGraph = graph
+      this.failedGraph = null
+    } catch {
+      this.analyzer = null
+      this.attachedGraph = null
+      this.failedGraph = graph
+    }
+  }
+
+  private drawFrame(instance: AudioMotionAnalyzer): void {
+    if (!this.active || instance !== this.analyzer) return
+    const count = this.barCount
+    const raw = resampleSpectrumBars(instance.getBars(), count)
+    if (!raw) {
+      resetSpectrumMeter(this.meter)
+      this.levels = baselineSpectrumLevels(count)
+      this.queueRender()
+      return
+    }
+    const music = this.options.getMusic()
+    const playing =
+      music.active && (music.status === "playing" || music.status === "loading")
+    const targets = playing ? raw : raw.map(() => 0)
+    this.levels = advanceSpectrumMeter(
+      this.meter,
+      targets,
+      spectrumGainScale(this.options.getGain())
+    )
+    this.queueRender()
+  }
+
+  private currentStatus(music: SpectrumTuiMusic): SpectrumTuiStatus {
+    if (this.reduced) return "reduced"
+    if (!this.analyzer || !music.active || !music.track) return "idle"
+    if (music.status === "playing" || music.status === "loading") {
+      return "playing"
+    }
+    if (music.status === "paused") return "paused"
+    return "idle"
+  }
+
+  private buildRows(): string[] {
+    const { cols, rows } = this.options.getSize()
+    const music = this.options.getMusic()
+    const status = this.currentStatus(music)
+    const hasAudio = this.analyzer !== null || status === "reduced"
+    const track = music.active && hasAudio ? music.track : null
+    const duration =
+      music.duration > 0 ? music.duration : (track?.duration ?? 0)
+    const currentTime = Math.min(Math.max(0, music.currentTime), duration)
+    const timeLabel =
+      track && duration > 0
+        ? `${formatMusicTime(currentTime)} / ${formatMusicTime(duration)}`
+        : undefined
+    return renderSpectrumTui({
+      cols,
+      rows,
+      levels: this.levels,
+      status,
+      trackTitle: track?.title,
+      trackArtist: track?.artist,
+      timeLabel,
+    })
+  }
+
+  private queueRender(full = false): void {
+    const rows = this.buildRows()
+    if (this.inFlight) {
+      this.pending = {
+        rows,
+        full: full || (this.pending?.full ?? false),
+      }
+      return
+    }
+    this.sendFrame(rows, full)
+  }
+
+  private sendFrame(rows: string[], full: boolean): void {
+    const frame = renderSpectrumTuiFrame(
+      rows,
+      full ? null : this.lastWrittenRows
+    )
+    if (!frame) return
+    this.inFlight = true
+    this.inFlightRows = rows
+    const output = full ? `\x1b[2J${frame}` : frame
+    const token = this.writeToken
+    this.options.write(output, () => {
+      if (token === this.writeToken) this.handleWritten()
+    })
+  }
+
+  private handleWritten(): void {
+    this.lastWrittenRows = this.inFlightRows
+    this.inFlight = false
+    this.inFlightRows = null
+    if (!this.pending) return
+    const pending = this.pending
+    this.pending = null
+    this.sendFrame(pending.rows, pending.full)
+  }
+}

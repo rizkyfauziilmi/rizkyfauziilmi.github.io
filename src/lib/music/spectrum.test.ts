@@ -1,4 +1,7 @@
-import { aggregateSpectrumBars } from "@/lib/music/spectrum"
+import {
+  aggregateSpectrumBars,
+  resampleSpectrumBars,
+} from "@/lib/music/spectrum"
 
 function bar(freq: number, value: number) {
   return { freq, value: [value] as [number] }
@@ -33,5 +36,25 @@ describe("aggregateSpectrumBars", () => {
 
   it("returns null when there is no analyzer data", () => {
     expect(aggregateSpectrumBars([])).toBeNull()
+  })
+})
+
+describe("resampleSpectrumBars", () => {
+  it("interpolates analyzer bars into evenly spaced columns", () => {
+    const bars = [bar(32, 0), bar(65, 1), bar(130, 0)]
+    expect(resampleSpectrumBars(bars, 5)).toEqual([0, 0.5, 1, 0.5, 0])
+    expect(resampleSpectrumBars(bars, 0)).toEqual([])
+  })
+
+  it("clamps values and handles single bars or single columns", () => {
+    expect(resampleSpectrumBars([bar(32, 2), bar(65, -1)], 3)).toEqual([
+      1, 0.5, 0,
+    ])
+    expect(resampleSpectrumBars([bar(32, 0.4)], 3)).toEqual([0.4, 0.4, 0.4])
+    expect(resampleSpectrumBars([bar(32, 0.2), bar(65, 0.8)], 1)).toEqual([0.2])
+  })
+
+  it("returns null when there is no analyzer data", () => {
+    expect(resampleSpectrumBars([], 4)).toBeNull()
   })
 })

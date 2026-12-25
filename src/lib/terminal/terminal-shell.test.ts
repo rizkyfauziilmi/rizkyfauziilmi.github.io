@@ -292,6 +292,24 @@ describe("terminal shell", () => {
     expect(result.output.endsWith("$ ")).toBe(false)
   })
 
+  it("launches the spectrum TUI and rejects unsupported arguments", () => {
+    const launched = run(createInitialShellState(), "spectrum")
+    expect(launched.effects).toEqual([{ type: "launchTui", id: "spectrum" }])
+    expect(launched.state.history).toEqual(["spectrum"])
+    expect(stripAnsi(launched.output)).toContain("$ ")
+    expect(launched.output).not.toContain("KSE AUDIO SPECTRUM")
+
+    const rejected = run(createInitialShellState(), "spectrum extra")
+    expect(rejected.effects).toEqual([])
+    expect(rejected.output).toContain("spectrum: unexpected argument 'extra'")
+    expect(rejected.output).toContain("usage: spectrum")
+
+    const help = run(createInitialShellState(), "help")
+    expect(help.output).toContain("live audio spectrum player")
+    const completed = type(createInitialShellState(), "spec\t")
+    expect(completed.state.buffer).toBe("spectrum ")
+  })
+
   it("supports clear, unknown commands, hidden commands, and history", () => {
     let state = createInitialShellState()
     let result = run(state, "clear")
