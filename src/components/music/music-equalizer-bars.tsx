@@ -1,6 +1,8 @@
 import * as React from "react"
+import { AudioMotionAnalyzer } from "audiomotion-analyzer"
 
 import { musicEngine } from "@/lib/music/engine"
+import { aggregateSpectrumBars } from "@/lib/music/spectrum"
 import { cn } from "@/lib/utils"
 
 const BAR_COUNT = 4
@@ -34,10 +36,11 @@ type MusicEqualizerBarsProps = {
 }
 
 /**
- * Live audio spectrum analyzer backed by the Web Audio analyser on the shared
- * playback engine. Each band is normalized against its recent range so bars
- * rise from the bottom and bounce with the music instead of sitting at a
- * static level. Bars reset to a baseline when paused or without analyser data.
+ * Live audio spectrum analyzer powered by audioMotion-analyzer over the
+ * shared playback graph. audioMotion computes octave bands and drives the
+ * animation loop; the four visible bars adapt each band's recent range so
+ * they rise from the bottom and bounce with the music. Bars reset to a
+ * baseline when paused or without analyzer data.
  */
 export function MusicEqualizerBars({
   playing,
@@ -64,10 +67,13 @@ export function MusicEqualizerBars({
       state.display = MIN_SCALE
       setScale(index, MIN_SCALE)
     }
-    const draw = () => {
-      const levels = musicEngine.readSpectrum(BAR_COUNT)
+    const resetAll = () => {
+      for (let index = 0; index < BAR_COUNT; index += 1) resetBar(index)
+    }
+    const draw = (bars: Parameters<typeof aggregateSpectrumBars>[0]) => {
+      const levels = aggregateSpectrumBars(bars)
       if (!levels) {
-        for (let index = 0; index < BAR_COUNT; index += 1) resetBar(index)
+        resetAll()
         return
       }
       for (let index = 0; index < BAR_COUNT; index += 1) {
@@ -93,23 +99,39 @@ export function MusicEqualizerBars({
       }
     }
 
-    for (let index = 0; index < BAR_COUNT; index += 1) resetBar(index)
+    resetAll()
     if (!playing) return
-
-    draw()
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const graph = musicEngine.getAudioGraph()
+    if (!graph) return
 
-    let frame = 0
-    let cancelled = false
-    const tick = () => {
-      if (cancelled) return
-      draw()
-      frame = requestAnimationFrame(tick)
+    let analyzer: AudioMotionAnalyzer | null = null
+    try {
+      analyzer = new AudioMotionAnalyzer({
+        audioCtx: graph.context,
+        source: graph.source,
+        connectSpeakers: false,
+        start: true,
+        useCanvas: false,
+        mode: 8,
+        frequencyScale: "log",
+        smoothing: 0.75,
+        fftSize: 2048,
+        minDecibels: -85,
+        maxDecibels: -25,
+        width: 64,
+        height: 64,
+        onCanvasDraw: (instance) => {
+          draw(instance.getBars())
+        },
+      })
+    } catch {
+      resetAll()
     }
-    frame = requestAnimationFrame(tick)
+
     return () => {
-      cancelled = true
-      cancelAnimationFrame(frame)
+      analyzer?.destroy()
+      resetAll()
     }
   }, [playing])
 

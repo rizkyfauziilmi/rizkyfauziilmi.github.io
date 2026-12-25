@@ -14,11 +14,11 @@ export type MusicEngineOptions = {
   createAudioContext?: () => AudioContext | null
 }
 
-const SPECTRUM_FFT_SIZE = 128
-const SPECTRUM_SMOOTHING = 0.75
-// Compensate for natural spectral tilt so bass and treble bands both move.
-const SPECTRUM_MIN_GAIN = 0.8
-const SPECTRUM_MAX_GAIN = 1.4
+/** Shared Web Audio context and pre-gain source node for spectrum analyzers. */
+export type MusicAudioGraph = {
+  context: AudioContext
+  source: AudioNode
+}
 
 function defaultCreateAudioContext(): AudioContext | null {
   if (typeof AudioContext === "undefined") return null
@@ -33,7 +33,7 @@ function isFinitePositive(value: number): boolean {
 
 /**
  * Native `<audio>` playback engine with seek retries, media event callbacks,
- * gain control, and a lazily created Web Audio analyser for the spectrum
+ * gain control, and a lazily created Web Audio graph that feeds the spectrum
  * visualizer. Falls back to direct element volume when Web Audio is missing.
  */
 export class MusicEngine {
@@ -46,10 +46,8 @@ export class MusicEngine {
   private listeners: MusicEngineListeners = {}
   private audioContext: AudioContext | null = null
   private audioGraphUnavailable = false
-  private analyser: AnalyserNode | null = null
   private sourceNode: MediaElementAudioSourceNode | null = null
   private gainNode: GainNode | null = null
-  private spectrumData: Uint8Array<ArrayBuffer> | null = null
 
   constructor(options: MusicEngineOptions = {}) {
     this.createAudio = options.createAudio ?? (() => new Audio())
@@ -82,41 +80,12 @@ export class MusicEngine {
   }
 
   /**
-   * Returns normalized levels (0–1) for `barCount` frequency bands from the
-   * live analyser, or `null` when no Web Audio analyser is available yet.
+   * Returns the shared pre-gain source node and context for spectrum
+   * visualizers, or `null` until the Web Audio graph is created.
    */
-  readSpectrum(barCount = 4): number[] | null {
-    const analyser = this.analyser
-    if (!analyser) return null
-    let spectrum = this.spectrumData
-    if (!spectrum || spectrum.length !== analyser.frequencyBinCount) {
-      spectrum = new Uint8Array(analyser.frequencyBinCount)
-      this.spectrumData = spectrum
-    }
-    analyser.getByteFrequencyData(spectrum)
-    const binCount = spectrum.length
-    const count = Math.max(1, Math.floor(barCount))
-    const levels: number[] = []
-    for (let band = 0; band < count; band += 1) {
-      const start = Math.floor(Math.pow(band / count, 2) * binCount)
-      const end = Math.max(
-        start + 1,
-        Math.floor(Math.pow((band + 1) / count, 2) * binCount)
-      )
-      let total = 0
-      let samples = 0
-      for (let bin = start; bin < Math.min(end, binCount); bin += 1) {
-        total += spectrum[bin] ?? 0
-        samples += 1
-      }
-      const average = samples > 0 ? total / samples / 255 : 0
-      const tilt =
-        SPECTRUM_MIN_GAIN +
-        (band / Math.max(1, count - 1)) *
-          (SPECTRUM_MAX_GAIN - SPECTRUM_MIN_GAIN)
-      levels.push(Math.min(1, average * tilt))
-    }
-    return levels
+  getAudioGraph(): MusicAudioGraph | null {
+    if (!this.audioContext || !this.sourceNode) return null
+    return { context: this.audioContext, source: this.sourceNode }
   }
 
   /** Loads `src` when needed and starts playback from `position` seconds. */
@@ -162,7 +131,6 @@ export class MusicEngine {
     }
     try {
       this.sourceNode?.disconnect()
-      this.analyser?.disconnect()
       this.gainNode?.disconnect()
       void this.audioContext?.close().catch(ignoreError)
     } catch {
@@ -170,10 +138,8 @@ export class MusicEngine {
     }
     this.audioContext = null
     this.audioGraphUnavailable = false
-    this.analyser = null
     this.sourceNode = null
     this.gainNode = null
-    this.spectrumData = null
     this.audio = null
     this.loadedSrc = null
     this.pendingSeek = null
@@ -204,19 +170,13 @@ export class MusicEngine {
         return
       }
       const source = context.createMediaElementSource(audio)
-      const analyser = context.createAnalyser()
-      analyser.fftSize = SPECTRUM_FFT_SIZE
-      analyser.smoothingTimeConstant = SPECTRUM_SMOOTHING
       const gainNode = context.createGain()
       gainNode.gain.value = this.gain
-      source.connect(analyser)
-      analyser.connect(gainNode)
+      source.connect(gainNode)
       gainNode.connect(context.destination)
       this.audioContext = context
       this.sourceNode = source
-      this.analyser = analyser
       this.gainNode = gainNode
-      this.spectrumData = new Uint8Array(analyser.frequencyBinCount)
       // Volume is controlled by the graph gain node once routed.
       audio.volume = 1
     } catch {

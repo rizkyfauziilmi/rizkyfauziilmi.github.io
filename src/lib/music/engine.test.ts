@@ -57,17 +57,6 @@ function makeAudio(options: { throwSeekTimes?: number } = {}): {
 }
 
 function makeAudioContext(options: { failSource?: boolean } = {}) {
-  const analyzerData = new Uint8Array(8)
-  const analyser = {
-    fftSize: 0,
-    smoothingTimeConstant: 0,
-    frequencyBinCount: 4,
-    getByteFrequencyData: vi.fn((target: Uint8Array) => {
-      target.set(analyzerData.subarray(0, target.length))
-    }),
-    connect: vi.fn(),
-    disconnect: vi.fn(),
-  }
   const gainNode = {
     gain: { value: 1 },
     connect: vi.fn(),
@@ -84,12 +73,11 @@ function makeAudioContext(options: { failSource?: boolean } = {}) {
       if (options.failSource) throw new Error("no source")
       return source
     }),
-    createAnalyser: vi.fn(() => analyser),
     createGain: vi.fn(() => gainNode),
     resume: vi.fn(() => Promise.resolve()),
     close: vi.fn(() => Promise.resolve()),
   }
-  return { context, analyzerData, analyser, gainNode, source }
+  return { context, gainNode, source }
 }
 
 function setup(
@@ -273,39 +261,24 @@ describe("MusicEngine", () => {
     }
   })
 
-  it("routes audio through a Web Audio analyser and reads spectrum bands", async () => {
+  it("routes audio through a Web Audio graph and exposes its source node", async () => {
     const graph = makeAudioContext()
     const { engine, audioBox } = setup({ audioContext: graph })
-    expect(engine.readSpectrum()).toBeNull()
+    expect(engine.getAudioGraph()).toBeNull()
 
     await engine.play("/music/spectrum.mp3", 0)
     const { audio } = audioBox
     expect(graph.context.createMediaElementSource).toHaveBeenCalledWith(audio)
-    expect(graph.analyser.fftSize).toBe(128)
-    expect(graph.analyser.smoothingTimeConstant).toBe(0.75)
-    expect(graph.source.connect).toHaveBeenCalledWith(graph.analyser)
-    expect(graph.analyser.connect).toHaveBeenCalledWith(graph.gainNode)
+    expect(graph.source.connect).toHaveBeenCalledWith(graph.gainNode)
     expect(graph.gainNode.connect).toHaveBeenCalledWith(
       graph.context.destination
     )
     expect(graph.context.resume).toHaveBeenCalledTimes(1)
     expect(audio.volume).toBe(1)
-    expect(engine.readSpectrum()).toEqual([0, 0, 0, 0])
-
-    // Changing the analyser size reallocates the cached spectrum buffer.
-    graph.analyzerData.set([255, 255, 128, 128, 64, 0, 0, 0])
-    graph.analyser.frequencyBinCount = 8
-    const levels = engine.readSpectrum()
-    expect(levels).toHaveLength(4)
-    expect(levels?.[0]).toBeCloseTo(0.8)
-    expect(levels?.[1]).toBe(1)
-    expect(levels?.[2]).toBeCloseTo((128 / 255) * 1.2)
-    expect(levels?.[3]).toBeCloseTo((16 / 255) * 1.4)
-    expect(engine.readSpectrum(4)).toHaveLength(4)
-
-    // An empty spectrum buffer yields zero levels instead of NaN.
-    graph.analyser.frequencyBinCount = 0
-    expect(engine.readSpectrum()).toEqual([0, 0, 0, 0])
+    expect(engine.getAudioGraph()).toEqual({
+      context: graph.context,
+      source: graph.source,
+    })
 
     engine.setGain(0.4)
     expect(graph.gainNode.gain.value).toBe(0.4)
@@ -317,16 +290,15 @@ describe("MusicEngine", () => {
 
     engine.dispose()
     expect(graph.source.disconnect).toHaveBeenCalled()
-    expect(graph.analyser.disconnect).toHaveBeenCalled()
     expect(graph.gainNode.disconnect).toHaveBeenCalled()
     expect(graph.context.close).toHaveBeenCalled()
-    expect(engine.readSpectrum()).toBeNull()
+    expect(engine.getAudioGraph()).toBeNull()
   })
 
   it("falls back to native volume when Web Audio is unavailable or fails", async () => {
     const unavailable = setup({ createAudioContext: () => null })
     await unavailable.engine.play("/music/plain.mp3", 0)
-    expect(unavailable.engine.readSpectrum()).toBeNull()
+    expect(unavailable.engine.getAudioGraph()).toBeNull()
     expect(unavailable.audioBox.audio.volume).toBe(1)
     unavailable.engine.setGain(0.3)
     expect(unavailable.audioBox.audio.volume).toBe(0.3)
@@ -344,7 +316,7 @@ describe("MusicEngine", () => {
     expect(failed.audioBox.audio.volume).toBe(1)
     failed.engine.setGain(0.5)
     expect(failed.audioBox.audio.volume).toBe(0.5)
-    expect(failed.engine.readSpectrum()).toBeNull()
+    expect(failed.engine.getAudioGraph()).toBeNull()
     failed.engine.dispose()
 
     // Rejected resume/close promises are ignored.

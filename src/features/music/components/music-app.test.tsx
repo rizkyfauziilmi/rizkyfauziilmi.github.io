@@ -22,7 +22,7 @@ const engineMock = vi.hoisted(() => ({
   setGain: vi.fn(),
   setListeners: vi.fn(),
   dispose: vi.fn(),
-  readSpectrum: vi.fn(() => null),
+  getAudioGraph: vi.fn(() => null),
 }))
 
 vi.mock("@/lib/music/engine", () => ({ musicEngine: engineMock }))
