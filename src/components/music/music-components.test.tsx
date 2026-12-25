@@ -175,6 +175,11 @@ describe("MusicEqualizerBars", () => {
     expect(root).toHaveAttribute("data-playing", "false")
     expect(bars?.[0]).toHaveStyle({ transform: "scaleY(0.150)" })
     expect(instance?.destroy).toHaveBeenCalledTimes(1)
+
+    // Resuming creates a fresh analyzer instance.
+    rerender(<MusicEqualizerBars playing />)
+    expect(root).toHaveAttribute("data-playing", "true")
+    expect(audioMotionMock.instances).toHaveLength(2)
   })
 
   it("fades bars out only when volume is muted or near silence", () => {

@@ -41,8 +41,9 @@ type MusicEqualizerBarsProps = {
  * shared playback graph. audioMotion computes octave bands and drives the
  * animation loop; the four visible bars adapt each band's recent range so
  * they rise from the bottom and bounce with the music. Bars fade to a
- * baseline when volume is muted or near silence and reset when paused or
- * without analyzer data.
+ * baseline when volume is muted or near silence, glide down to the baseline
+ * when paused (unless reduced motion is requested), and reset without
+ * analyzer data.
  */
 export function MusicEqualizerBars({
   playing,

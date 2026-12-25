@@ -242,4 +242,10 @@
     transform-origin: bottom;
     will-change: transform;
   }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-slot="music-eq"][data-playing="false"] .music-eq-bar {
+      transition: transform 180ms ease-out;
+    }
+  }
 }
