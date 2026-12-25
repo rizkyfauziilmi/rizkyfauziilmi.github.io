@@ -1,7 +1,10 @@
 import * as React from "react"
+import { ErrorBoundary } from "react-error-boundary"
+import { X } from "lucide-react"
 
+import { ErrorFallback } from "@/components/error-fallback"
 import { Spinner } from "@/components/ui/spinner"
-import type { AppWindow } from "@/store/windows"
+import { useWindowStore, type AppWindow } from "@/store/windows"
 
 const TerminalApp = React.lazy(() =>
   import("@/features/terminal/components/terminal-app").then((module) => ({
@@ -48,54 +51,82 @@ function appFallback(label: string) {
   )
 }
 
+type AppErrorBoundaryProps = {
+  win: AppWindow
+  children: React.ReactNode
+}
+
+function AppErrorBoundary({ win, children }: AppErrorBoundaryProps) {
+  const closeWindow = useWindowStore((state) => state.closeWindow)
+
+  return (
+    <ErrorBoundary
+      resetKeys={[win.id, win.appId]}
+      onError={(error, info) => {
+        console.error(`[${win.appId}] render error`, error, info.componentStack)
+      }}
+      fallbackRender={({ error, resetErrorBoundary }) => (
+        <ErrorFallback
+          title={`${win.title} crashed`}
+          error={error}
+          onRetry={resetErrorBoundary}
+          action={{
+            label: "Close window",
+            icon: <X />,
+            onClick: () => closeWindow(win.id),
+          }}
+        />
+      )}
+    >
+      {children}
+    </ErrorBoundary>
+  )
+}
+
+function renderAppView(
+  win: AppWindow,
+  label: string,
+  content: React.ReactNode
+) {
+  return (
+    <AppErrorBoundary win={win}>
+      <React.Suspense fallback={appFallback(label)}>{content}</React.Suspense>
+    </AppErrorBoundary>
+  )
+}
+
 /** Lazy-loads the browser, code, terminal, library, mail, and music apps; other apps have no content yet. */
 export function renderAppContent(win: AppWindow, focused: boolean) {
   if (win.appId === "terminal") {
-    return (
-      <React.Suspense fallback={appFallback("terminal")}>
-        <TerminalApp windowId={win.id} focused={focused} />
-      </React.Suspense>
+    return renderAppView(
+      win,
+      "terminal",
+      <TerminalApp windowId={win.id} focused={focused} />
     )
   }
 
   if (win.appId === "browser") {
-    return (
-      <React.Suspense fallback={appFallback("browser")}>
-        <BrowserApp windowId={win.id} />
-      </React.Suspense>
-    )
+    return renderAppView(win, "browser", <BrowserApp windowId={win.id} />)
   }
 
   if (win.appId === "code") {
-    return (
-      <React.Suspense fallback={appFallback("code")}>
-        <CodeApp windowId={win.id} focused={focused} />
-      </React.Suspense>
+    return renderAppView(
+      win,
+      "code",
+      <CodeApp windowId={win.id} focused={focused} />
     )
   }
 
   if (win.appId === "library") {
-    return (
-      <React.Suspense fallback={appFallback("library")}>
-        <LibraryApp windowId={win.id} />
-      </React.Suspense>
-    )
+    return renderAppView(win, "library", <LibraryApp windowId={win.id} />)
   }
 
   if (win.appId === "mail") {
-    return (
-      <React.Suspense fallback={appFallback("mail")}>
-        <MailApp />
-      </React.Suspense>
-    )
+    return renderAppView(win, "mail", <MailApp />)
   }
 
   if (win.appId === "music") {
-    return (
-      <React.Suspense fallback={appFallback("music")}>
-        <MusicApp />
-      </React.Suspense>
-    )
+    return renderAppView(win, "music", <MusicApp />)
   }
 
   return null

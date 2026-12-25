@@ -104,6 +104,7 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 - `src/components/wifi-signal-icon.tsx`: shared Wi-Fi strength to Lucide signal icon mapping for OSD and control center.
 - `src/components/markdown-preview.tsx`: shared sanitized Markdown renderer for project READMEs and Code previews.
 - `src/components/terminal-surface.tsx`: shared xterm surface hosted by the Terminal app and the Code panel.
+- `src/components/error-fallback.tsx`: shared crash fallback (`ErrorFallback`) with an alert, Retry button, and optional secondary button/link action.
 - `src/components/music/`: shared Music UI and playback integration: `music-artwork`, `music-equalizer-bars` (live spectrum bars driven by `audioMotionAnalyzer` over the engine's pre-gain Web Audio source with octave-band aggregation and shared adaptive per-band normalization from `lib/music/spectrum-meter.ts` so bars rise from the bottom, fading to baseline when effective gain is near silence or muted and gliding down via CSS transition on pause unless reduced motion is requested), `music-seek-slider`, `music-transport-controls`, `music-media-card` (floating card below the control center that opens/focuses Music), and `music-playback-host` (mounts the singleton engine once, wires engine events, syncs volume gain, saves position every 5s and on `pagehide`, and pauses/disposes on unmount).
 - `src/components/ui/`: shadcn/Base UI primitives only.
 - `src/features/<feature>/components/`:
@@ -128,6 +129,7 @@ Personal portfolio site built with React 19, TypeScript, Vite 8, Tailwind CSS 4,
 
 - Single-page desktop app (`src/main.tsx` wraps `App` in `ThemeProvider`). Below `768px` (`useIsMobile`), `App` shows a mobile-unavailable alert.
 - `DesktopLayout` renders `TopBar`, `WindowLayer`, and `Dock` over `--wallpaper` (`/orb-light.webp` and `/orb-dark.png` via `.light`/`.dark`), hosts `SessionOverlay`/`SessionActionsHost`, and runs `useAutoLock`/`useShutdownSite`; lazy app rendering lives in `layouts/app-content.tsx`.
+- Crash isolation uses `react-error-boundary` with the shared `ErrorFallback`: `renderAppContent` wraps each lazy feature app per window (`resetKeys` on window id/app id, Retry + Close window via `closeWindow`), `TerminalPane` wraps each lazy Code terminal pane (Retry + Close terminal), and `App` wraps `DesktopLayout` (Retry + Reload page link); each `onError` logs to `console.error`. Failures stay scoped to the affected window, pane, or shell instead of blanking the desktop.
 - `WindowLayer` supports drag, resize, edge/corner snap previews (half/quarter), top-edge maximize, unsnap on drag, and neighbor resize along shared snap edges.
 - `Dock` uses `motion/react`, sizes its card to the content (`w-fit`), measures the rendered card with `ResizeObserver` for overlap and peek bounds, displays window indicators, auto-hides when overlapping a window, and reveals only when the pointer reaches the bottom window edge, staying open while hovering the dock.
 

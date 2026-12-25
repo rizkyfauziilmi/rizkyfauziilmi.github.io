@@ -51,6 +51,7 @@
 - **Library** — Keeps a personal reading journal with search, sorting, and book details.
 - **Music** — Plays global lofi music with live spectrum, queue controls, and system-wide integration.
 - **Session** — Secures the desktop with a lock screen, auto-lock, logout, and shutdown.
+- **Crash isolation** — Isolates feature app, terminal pane, and desktop shell render errors with retry and recovery actions.
 - **Pending** — Plans Finder, settings app, fingerprint unlock, and mobile support.
 
 ## Getting started
@@ -98,6 +99,7 @@ src/
     wifi-signal-icon.tsx  shared Wi-Fi strength icon mapping
     markdown-preview.tsx  shared sanitized Markdown renderer (project README + Code preview)
     terminal-surface.tsx  shared xterm surface (Terminal window + Code terminal panel)
+    error-fallback.tsx    shared crash fallback with retry and optional action
     music/           shared music artwork, playback bars, seek/transport, media card, playback host
     ui/              shadcn/Base UI primitives (presentational, reusable)
   features/          feature UI, hooks, and local domain logic

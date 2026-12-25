@@ -13,7 +13,6 @@ export const SPECTRUM_TUI_SEEK_STEP_SECONDS = 5
 export const SPECTRUM_TUI_VOLUME_STEP = 5
 
 const RESET = "\x1b[0m"
-const MAX_BARS = 48
 const BLOCKS = [" ", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"]
 const STATUS_LABELS = {
   playing: "PLAYING",
@@ -88,7 +87,7 @@ function styledPair(
 
 /** Number of one-cell bars (with one-cell gaps) that fit in the terminal. */
 export function spectrumTuiBarCount(cols: number): number {
-  return Math.max(1, Math.min(MAX_BARS, Math.floor((cols - 1) / 2)))
+  return Math.max(1, Math.floor((cols - 1) / 2))
 }
 
 const KEY_ACTIONS = new Map<string, SpectrumTuiAction>([
@@ -269,7 +268,7 @@ export function renderSpectrumTui(view: SpectrumTuiView): string[] {
     cols,
     footerHint(view, hasTrack),
     "2",
-    "20 Hz - 20 kHz",
+    "20 Hz - 16 kHz",
     "2"
   )
   screen[rows - 1] = styledPair(cols, controlsHint(cols), "2", "", "2")

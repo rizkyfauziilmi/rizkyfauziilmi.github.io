@@ -19,6 +19,8 @@ type ResizableGroupProps = {
   ) => void
 }
 
+const terminalMock = vi.hoisted(() => ({ throwOn: null as string | null }))
+
 vi.mock("@/features/code/components/code-terminal", () => ({
   CodeTerminal: ({
     sessionId,
@@ -30,18 +32,23 @@ vi.mock("@/features/code/components/code-terminal", () => ({
     label: string
     focused: boolean
     onClose: () => void
-  }) => (
-    <div
-      data-testid={`code-terminal-${sessionId}`}
-      data-label={label}
-      data-focused={String(focused)}
-      data-session-id={sessionId}
-    >
-      <button type="button" onClick={onClose}>
-        Exit {label}
-      </button>
-    </div>
-  ),
+  }) => {
+    if (terminalMock.throwOn === sessionId) {
+      throw new Error(`terminal ${sessionId} failed`)
+    }
+    return (
+      <div
+        data-testid={`code-terminal-${sessionId}`}
+        data-label={label}
+        data-focused={String(focused)}
+        data-session-id={sessionId}
+      >
+        <button type="button" onClick={onClose}>
+          Exit {label}
+        </button>
+      </div>
+    )
+  },
 }))
 
 vi.mock("@/components/ui/resizable", () => ({
@@ -125,6 +132,10 @@ function renderPanel(
 }
 
 describe("CodeTerminalPanel", () => {
+  afterEach(() => {
+    terminalMock.throwOn = null
+  })
+
   it("renders tabs and panes and forwards terminal controls", async () => {
     const { props } = renderPanel()
 
@@ -266,5 +277,29 @@ describe("CodeTerminalPanel", () => {
 
     fireEvent.click(screen.getByTestId(/^passive-/))
     expect(props.onSplitSizeChange).toHaveBeenCalledTimes(calls + 1)
+  })
+
+  it("isolates a crashing terminal pane and closes or retries it", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
+    terminalMock.throwOn = "window-1:terminal-2"
+
+    const { props } = renderPanel()
+
+    expect(await screen.findByText("Terminal crashed")).toBeInTheDocument()
+    expect(
+      screen.getByText("terminal window-1:terminal-2 failed")
+    ).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "Terminal 1" })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "Close terminal" }))
+    expect(props.onCloseTerminal).toHaveBeenCalledWith("terminal-2")
+
+    terminalMock.throwOn = null
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }))
+    expect(
+      await screen.findByTestId("code-terminal-window-1:terminal-2")
+    ).toBeInTheDocument()
+
+    consoleError.mockRestore()
   })
 })
