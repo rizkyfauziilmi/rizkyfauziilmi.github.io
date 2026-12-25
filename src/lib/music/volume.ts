@@ -1,5 +1,6 @@
 const VOLUME_MIN = 0
 const VOLUME_MAX = 100
+const SPECTRUM_SILENT_GAIN = 0.02
 
 /**
  * Returns a rounded 0-100 volume. Non-finite values fall back to `fallback`.
@@ -21,4 +22,14 @@ export function effectiveVolumeGain(
   const system = sanitizeVolume(systemVolume, 0) / VOLUME_MAX
   const player = sanitizeVolume(playerVolume, 0) / VOLUME_MAX
   return system * system * player * player
+}
+
+/**
+ * Scales the visualizer height only near silence: gain at or above the small
+ * threshold keeps bars at full height, while lower gain fades them to the
+ * baseline so mute silences the bars.
+ */
+export function spectrumGainScale(gain: number): number {
+  if (!Number.isFinite(gain) || gain <= 0) return 0
+  return Math.min(1, gain / SPECTRUM_SILENT_GAIN)
 }

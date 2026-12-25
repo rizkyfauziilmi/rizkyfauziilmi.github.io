@@ -18,6 +18,7 @@ const engineMock = vi.hoisted(() => ({
   seekTo: vi.fn(),
   getCurrentTime: vi.fn(),
   setGain: vi.fn(),
+  getGain: vi.fn(() => 1),
   setListeners: vi.fn(),
   dispose: vi.fn(),
   getAudioGraph: vi.fn<
@@ -109,6 +110,7 @@ describe("MusicEqualizerBars", () => {
     audioMotionMock.instances.length = 0
     audioMotionMock.setBars([])
     engineMock.getAudioGraph.mockReturnValue(null)
+    engineMock.getGain.mockReturnValue(1)
   })
 
   it("drives bars from audioMotion-analyzer frames and cleans up on pause", () => {
@@ -173,6 +175,42 @@ describe("MusicEqualizerBars", () => {
     expect(root).toHaveAttribute("data-playing", "false")
     expect(bars?.[0]).toHaveStyle({ transform: "scaleY(0.150)" })
     expect(instance?.destroy).toHaveBeenCalledTimes(1)
+  })
+
+  it("fades bars out only when volume is muted or near silence", () => {
+    engineMock.getAudioGraph.mockReturnValue(graph)
+    audioMotionMock.setBars(makeSpectrumBars(0.2))
+    const { container } = render(<MusicEqualizerBars playing />)
+    const bars = container.querySelectorAll(".music-eq-bar")
+    const drawFrame = () => {
+      const current = audioMotionMock.instances[0]
+      current?.options.onCanvasDraw?.(current)
+    }
+
+    act(drawFrame)
+    audioMotionMock.setBars(makeSpectrumBars(0.8))
+    for (let frame = 0; frame < 10; frame += 1) act(drawFrame)
+    const full = parseBarScale(bars[0])
+    expect(full).toBeGreaterThan(0.8)
+
+    // Ordinary volume levels keep bars at their normal height.
+    engineMock.getGain.mockReturnValue(0.1)
+    act(drawFrame)
+    expect(parseBarScale(bars[0])).toBeGreaterThan(0.8)
+
+    // Near silence fades the bars down proportionally.
+    engineMock.getGain.mockReturnValue(0.01)
+    act(drawFrame)
+    const quiet = parseBarScale(bars[0])
+    expect(quiet).toBeGreaterThan(0.15)
+    expect(quiet).toBeLessThan(full * 0.8)
+
+    // Mute snaps every bar back to the baseline.
+    engineMock.getGain.mockReturnValue(0)
+    act(drawFrame)
+    for (const bar of Array.from(bars)) {
+      expect(bar).toHaveStyle({ transform: "scaleY(0.150)" })
+    }
   })
 
   it("renders baseline bars when reduced motion is requested", () => {

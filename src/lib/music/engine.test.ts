@@ -281,6 +281,7 @@ describe("MusicEngine", () => {
     })
 
     engine.setGain(0.4)
+    expect(engine.getGain()).toBe(0.4)
     expect(graph.gainNode.gain.value).toBe(0.4)
     expect(audio.volume).toBe(1)
 
@@ -301,6 +302,7 @@ describe("MusicEngine", () => {
     expect(unavailable.engine.getAudioGraph()).toBeNull()
     expect(unavailable.audioBox.audio.volume).toBe(1)
     unavailable.engine.setGain(0.3)
+    expect(unavailable.engine.getGain()).toBe(0.3)
     expect(unavailable.audioBox.audio.volume).toBe(0.3)
     await unavailable.engine.play("/music/plain.mp3", 0)
     expect(unavailable.audioBox.audio.src).toBe("/music/plain.mp3")

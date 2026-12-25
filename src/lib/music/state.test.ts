@@ -6,7 +6,11 @@ import {
   normalizeMusicState,
 } from "@/lib/music/state"
 import { TRACK_IDS } from "@/lib/music/tracks"
-import { effectiveVolumeGain, sanitizeVolume } from "@/lib/music/volume"
+import {
+  effectiveVolumeGain,
+  sanitizeVolume,
+  spectrumGainScale,
+} from "@/lib/music/volume"
 
 describe("music formatting and volume helpers", () => {
   it("formats durations with floor and clamps invalid times", () => {
@@ -30,6 +34,16 @@ describe("music formatting and volume helpers", () => {
     expect(effectiveVolumeGain(50, 50)).toBeCloseTo(0.0625)
     expect(effectiveVolumeGain(0, 100)).toBe(0)
     expect(effectiveVolumeGain(Number.NaN, 100)).toBe(0)
+  })
+
+  it("keeps equalizer bars full except near silence or mute", () => {
+    expect(spectrumGainScale(1)).toBe(1)
+    expect(spectrumGainScale(0.1)).toBe(1)
+    expect(spectrumGainScale(0.02)).toBe(1)
+    expect(spectrumGainScale(0.01)).toBeCloseTo(0.5)
+    expect(spectrumGainScale(0)).toBe(0)
+    expect(spectrumGainScale(-1)).toBe(0)
+    expect(spectrumGainScale(Number.NaN)).toBe(0)
   })
 
   it("clamps playback positions to the track duration", () => {

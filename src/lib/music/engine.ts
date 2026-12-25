@@ -68,6 +68,11 @@ export class MusicEngine {
       : null
   }
 
+  /** Current effective playback gain clamped to 0–1. */
+  getGain(): number {
+    return this.gain
+  }
+
   /** Updates playback gain through the Web Audio graph or element volume. */
   setGain(gain: number): void {
     this.gain = Number.isFinite(gain) ? Math.min(1, Math.max(0, gain)) : 0

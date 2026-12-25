@@ -24,6 +24,7 @@ const engineMock = vi.hoisted(() => ({
   seekTo: vi.fn(),
   getCurrentTime: vi.fn(),
   setGain: vi.fn(),
+  getGain: vi.fn(() => 1),
   setListeners: vi.fn(),
   dispose: vi.fn(),
   getAudioGraph: vi.fn(() => null),

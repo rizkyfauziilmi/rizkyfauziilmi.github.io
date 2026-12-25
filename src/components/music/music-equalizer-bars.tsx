@@ -3,6 +3,7 @@ import { AudioMotionAnalyzer } from "audiomotion-analyzer"
 
 import { musicEngine } from "@/lib/music/engine"
 import { aggregateSpectrumBars } from "@/lib/music/spectrum"
+import { spectrumGainScale } from "@/lib/music/volume"
 import { cn } from "@/lib/utils"
 
 const BAR_COUNT = 4
@@ -39,8 +40,9 @@ type MusicEqualizerBarsProps = {
  * Live audio spectrum analyzer powered by audioMotion-analyzer over the
  * shared playback graph. audioMotion computes octave bands and drives the
  * animation loop; the four visible bars adapt each band's recent range so
- * they rise from the bottom and bounce with the music. Bars reset to a
- * baseline when paused or without analyzer data.
+ * they rise from the bottom and bounce with the music. Bars fade to a
+ * baseline when volume is muted or near silence and reset when paused or
+ * without analyzer data.
  */
 export function MusicEqualizerBars({
   playing,
@@ -53,11 +55,14 @@ export function MusicEqualizerBars({
     if (!statesRef.current) statesRef.current = createBarStates()
     const states = statesRef.current
 
-    const setScale = (index: number, scale: number) => {
+    const setScale = (index: number, scale: number, volumeScale = 1) => {
       const bar = barsRef.current[index]
       if (!bar) return
       const clamped = Math.min(1, Math.max(MIN_SCALE, scale))
-      bar.style.transform = `scaleY(${clamped.toFixed(3)})`
+      const final =
+        MIN_SCALE +
+        (clamped - MIN_SCALE) * Math.min(1, Math.max(0, volumeScale))
+      bar.style.transform = `scaleY(${final.toFixed(3)})`
     }
     const resetBar = (index: number) => {
       const state = states[index]
@@ -76,6 +81,7 @@ export function MusicEqualizerBars({
         resetAll()
         return
       }
+      const volumeScale = spectrumGainScale(musicEngine.getGain())
       for (let index = 0; index < BAR_COUNT; index += 1) {
         const state = states[index]
         const raw = Math.min(1, Math.max(0, levels[index]))
@@ -83,7 +89,7 @@ export function MusicEqualizerBars({
           state.seen = true
           state.min = raw
           state.max = raw
-          setScale(index, state.display)
+          setScale(index, state.display, volumeScale)
           continue
         }
         state.min = Math.min(
@@ -95,7 +101,7 @@ export function MusicEqualizerBars({
         const target = Math.min(1, Math.max(0, (raw - state.min) / range))
         state.display +=
           (target - state.display) * (target > state.display ? ATTACK : RELEASE)
-        setScale(index, state.display)
+        setScale(index, state.display, volumeScale)
       }
     }
 
