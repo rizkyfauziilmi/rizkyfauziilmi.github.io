@@ -84,7 +84,7 @@ describe("SettingOsd component", () => {
       vi.advanceTimersByTime(1000)
       useSettingsStore.setState({ volume: 0 })
     })
-    expect(screen.getByText("Volume")).toBeInTheDocument()
+    expect(screen.getByText("System volume")).toBeInTheDocument()
     expect(screen.getByText("0%")).toBeInTheDocument()
 
     act(() => {

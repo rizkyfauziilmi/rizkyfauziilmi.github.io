@@ -83,6 +83,7 @@ describe("ControlCenterCard", () => {
     await user.click(screen.getByRole("button", { name: "Bluetooth" }))
     expect(props.onToggle).toHaveBeenCalledWith("bluetooth")
 
+    expect(screen.queryByText("One Night in France")).not.toBeInTheDocument()
     const sliders = container.querySelectorAll('input[type="range"]')
     expect(sliders).toHaveLength(2)
     fireEvent.change(sliders[0], { target: { value: "70" } })

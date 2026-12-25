@@ -2,8 +2,16 @@ import * as React from "react"
 import { FitAddon } from "@xterm/addon-fit"
 import { Terminal, type ITheme } from "@xterm/xterm"
 
+import { musicEngine } from "@/lib/music/engine"
+import { getTrack } from "@/lib/music/tracks"
 import type { ResolvedTheme } from "@/lib/system/theme"
 import type { TerminalEffect } from "@/lib/terminal/terminal-shell"
+import {
+  SpectrumTuiSession,
+  type SpectrumTuiMusic,
+} from "@/lib/terminal/spectrum-tui-session"
+import { useMusicPlaybackStore } from "@/store/music-playback"
+import { useMusicStore } from "@/store/music"
 import { useTerminalStore } from "@/store/terminal"
 
 type UseXtermOptions = {
@@ -127,8 +135,63 @@ export function useXterm({
     // Replay the persisted transcript so a reload/remount restores the screen.
     terminal.write(session.transcript)
 
-    // xterm emits raw keys; the pure shell returns ANSI output and effects.
+    let tui: SpectrumTuiSession | null = null
+
+    const readMusic = (): SpectrumTuiMusic => {
+      const music = useMusicStore.getState()
+      const playback = useMusicPlaybackStore.getState()
+      const track = music.currentId ? getTrack(music.currentId) : undefined
+      return {
+        active: music.active,
+        status: playback.status,
+        currentTime: playback.currentTime,
+        duration: playback.duration,
+        track: track
+          ? {
+              title: track.title,
+              artist: track.artist,
+              duration: track.duration,
+            }
+          : null,
+      }
+    }
+
+    const startTui = () => {
+      tui?.dispose()
+      const next = new SpectrumTuiSession({
+        write: (data, callback) => terminal.write(data, callback),
+        getSize: () => ({ cols: terminal.cols, rows: terminal.rows }),
+        getAudioGraph: () => musicEngine.getAudioGraph(),
+        getGain: () => musicEngine.getGain(),
+        getMusic: readMusic,
+        isReducedMotion: () =>
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        subscribe: (listener) => {
+          const unsubscribeMusic = useMusicStore.subscribe(listener)
+          const unsubscribePlayback = useMusicPlaybackStore.subscribe(listener)
+          return () => {
+            unsubscribeMusic()
+            unsubscribePlayback()
+          }
+        },
+        onExit: () => {
+          if (tui === next) tui = null
+        },
+      })
+      tui = next
+      next.start()
+    }
+
+    const resizeDisposable = terminal.onResize(() => {
+      tui?.resize()
+    })
+
+    // xterm emits raw keys; active TUIs consume them before the shell sees them.
     const dataDisposable = terminal.onData((data) => {
+      if (tui) {
+        tui.handleInput(data)
+        return
+      }
       const result = useTerminalStore.getState().processInput(windowId, data, {
         theme: readActiveTheme(),
       })
@@ -136,9 +199,15 @@ export function useXterm({
       if (result.output) {
         terminal.write(result.output)
       }
+      let launchTui = false
       for (const effect of result.effects) {
+        if (effect.type === "launchTui") {
+          launchTui = true
+          continue
+        }
         onEffectRef.current(effect)
       }
+      if (launchTui) startTui()
     })
 
     const resizeObserver = new ResizeObserver(fit)
@@ -162,7 +231,10 @@ export function useXterm({
 
     return () => {
       active = false
+      tui?.dispose()
+      tui = null
       dataDisposable.dispose()
+      resizeDisposable.dispose()
       resizeObserver.disconnect()
       themeObserver.disconnect()
       terminalRef.current = null

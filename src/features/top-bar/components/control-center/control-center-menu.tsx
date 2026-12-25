@@ -2,6 +2,7 @@ import * as React from "react"
 import { LayoutGrid } from "lucide-react"
 import { useShallow } from "zustand/react/shallow"
 
+import { MusicMediaCard } from "@/components/music/music-media-card"
 import { Button } from "@/components/ui/button"
 import {
   Popover,
@@ -64,7 +65,7 @@ function ControlCenterPopover() {
         align="end"
         alignOffset={-12}
         sideOffset={16}
-        className="w-[360px] max-w-[calc(100vw-1rem)]"
+        className="w-[360px] max-w-[calc(100vw-1rem)] gap-3"
       >
         <PopoverTitle className="sr-only">Control center</PopoverTitle>
         <ControlCenterCard
@@ -85,6 +86,7 @@ function ControlCenterPopover() {
             openSessionActions()
           }}
         />
+        <MusicMediaCard />
       </PopoverContent>
     </Popover>
   )

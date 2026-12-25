@@ -28,6 +28,9 @@ vi.mock("@/features/library/components/library-app", () => ({
 vi.mock("@/features/mail/components/mail-app", () => ({
   MailApp: () => <p>mail-app</p>,
 }))
+vi.mock("@/features/music/components/music-app", () => ({
+  MusicApp: () => <p>music-app</p>,
+}))
 
 import type { AppId } from "@/lib/window/apps"
 import { renderAppContent } from "@/layouts/app-content"
@@ -81,6 +84,12 @@ describe("renderAppContent", () => {
     render(renderAppContent(makeWindow("mail"), false))
     expect(screen.getByText(/Loading mail\.\.\./)).toBeInTheDocument()
     expect(await screen.findByText("mail-app")).toBeInTheDocument()
+  })
+
+  it("loads the music app", async () => {
+    render(renderAppContent(makeWindow("music"), false))
+    expect(screen.getByText(/Loading music\.\.\./)).toBeInTheDocument()
+    expect(await screen.findByText("music-app")).toBeInTheDocument()
   })
 
   it("renders nothing for apps without content", () => {

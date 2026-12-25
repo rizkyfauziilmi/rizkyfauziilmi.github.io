@@ -1,0 +1,127 @@
+import { create } from "zustand"
+import { persist } from "zustand/middleware"
+
+import {
+  cycleRepeatMode,
+  restoreCatalogOrder,
+  shuffleQueueKeepingCurrent,
+} from "@/lib/music/queue"
+import {
+  DEFAULT_PLAYER_VOLUME,
+  clampPosition,
+  createInitialMusicState,
+  normalizeMusicState,
+  type MusicState,
+} from "@/lib/music/state"
+import { getTrack, TRACK_IDS } from "@/lib/music/tracks"
+import { sanitizeVolume } from "@/lib/music/volume"
+import { createPersistStorage } from "@/store/storage"
+
+type MusicStore = MusicState & {
+  activate: () => void
+  setCurrentTrack: (id: string, position?: number) => void
+  setPosition: (position: number) => void
+  toggleShuffle: (random?: () => number) => void
+  cycleRepeat: () => void
+  setPlayerVolume: (volume: number) => void
+  resetPlayback: () => void
+}
+
+/**
+ * Persists system-wide music state shared by every Music window: queue,
+ * active track/position, shuffle/repeat, and player volume. The store never
+ * starts playback by itself.
+ */
+export const useMusicStore = create<MusicStore>()(
+  persist(
+    (set) => ({
+      ...createInitialMusicState(),
+
+      activate: () => set((state) => (state.active ? state : { active: true })),
+
+      setCurrentTrack: (id, position = 0) =>
+        set((state) => {
+          const track = getTrack(id)
+          if (!track) return state
+          const queue = state.queue.includes(id)
+            ? state.queue
+            : [...state.queue, id]
+          return {
+            active: true,
+            queue,
+            currentId: id,
+            position: clampPosition(position, track.duration),
+          }
+        }),
+
+      setPosition: (position) =>
+        set((state) => {
+          const track = getTrack(state.currentId)
+          if (!track) return state
+          const next = clampPosition(position, track.duration)
+          if (next === state.position) return state
+          return { position: next }
+        }),
+
+      toggleShuffle: (random) =>
+        set((state) => {
+          if (state.shuffle) {
+            return { shuffle: false, queue: restoreCatalogOrder(state.queue) }
+          }
+          return {
+            shuffle: true,
+            queue: shuffleQueueKeepingCurrent(
+              state.queue,
+              state.currentId,
+              random
+            ),
+          }
+        }),
+
+      cycleRepeat: () =>
+        set((state) => ({ repeat: cycleRepeatMode(state.repeat) })),
+
+      setPlayerVolume: (volume) =>
+        set((state) => {
+          const next = sanitizeVolume(volume, DEFAULT_PLAYER_VOLUME)
+          if (next === state.playerVolume) return state
+          return { playerVolume: next }
+        }),
+
+      resetPlayback: () =>
+        set({
+          active: false,
+          queue: [...TRACK_IDS],
+          currentId: TRACK_IDS[0],
+          position: 0,
+          shuffle: false,
+          repeat: "off",
+        }),
+    }),
+    {
+      name: "music",
+      storage: createPersistStorage<MusicState>(),
+      partialize: ({
+        active,
+        queue,
+        currentId,
+        position,
+        shuffle,
+        repeat,
+        playerVolume,
+      }): MusicState => ({
+        active,
+        queue,
+        currentId,
+        position,
+        shuffle,
+        repeat,
+        playerVolume,
+      }),
+      merge: (persistedState, currentState): MusicStore => ({
+        ...currentState,
+        ...normalizeMusicState(persistedState),
+      }),
+    }
+  )
+)

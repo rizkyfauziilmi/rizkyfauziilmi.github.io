@@ -18,12 +18,15 @@ import {
 
 import { Card, CardDescription, CardTitle } from "@/components/ui/card"
 import { getWifiSignalIcon } from "@/components/wifi-signal-icon"
+import { NowPlayingOsd } from "@/features/osd/components/now-playing-osd"
 import { useTheme } from "@/hooks/use-theme"
 import { getWifiNetwork, type WifiStrength } from "@/lib/system/network"
 import { getSystemTheme, type Theme } from "@/lib/system/theme"
+import { useMusicPlaybackStore } from "@/store/music-playback"
 import { useSettingsStore, type SettingsData } from "@/store/settings"
 
-const OSD_DURATION_MS = 1800
+const SETTING_OSD_DURATION_MS = 1800
+const MEDIA_OSD_DURATION_MS = 4500
 
 /** Normalized setting change rendered by the OSD, with airplane taking precedence. */
 export type SettingOsdEvent =
@@ -172,7 +175,7 @@ export function getSettingOsdContent(event: SettingOsdEvent): {
       return {
         Icon:
           event.value === 0 ? VolumeX : event.value < 50 ? Volume1 : Volume2,
-        title: "Volume",
+        title: "System volume",
         detail: `${Math.round(event.value)}%`,
       }
     case "brightness":
@@ -190,59 +193,100 @@ function isDarkTheme(theme: Theme) {
   return getSystemTheme() === "dark"
 }
 
+type ActiveOsd =
+  | { kind: "setting"; event: SettingOsdEvent; nonce: number }
+  | { kind: "media"; nonce: number }
+
 /**
- * Subscribes to settings and theme changes and shows a top-center OSD card
- * for 1.8 seconds, resetting the timer when another change arrives.
+ * Unified top-center OSD host for setting changes and Now Playing. Setting
+ * events show for 1.8s and take priority over media; a transition into
+ * `playing` shows a 4.5s media card that stays visible while hovered or
+ * focused. Each event replaces the current card and restarts the timer.
  */
 export function SettingOsd() {
   const { theme } = useTheme()
-  const [event, setEvent] = React.useState<SettingOsdEvent | null>(null)
-  const timeoutRef = React.useRef<number | null>(null)
+  const [active, setActive] = React.useState<ActiveOsd | null>(null)
+  const [pointerInside, setPointerInside] = React.useState(false)
+  const [focusInside, setFocusInside] = React.useState(false)
+  const activeKindRef = React.useRef<ActiveOsd["kind"] | null>(null)
+  const nonceRef = React.useRef(0)
   const previousThemeRef = React.useRef(theme)
 
-  const showEvent = React.useCallback((nextEvent: SettingOsdEvent) => {
-    setEvent(nextEvent)
-    if (timeoutRef.current !== null) {
-      window.clearTimeout(timeoutRef.current)
-    }
-    timeoutRef.current = window.setTimeout(() => {
-      setEvent(null)
-      timeoutRef.current = null
-    }, OSD_DURATION_MS)
+  const showSetting = React.useCallback((nextEvent: SettingOsdEvent) => {
+    activeKindRef.current = "setting"
+    nonceRef.current += 1
+    setPointerInside(false)
+    setFocusInside(false)
+    setActive({
+      kind: "setting",
+      event: nextEvent,
+      nonce: nonceRef.current,
+    })
+  }, [])
+
+  const showMedia = React.useCallback(() => {
+    if (activeKindRef.current === "setting") return
+    activeKindRef.current = "media"
+    nonceRef.current += 1
+    setActive({ kind: "media", nonce: nonceRef.current })
   }, [])
 
   React.useEffect(() => {
-    const unsubscribe = useSettingsStore.subscribe((state, previousState) => {
-      const nextEvent = getSettingOsdEvent(previousState, state)
-      if (nextEvent) showEvent(nextEvent)
-    })
+    const unsubscribeSettings = useSettingsStore.subscribe(
+      (state, previousState) => {
+        const nextEvent = getSettingOsdEvent(previousState, state)
+        if (nextEvent) showSetting(nextEvent)
+      }
+    )
+    const unsubscribePlayback = useMusicPlaybackStore.subscribe(
+      (state, previousState) => {
+        if (state.status === "playing" && previousState.status !== "playing") {
+          showMedia()
+        }
+      }
+    )
 
     return () => {
-      unsubscribe()
-      if (timeoutRef.current !== null) {
-        window.clearTimeout(timeoutRef.current)
-        timeoutRef.current = null
-      }
+      unsubscribeSettings()
+      unsubscribePlayback()
     }
-  }, [showEvent])
+  }, [showMedia, showSetting])
 
   React.useEffect(() => {
     if (previousThemeRef.current === theme) return
     previousThemeRef.current = theme
-    showEvent({ type: "theme", enabled: isDarkTheme(theme) })
-  }, [theme, showEvent])
+    showSetting({ type: "theme", enabled: isDarkTheme(theme) })
+  }, [theme, showSetting])
 
-  const content = event ? getSettingOsdContent(event) : null
+  React.useEffect(() => {
+    if (!active) return
+    const held = active.kind === "media" && (pointerInside || focusInside)
+    if (held) return
+
+    const duration =
+      active.kind === "media" ? MEDIA_OSD_DURATION_MS : SETTING_OSD_DURATION_MS
+    const timeout = window.setTimeout(() => {
+      setActive((current) => {
+        if (!current || current.nonce !== active.nonce) return current
+        activeKindRef.current = null
+        return null
+      })
+    }, duration)
+    return () => window.clearTimeout(timeout)
+  }, [active, pointerInside, focusInside])
+
+  const settingContent =
+    active?.kind === "setting" ? getSettingOsdContent(active.event) : null
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-16 z-[90] flex justify-center px-4">
       <AnimatePresence mode="wait">
-        {event && content ? (
+        {active?.kind === "setting" && settingContent ? (
           <motion.div
-            // Key only by event type so continuous value changes (volume and
-            // brightness sliders) update in place instead of queuing exit/enter
-            // animations behind AnimatePresence mode="wait".
-            key={event.type}
+            // Key only by event type so continuous value changes (system
+            // volume and brightness sliders) update in place instead of
+            // queuing exit/enter animations behind AnimatePresence.
+            key={active.event.type}
             role="status"
             aria-live="polite"
             aria-atomic="true"
@@ -252,15 +296,40 @@ export function SettingOsd() {
             transition={{ duration: 0.18, ease: "easeOut" }}
           >
             <Card variant="osd">
-              <content.Icon className="size-5" aria-hidden="true" />
+              <settingContent.Icon className="size-5" aria-hidden="true" />
               <div className="flex flex-col">
                 <CardTitle className="text-sm leading-tight font-medium">
-                  {content.title}
+                  {settingContent.title}
                 </CardTitle>
                 <CardDescription className="text-xs tabular-nums">
-                  {content.detail}
+                  {settingContent.detail}
                 </CardDescription>
               </div>
+            </Card>
+          </motion.div>
+        ) : active?.kind === "media" ? (
+          <motion.div
+            key="media"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            className="pointer-events-auto"
+            onPointerEnter={() => setPointerInside(true)}
+            onPointerLeave={() => setPointerInside(false)}
+            onFocusCapture={() => setFocusInside(true)}
+            onBlurCapture={(event) => {
+              const next = event.relatedTarget as Node | null
+              if (!next || !event.currentTarget.contains(next)) {
+                setFocusInside(false)
+              }
+            }}
+          >
+            <Card variant="osd">
+              <NowPlayingOsd />
             </Card>
           </motion.div>
         ) : null}

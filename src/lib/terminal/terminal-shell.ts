@@ -11,15 +11,26 @@ const INPUT_LIMIT = 2000
 /** Maximum persisted transcript size; older lines are trimmed first. */
 export const MAX_TRANSCRIPT_LENGTH = 100_000
 
-const OPENABLE_APPS: AppId[] = ["finder", "browser", "code", "library", "mail"]
+const OPENABLE_APPS: AppId[] = [
+  "finder",
+  "browser",
+  "code",
+  "library",
+  "mail",
+  "music",
+]
 
 export type TerminalTheme = Extract<Theme, "light" | "dark">
+
+/** Interactive terminal UIs launched by a shell command. */
+export type TerminalTuiId = "spectrum"
 
 /** Side effects requested by a shell command and applied by the xterm host. */
 export type TerminalEffect =
   | { type: "openApp"; appId: AppId }
   | { type: "setTheme"; theme: TerminalTheme }
   | { type: "closeWindow" }
+  | { type: "launchTui"; id: TerminalTuiId }
 
 /** In-progress prompt line plus reverse-search-style draft/history tracking. */
 export type TerminalShellState = {
@@ -84,8 +95,9 @@ const HELP_LINES = [
   `${cyan("echo <text>")}       print text`,
   `${cyan("neofetch")}          system info`,
   `${cyan("theme <mode>")}      light | dark`,
-  `${cyan("open <app>")}        finder | browser | code | library | mail`,
+  `${cyan("open <app>")}        finder | browser | code | library | mail | music`,
   `${cyan("skills")}            skills --list | --json | --category <id>`,
+  `${cyan("spectrum")}          live audio spectrum player`,
   `${cyan("history")}           command history`,
   `${cyan("clear")}             clear screen`,
   `${cyan("exit")}              close terminal`,
@@ -263,6 +275,7 @@ const COMMAND_NAMES = [
   "theme",
   "open",
   "skills",
+  "spectrum",
   "history",
   "clear",
   "exit",
@@ -779,6 +792,17 @@ function runCommand(
       }
       return result([red(`skills: unknown option '${args[0]}'`), SKILLS_USAGE])
     }
+    case "spectrum": {
+      if (args.length > 0) {
+        return result([
+          red(`spectrum: unexpected argument '${args[0]}'`),
+          "usage: spectrum",
+        ])
+      }
+      return result([], {
+        effects: [{ type: "launchTui", id: "spectrum" }],
+      })
+    }
     case "whoami":
       return result([username])
     case "hostname":
@@ -808,7 +832,7 @@ function runCommand(
       if (!OPENABLE_APPS.includes(app as AppId)) {
         return result([
           red(`open: unknown app '${app || "?"}'`),
-          "Try finder, browser, code, library, or mail.",
+          "Try finder, browser, code, library, mail, or music.",
         ])
       }
       return result([`Opening ${app}...`], {

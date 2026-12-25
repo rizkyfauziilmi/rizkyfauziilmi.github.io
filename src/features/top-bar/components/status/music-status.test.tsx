@@ -1,0 +1,131 @@
+// @vitest-environment jsdom
+import { act, render, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+
+import { MusicStatus } from "@/features/top-bar/components/status/music-status"
+import { TRACKS } from "@/lib/music/tracks"
+import { useMusicPlaybackStore } from "@/store/music-playback"
+import { useMusicStore } from "@/store/music"
+import { useWindowStore } from "@/store/windows"
+
+const track = TRACKS[0]
+
+describe("MusicStatus", () => {
+  it("shows the active track and hides the tray after Exit Music", async () => {
+    const user = userEvent.setup()
+    useMusicStore.setState({ active: true, currentId: track.id })
+    useMusicPlaybackStore.setState({ status: "playing" })
+
+    const { container } = render(<MusicStatus />)
+    const button = screen.getByRole("button", {
+      name: `Now playing: ${track.title} by ${track.artist}`,
+    })
+    expect(button).toHaveAttribute("title", `${track.title} — ${track.artist}`)
+    expect(screen.getByText(track.title)).toBeInTheDocument()
+    expect(screen.getByText(track.artist)).toBeInTheDocument()
+    expect(container.querySelector('[data-slot="music-eq"]')).toHaveAttribute(
+      "data-playing",
+      "true"
+    )
+
+    act(() => {
+      useMusicPlaybackStore.setState({ status: "loading" })
+    })
+    expect(container.querySelector('[data-slot="music-eq"]')).toHaveAttribute(
+      "data-playing",
+      "true"
+    )
+
+    act(() => {
+      useMusicPlaybackStore.setState({ status: "paused", error: null })
+    })
+    expect(container.querySelector('[data-slot="music-eq"]')).toHaveAttribute(
+      "data-playing",
+      "false"
+    )
+
+    await user.click(button)
+    const exitButton = await screen.findByRole("button", {
+      name: "Exit Music",
+    })
+    const popover = screen
+      .getByText(`${track.artist} · ${track.mood}`)
+      .closest('[data-slot="popover-content"]')
+    expect(popover).not.toBeNull()
+    expect(popover).toHaveAttribute("data-align", "center")
+    expect(
+      (popover as HTMLElement).querySelector('input[type="range"]')
+    ).not.toBeNull()
+    expect(
+      screen.getByRole("button", { name: "Previous track" })
+    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Next track" })
+    ).toBeInTheDocument()
+    await user.click(exitButton)
+    expect(useMusicStore.getState().active).toBe(false)
+    expect(useWindowStore.getState().windows).toEqual({})
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Exit Music" })
+      ).not.toBeInTheDocument()
+    )
+    expect(
+      screen.queryByRole("button", { name: /Now playing:/ })
+    ).not.toBeInTheDocument()
+  })
+
+  it("hides and restores every Music window instance from the tray", async () => {
+    const user = userEvent.setup()
+    useWindowStore.getState().openWindow("music")
+    useWindowStore.getState().openWindow("music")
+    const musicWindows = () =>
+      Object.values(useWindowStore.getState().windows).filter(
+        (win) => win.appId === "music"
+      )
+    expect(musicWindows()).toHaveLength(2)
+    expect(musicWindows().every((win) => !win.minimized)).toBe(true)
+
+    render(<MusicStatus />)
+    const trigger = screen.getByRole("button", {
+      name: new RegExp(`Now playing: ${track.title}`),
+    })
+    await user.click(trigger)
+    await user.click(await screen.findByRole("button", { name: "Hide Music" }))
+    expect(musicWindows().every((win) => win.minimized)).toBe(true)
+    expect(screen.queryByRole("button", { name: "Hide Music" })).toBeNull()
+
+    await user.click(trigger)
+    await user.click(await screen.findByRole("button", { name: "Show Music" }))
+    expect(musicWindows().every((win) => !win.minimized)).toBe(true)
+  })
+
+  it("opens Music from Show Music when no window exists", async () => {
+    const user = userEvent.setup()
+    useMusicStore.setState({ active: true, currentId: track.id })
+    render(<MusicStatus />)
+    await user.click(
+      screen.getByRole("button", {
+        name: `Now playing: ${track.title} by ${track.artist}`,
+      })
+    )
+    await user.click(await screen.findByRole("button", { name: "Show Music" }))
+    const musicWindows = Object.values(
+      useWindowStore.getState().windows
+    ).filter((win) => win.appId === "music")
+    expect(musicWindows).toHaveLength(1)
+    expect(musicWindows[0]?.minimized).toBe(false)
+  })
+
+  it("renders nothing when Music is inactive or the track is unknown", () => {
+    useMusicStore.setState({ active: false, currentId: track.id })
+    const inactive = render(<MusicStatus />)
+    expect(inactive.container).toBeEmptyDOMElement()
+    inactive.unmount()
+
+    useMusicStore.setState({ active: true, currentId: "missing" })
+    const { container } = render(<MusicStatus />)
+    expect(container).toBeEmptyDOMElement()
+  })
+})

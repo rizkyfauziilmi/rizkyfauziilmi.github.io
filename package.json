@@ -1,7 +1,7 @@
 {
   "name": "rizkyfauziilmi.github.io",
   "private": true,
-  "version": "0.42.0",
+  "version": "0.44.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -26,6 +26,7 @@
     "@tailwindcss/vite": "^4",
     "@xterm/addon-fit": "0.11.0",
     "@xterm/xterm": "6.0.0",
+    "audiomotion-analyzer": "4.5.4",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",

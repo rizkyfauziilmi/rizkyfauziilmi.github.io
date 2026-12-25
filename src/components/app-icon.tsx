@@ -4,6 +4,7 @@ import {
   Folder,
   LibraryBig,
   Mail,
+  Music,
   SquareTerminal,
   type LucideIcon,
   type LucideProps,
@@ -18,6 +19,7 @@ const APP_ICONS: Record<AppId, LucideIcon> = {
   terminal: SquareTerminal,
   library: LibraryBig,
   mail: Mail,
+  music: Music,
 }
 
 /** Returns the Lucide icon used for an app in the dock and window titles. */

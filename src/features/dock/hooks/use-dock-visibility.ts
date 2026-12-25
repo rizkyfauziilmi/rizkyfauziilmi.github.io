@@ -5,12 +5,15 @@ import type { AppWindow } from "@/store/windows"
 
 // Matches `bottom-3` on the dock wrapper.
 const DOCK_BOTTOM_OFFSET = 12
+// Pointer must reach the bottom window edge before the hidden dock peeks.
+const BOTTOM_EDGE_TRIGGER = 8
 const INITIAL_CARD_SIZE = { width: 0, height: 0 }
 
 /**
  * Measures the content-sized dock card against the viewport and hides it when
- * a visible window overlaps it. The dock peeks back when the pointer approaches
- * its hidden area. Returns a ref for the dock card and the current hidden state.
+ * a visible window overlaps it. The dock peeks back only when the pointer
+ * reaches the bottom window edge, then stays open while hovering the dock.
+ * Returns a ref for the dock card and the current hidden state.
  */
 export function useDockVisibility(
   windows: Record<string, AppWindow>,
@@ -81,15 +84,21 @@ export function useDockVisibility(
 
   React.useEffect(() => {
     const onPointerMove = (event: PointerEvent) => {
-      const nearDock =
-        event.clientX >= dockRect.x - 24 &&
-        event.clientX <= dockRect.x + dockRect.width + 24 &&
-        event.clientY >= dockRect.y - 8
-      setPeek((current) => (current === nearDock ? current : nearDock))
+      const atBottomEdge =
+        event.clientY >= viewport.height - BOTTOM_EDGE_TRIGGER
+      setPeek((current) => {
+        if (atBottomEdge) return true
+        if (!current) return false
+        const withinDock =
+          event.clientX >= dockRect.x &&
+          event.clientX <= dockRect.x + dockRect.width &&
+          event.clientY >= dockRect.y
+        return withinDock
+      })
     }
     window.addEventListener("pointermove", onPointerMove, { passive: true })
     return () => window.removeEventListener("pointermove", onPointerMove)
-  }, [dockRect.x, dockRect.y, dockRect.width])
+  }, [dockRect.x, dockRect.y, dockRect.width, viewport.height])
 
   return { cardRef, hidden }
 }
