@@ -45,6 +45,9 @@ describe("Dock", () => {
     ]) {
       expect(screen.getByRole("button", { name: label })).toBeInTheDocument()
     }
+    expect(
+      screen.queryByRole("button", { name: "Settings" })
+    ).not.toBeInTheDocument()
 
     const finder = screen.getByRole("button", { name: "Finder" })
     await user.click(finder)

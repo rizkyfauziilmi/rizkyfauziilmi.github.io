@@ -41,7 +41,7 @@
 ## Features
 
 - **Desktop shell** — Provides a desktop workspace with wallpaper, top bar, dock, and window management.
-- **Control center** — Offers quick controls for network, appearance, audio, power, and system status.
+- **Control center** — Offers quick controls for network, appearance, audio, power, system status, and a single-instance Settings window.
 - **Theme & OSD** — Supports light, dark, and system themes with night light, brightness, and setting notifications.
 - **Browser (KSE)** — Simulates a search browser with tabs, project pages, and offline error pages.
 - **Browser extras** — Adds fake latency, an offline Snake game, and playful search actions.
@@ -52,7 +52,7 @@
 - **Music** — Plays global lofi music with live spectrum, queue controls, and system-wide integration.
 - **Session** — Secures the desktop with a lock screen, auto-lock, logout, and shutdown.
 - **Crash isolation** — Isolates feature app, terminal pane, and desktop shell render errors with retry and recovery actions.
-- **Pending** — Plans Finder, settings app, fingerprint unlock, and mobile support.
+- **Pending** — Plans Finder, settings content, fingerprint unlock, and mobile support.
 
 ## Getting started
 

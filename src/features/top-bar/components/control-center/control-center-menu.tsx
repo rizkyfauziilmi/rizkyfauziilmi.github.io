@@ -13,6 +13,7 @@ import {
 import { ControlCenterCard } from "@/features/top-bar/components/control-center/control-center-card"
 import { useSessionStore } from "@/store/session"
 import { useSettingsStore } from "@/store/settings"
+import { useWindowStore } from "@/store/windows"
 
 /** Control center popover trigger; remounts when the session screen changes. */
 export function ControlCenterMenu() {
@@ -81,6 +82,10 @@ function ControlCenterPopover() {
           brightness={settings.brightness}
           onVolumeChange={settings.setVolume}
           onBrightnessChange={settings.setBrightness}
+          onSettingsOpen={() => {
+            setOpen(false)
+            useWindowStore.getState().openWindow("settings")
+          }}
           onSessionOpen={() => {
             setOpen(false)
             openSessionActions()

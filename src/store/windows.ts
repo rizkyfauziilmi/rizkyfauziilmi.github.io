@@ -111,6 +111,20 @@ function focusPatch(
   }
 }
 
+function focusExistingPatch(
+  state: Pick<WindowStore, "windows" | "focusedId" | "topZ">,
+  target: AppWindow
+) {
+  if (!target.minimized && state.focusedId === target.id) return null
+  const windows = target.minimized
+    ? {
+        ...state.windows,
+        [target.id]: { ...target, minimized: false },
+      }
+    : state.windows
+  return focusPatch(windows, state.topZ, target.id)
+}
+
 /**
  * Manages window layout, focus order, snapping, and resizing.
  * Persists window state/layout but not interactions or snap previews. Closing
@@ -130,6 +144,18 @@ export const useWindowStore = create<WindowStore>()(
       openWindow: (appId) => {
         const app = APPS.find((candidate) => candidate.id === appId)
         if (!app) return
+        if (appId === "music") useMusicStore.getState().activate()
+        if (app.instanceMode === "single") {
+          const state = get()
+          const existing = Object.values(state.windows)
+            .filter((win) => win.appId === appId)
+            .sort((a, b) => b.zIndex - a.zIndex)[0]
+          if (existing) {
+            const patch = focusExistingPatch(state, existing)
+            if (patch) set(patch)
+            return
+          }
+        }
         let openedId: string | null = null
         set((state) => {
           const id = createWindowId(state.windows)
@@ -165,9 +191,6 @@ export const useWindowStore = create<WindowStore>()(
         if (openedId && appId === "library") {
           useLibraryStore.getState().ensureSession(openedId)
         }
-        if (openedId && appId === "music") {
-          useMusicStore.getState().activate()
-        }
       },
 
       openOrFocusApp: (appId) => {
@@ -180,16 +203,8 @@ export const useWindowStore = create<WindowStore>()(
           state.openWindow(appId)
           return
         }
-        const target = appWindows[0]
-        if (target.minimized) {
-          const windows = {
-            ...state.windows,
-            [target.id]: { ...target, minimized: false },
-          }
-          set(focusPatch(windows, state.topZ, target.id) ?? state)
-          return
-        }
-        state.focusWindow(target.id)
+        const patch = focusExistingPatch(state, appWindows[0])
+        if (patch) set(patch)
       },
 
       closeWindow: (id) =>

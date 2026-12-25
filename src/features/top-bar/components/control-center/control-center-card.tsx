@@ -85,6 +85,7 @@ export function ControlCenterCard({
   brightness,
   onVolumeChange,
   onBrightnessChange,
+  onSettingsOpen,
   onSessionOpen,
 }: {
   quickSettings: ToggleState
@@ -99,6 +100,7 @@ export function ControlCenterCard({
   brightness: number
   onVolumeChange: (value: number) => void
   onBrightnessChange: (value: number) => void
+  onSettingsOpen: () => void
   onSessionOpen: () => void
 }) {
   return (
@@ -154,6 +156,7 @@ export function ControlCenterCard({
               size="icon-lg"
               shape="circle"
               aria-label="Settings"
+              onClick={onSettingsOpen}
             >
               <Settings />
             </Button>
