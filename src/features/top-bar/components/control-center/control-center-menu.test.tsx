@@ -111,6 +111,35 @@ describe("ControlCenterMenu", () => {
     expect(useSettingsStore.getState().wifiAutoConnect).toBe(true)
   })
 
+  it("opens one Settings window and focuses it on repeated clicks", async () => {
+    const user = userEvent.setup()
+    renderMenu()
+
+    await user.click(
+      screen.getByRole("button", { name: "Open control center" })
+    )
+    await user.click(await screen.findByRole("button", { name: "Settings" }))
+
+    const settingsWindows = Object.values(
+      useWindowStore.getState().windows
+    ).filter((win) => win.appId === "settings")
+    expect(settingsWindows).toHaveLength(1)
+    expect(useWindowStore.getState().focusedId).toBe(settingsWindows[0].id)
+    await waitFor(() => {
+      expect(screen.queryByText("Software Engineer")).not.toBeInTheDocument()
+    })
+
+    await user.click(
+      screen.getByRole("button", { name: "Open control center" })
+    )
+    await user.click(await screen.findByRole("button", { name: "Settings" }))
+    expect(
+      Object.values(useWindowStore.getState().windows).filter(
+        (win) => win.appId === "settings"
+      )
+    ).toHaveLength(1)
+  })
+
   it("closes the popover and opens session actions", async () => {
     const user = userEvent.setup()
     renderMenu()

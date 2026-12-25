@@ -51,6 +51,7 @@ function renderCard(
     brightness: 62,
     onVolumeChange: vi.fn(),
     onBrightnessChange: vi.fn(),
+    onSettingsOpen: vi.fn(),
     onSessionOpen: vi.fn(),
     ...overrides,
   }
@@ -97,6 +98,9 @@ describe("ControlCenterCard", () => {
     expect(typeof vi.mocked(props.onBrightnessChange).mock.calls[0]?.[0]).toBe(
       "number"
     )
+
+    await user.click(screen.getByRole("button", { name: "Settings" }))
+    expect(props.onSettingsOpen).toHaveBeenCalledTimes(1)
 
     await user.click(screen.getByRole("button", { name: "Session options" }))
     expect(props.onSessionOpen).toHaveBeenCalledTimes(1)

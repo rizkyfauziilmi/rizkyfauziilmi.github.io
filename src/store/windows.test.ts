@@ -25,6 +25,50 @@ describe("window store", () => {
     expect(useWindowStore.getState().focusedId).toBe(second.id)
   })
 
+  it("reuses a single-instance app window and focuses it", () => {
+    const first = open("settings")
+    const second = open("settings")
+    expect(second.id).toBe(first.id)
+    expect(windowsList()).toHaveLength(1)
+    expect(useWindowStore.getState().focusedId).toBe(first.id)
+
+    const finder = open("finder")
+    expect(useWindowStore.getState().focusedId).toBe(finder.id)
+    open("settings")
+    expect(windowsList()).toHaveLength(2)
+    expect(useWindowStore.getState().focusedId).toBe(first.id)
+    expect(useWindowStore.getState().windows[first.id].zIndex).toBeGreaterThan(
+      useWindowStore.getState().windows[finder.id].zIndex
+    )
+  })
+
+  it("restores a minimized single-instance window instead of opening another", () => {
+    const settings = open("settings")
+    const finder = open("finder")
+    useWindowStore.getState().minimizeWindow(settings.id)
+
+    useWindowStore.getState().openWindow("settings")
+    expect(windowsList()).toHaveLength(2)
+    expect(useWindowStore.getState().windows[settings.id].minimized).toBe(false)
+    expect(useWindowStore.getState().focusedId).toBe(settings.id)
+    expect(
+      useWindowStore.getState().windows[settings.id].zIndex
+    ).toBeGreaterThan(useWindowStore.getState().windows[finder.id].zIndex)
+  })
+
+  it("opens a window again after closing the single instance", () => {
+    const first = open("settings")
+    useWindowStore.getState().closeWindow(first.id)
+    expect(windowsList()).toHaveLength(0)
+
+    useWindowStore.getState().openWindow("settings")
+    const reopened = windowsList()[0]
+    expect(windowsList()).toHaveLength(1)
+    expect(reopened.appId).toBe("settings")
+    expect(reopened.minimized).toBe(false)
+    expect(useWindowStore.getState().focusedId).toBe(reopened.id)
+  })
+
   it("focuses windows by raising z-index", () => {
     const first = open("finder")
     const second = open("finder")

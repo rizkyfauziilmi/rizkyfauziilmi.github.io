@@ -8,7 +8,7 @@ import { Separator } from "@/components/ui/separator"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { DockItem } from "@/features/dock/components/dock-item"
 import { useDockVisibility } from "@/features/dock/hooks/use-dock-visibility"
-import { APPS } from "@/lib/window/apps"
+import { DOCK_APPS } from "@/lib/window/apps"
 import { getDockInstances } from "@/features/dock/lib/dock"
 import { cn } from "@/lib/utils"
 import { useWindowStore } from "@/store/windows"
@@ -55,7 +55,7 @@ export function Dock() {
             className="flex items-end gap-1.5"
             onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
           >
-            {APPS.map((app) => {
+            {DOCK_APPS.map((app) => {
               const instances = getDockInstances(windows, focusedId, app.id)
               return (
                 <DockItem
