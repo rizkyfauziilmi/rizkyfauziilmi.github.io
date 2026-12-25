@@ -73,12 +73,26 @@ describe("spectrum TUI", () => {
     }
   })
 
-  it("sizes bars for the terminal width with a cap", () => {
+  it("sizes bars to fill the terminal width", () => {
     expect(spectrumTuiBarCount(36)).toBe(17)
     expect(spectrumTuiBarCount(80)).toBe(39)
-    expect(spectrumTuiBarCount(200)).toBe(48)
+    expect(spectrumTuiBarCount(200)).toBe(99)
     expect(spectrumTuiBarCount(0)).toBe(1)
     expect(spectrumTuiBarCount(1)).toBe(1)
+  })
+
+  it("stretches the chart across wide terminals", () => {
+    const cols = 200
+    const screen = renderSpectrumTui(view({ cols, rows: 12, levels: [] }))
+    expect(screen).toHaveLength(12)
+    for (const row of screen) {
+      expect(visibleWidth(row)).toBe(cols)
+    }
+    const chartRow = stripAnsi(screen[8])
+    expect(chartRow.trim()).toHaveLength(cols - 3)
+    expect(chartRow.trim()).toMatch(/[▁▂▃▄▅▆▇█]/)
+    expect(chartRow.startsWith(" ")).toBe(true)
+    expect(chartRow.endsWith("  ")).toBe(true)
   })
 
   it("shows a centered resize message when the terminal is too small", () => {
@@ -121,7 +135,7 @@ describe("spectrum TUI", () => {
     expect(plain[2]).toBe("─".repeat(80))
     expect(plain[21]).toBe("─".repeat(80))
     expect(plain[22]).toContain("q / Esc / Ctrl+C quit")
-    expect(plain[22]).toContain("20 Hz - 20 kHz")
+    expect(plain[22]).toContain("20 Hz - 16 kHz")
     expect(plain[23]).toContain("Space play")
     expect(plain[23]).toContain("q quit")
 
@@ -160,7 +174,7 @@ describe("spectrum TUI", () => {
     expect(stripAnsi(reduced[22])).toContain(
       "Reduced motion: live spectrum off"
     )
-    expect(stripAnsi(reduced[22])).toContain("20 Hz - 20 kHz")
+    expect(stripAnsi(reduced[22])).toContain("20 Hz - 16 kHz")
     expect(stripAnsi(reduced[23])).toContain("q quit")
 
     const full = renderSpectrumTui(
