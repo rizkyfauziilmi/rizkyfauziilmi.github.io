@@ -40,18 +40,18 @@
 
 ## Features
 
-- **Desktop shell** — wallpaper, top bar, dock, draggable/resizable windows, edge snap, and desktop-only layout.
-- **Control center** — Wi-Fi with signal strengths, synthetic latency, password challenges, click-to-disconnect, inline auto-connect toggle, and remembered unlocked networks; Bluetooth, airplane mode, night light, dark mode, caffeine, volume, brightness, calendar, workspace switcher, and battery.
-- **Theme & OSD** — light/dark/system theme, night light, brightness dimming, and contextual setting OSD.
-- **Browser (KSE)** — fake search engine with tabs, per-tab history, address bar, project pages with sanitized GitHub READMEs, theme/stack filters, and integrated error pages (404, blocked, offline).
-- **Browser extras** — Wi-Fi latency page spinner, per-window page cache, offline error page Snake game behind a `Feeling bored?` button in the connection `Item` actions with animated reveal, `do a barrel roll`, and "I'm Feeling Lucky".
-- **Code** — lazy VS Code–style virtual workspace for skills with file explorer, tabs, Shiki syntax highlighting (JSON, YAML, Markdown, TypeScript), sanitized Markdown README preview, and an integrated lazy terminal panel (`Ctrl+\`` or status bar toggle) with multiple terminal tabs, horizontal/vertical split panes, a status-bar terminal count badge, and remembered open state, terminal list, split pane sizes, and panel sizes across minimize/restore.
-- **Terminal** — lazy xterm.js shell with fake filesystem, history, tab completion, persistent sessions, shared skill files (`ls`, `cat`, `skills`), `theme`/`open`/`exit` commands, and a full-screen `spectrum` audio visualizer TUI synced to Music.
-- **Mail** — simulated inbox from GitHub, LinkedIn, and Instagram with folder rail, search, read/unread and star actions, account cards linking real profiles, and a contact view with WhatsApp plus a validated `mailto:` form and social links.
-- **Library** — personal reading journal with shelf rail, searchable and sortable book catalog, grid/list layout toggle, cover fallbacks, synopsis, ratings, reviews, and per-window persisted shelf/search/sort/layout/selection state across minimize and reload.
-- **Music** — system-wide lofi player with 10 bundled CC0 HoliznaCC0 tracks, searchable track list with auto-scroll to the active track, live audio spectrum visualization, global footer media player, toggleable right queue sidebar, shuffle/repeat with queue wrap-around, seek, and separate player volume; keeps playing when minimized/closed, pauses on lock, integrates with the top bar, control center media card, and Now Playing OSD, toggles all Music windows from the tray, and clears those surfaces on Exit Music.
-- **Session** — lock screen with SHA-256 password, user chooser, logout, shutdown, 15-minute auto-lock, and persisted settings/theme/session.
-- **Pending** — Finder app, workspace isolation, settings app, Bluetooth submenu, fingerprint unlock, mobile layout.
+- **Desktop shell** — Provides a desktop workspace with wallpaper, top bar, dock, and window management.
+- **Control center** — Offers quick controls for network, appearance, audio, power, and system status.
+- **Theme & OSD** — Supports light, dark, and system themes with night light, brightness, and setting notifications.
+- **Browser (KSE)** — Simulates a search browser with tabs, project pages, and offline error pages.
+- **Browser extras** — Adds fake latency, an offline Snake game, and playful search actions.
+- **Code** — Provides a virtual editor with file explorer, syntax highlighting, and integrated terminals.
+- **Terminal** — Runs an interactive shell with persistent sessions, skill files, and a live audio spectrum TUI.
+- **Mail** — Simulates an inbox with search, message actions, and basic contact form.
+- **Library** — Keeps a personal reading journal with search, sorting, and book details.
+- **Music** — Plays global lofi music with live spectrum, queue controls, and system-wide integration.
+- **Session** — Secures the desktop with a lock screen, auto-lock, logout, and shutdown.
+- **Pending** — Plans Finder, settings app, fingerprint unlock, and mobile support.
 
 ## Getting started
 
