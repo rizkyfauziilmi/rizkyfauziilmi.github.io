@@ -56,4 +56,20 @@ describe("spectrum meter", () => {
     // The gain scale applies above the baseline.
     expect(advanceSpectrumMeter(meter, [0], 0)[0]).toBe(SPECTRUM_BASELINE)
   })
+
+  it("adapts the recent range bounds over time", () => {
+    const meter = createSpectrumMeter(1)
+    advanceSpectrumMeter(meter, [0.2], 1)
+    for (let frame = 0; frame < 10; frame += 1) {
+      advanceSpectrumMeter(meter, [0.8], 1)
+    }
+    expect(meter[0].min).toBeGreaterThan(0.2)
+    const peak = meter[0].max
+    expect(peak).toBe(0.8)
+
+    for (let frame = 0; frame < 10; frame += 1) {
+      advanceSpectrumMeter(meter, [0.2], 1)
+    }
+    expect(meter[0].max).toBeLessThan(peak)
+  })
 })

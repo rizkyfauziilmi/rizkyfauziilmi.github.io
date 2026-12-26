@@ -18,6 +18,8 @@ type AnalyzerOptions = {
   useCanvas?: boolean
   mode?: number
   frequencyScale?: string
+  minFreq?: number
+  maxFreq?: number
   smoothing?: number
   fftSize?: number
   minDecibels?: number
@@ -293,11 +295,11 @@ describe("SpectrumTuiSession", () => {
       mode: 4,
       frequencyScale: "log",
       minFreq: 20,
-      maxFreq: 16000,
-      smoothing: 0.8,
+      maxFreq: 12000,
+      smoothing: 0.6,
       fftSize: 2048,
-      minDecibels: -105,
-      maxDecibels: -25,
+      minDecibels: -100,
+      maxDecibels: -15,
       maxFPS: 30,
       width: 64,
       height: 64,

@@ -1,11 +1,26 @@
 import {
   aggregateSpectrumBars,
   resampleSpectrumBars,
+  SPECTRUM_MAX_DECIBELS,
+  SPECTRUM_MAX_FREQ,
+  SPECTRUM_MIN_DECIBELS,
+  SPECTRUM_MIN_FREQ,
+  SPECTRUM_RANGE_LABEL,
 } from "@/lib/music/spectrum"
 
 function bar(freq: number, value: number) {
   return { freq, value: [value] as [number] }
 }
+
+describe("spectrum analyzer tuning", () => {
+  it("exposes the shared frequency, decibel, and footer range values", () => {
+    expect(SPECTRUM_MIN_FREQ).toBe(20)
+    expect(SPECTRUM_MAX_FREQ).toBe(12000)
+    expect(SPECTRUM_MIN_DECIBELS).toBe(-100)
+    expect(SPECTRUM_MAX_DECIBELS).toBe(-15)
+    expect(SPECTRUM_RANGE_LABEL).toBe("20 Hz - 12 kHz")
+  })
+})
 
 describe("aggregateSpectrumBars", () => {
   it("averages analyzer bars into four frequency bands", () => {
