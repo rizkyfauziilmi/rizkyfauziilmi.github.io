@@ -1,0 +1,45 @@
+# Architecture
+
+Read this before changing stores, persistence, window/session lifecycle, auth verification, Wi-Fi/offline behavior, crash isolation, or cross-app data flow.
+
+## Layers & Ownership
+
+- `src/lib` is framework-free domain logic: pure helpers, validators, serializers, constants, and domain math. It must not import React, Lucide icons, UI components, hooks, stores, features, or layouts.
+- `src/store` contains Zustand stores and persistence. Keep dependencies between stores acyclic.
+- `src/features/<feature>` owns feature UI, hooks, and local `lib/` helpers. Features must not import another feature.
+- Shared code lives at the root: `src/components` (shared UI), `src/hooks`, `src/lib`, `src/store`. Cross-feature UI is coordinated from `src/layouts` through transient store state (for example `SessionActionsHost`), not by importing one feature into another.
+- `src/layouts` composes features; `src/App.tsx` composes layouts, shared components, and shared hooks only.
+
+## Per-Window State
+
+- Every app window receives `windowId` from `renderAppContent` / `AppWindow`. Persisted per-window view state lives in the owning store as `sessions: Record<windowId, Session>`.
+- Store actions for per-window state take `windowId` as their first argument. `windows.ts` creates sessions with `ensureSession(windowId)` on open and removes them with `removeSessions(windowIds)` on `closeWindow`, `quitApp`, and `resetWindows`. Apps must ensure their session idempotently on mount so restored windows and first renders work.
+- Use component-local state for ephemeral per-window UI that need not survive unmount (for example Mail folder, query, selection, and compact pane). Use shared persisted stores only for deliberately cross-window data (Mail read/starred/trashed IDs, Wallpapers, global Music state).
+- Browser, Code, Terminal, and Library persist per-window sessions. Multi-window independence and session cleanup must be covered by tests.
+
+## Persistence & Reset
+
+- Zustand stores use `persist` with `localStorage` (and a memory fallback in tests). Exclude transient fields from persistence. Fresh sessions start locked; `shutdown` persists as `lock`.
+- `store/storage.ts` provides the shared JSON storage adapter plus `suspendPersistence` / `resumePersistence`. Site reset suspends persistence and wallpaper OPFS operations, drains pending writes/deletes, clears all OPFS root entries, then clears `localStorage` / `sessionStorage`, and reloads. OPFS failure aborts before browser storage is cleared; any failure resumes persistence/OPFS operations and shows an error instead of reloading.
+- Wallpaper uploads and deletions keep store metadata in sync with OPFS: failed writes leave metadata untouched; deletes ignore already-missing files; built-ins cannot be deleted.
+- `useWallpaperUrl` loads user files as object URLs and revokes them on change/unmount; clear stale assets so revoked URLs are never reused.
+
+## Auth & Security Invariants
+
+- Persist only the SHA-256 password hash and onboarding flag (`auth`), and only the base64url WebAuthn credential ID plus enabled flag for fingerprint unlock. Never store plaintext passwords, biometrics, private keys, or raw unlock answers. Unlocked-Wi-Fi state stores only network IDs.
+- Protected actions verify internally so callers cannot bypass them: `useSessionStore.unlock(proof, signal?)`, `useSiteReset.resetSite(proof, signal?)`, password changes, and `useSettingsStore.connectWifi(id, password?)`. Abort signals cancel commit only if aborted before verification settles; UI must not reimplement proof checks.
+- `AuthProof` is password or fingerprint. Fingerprint is an alternative for unlock/reset; password changes always require the old password.
+- Fingerprint enrollment/verification uses a WebAuthn platform authenticator with `userVerification: "required"`, validates clientData challenge/origin/type and credential ID, and requires a secure context. The lock screen shows fingerprint only when enabled, a credential is stored, and `useFingerprintSupport` reports support; never auto-prompt on mount.
+- Render declarative local React views only: no `<iframe>`, external page embeds, or raw anchors in rendered content. `MarkdownPreview` sanitizes with `rehype-sanitize`; route links through `onNavigate` when supplied.
+
+## Wi-Fi Gating & Offline Modes
+
+- `APPS` declares `needWifi`. Gated apps (`browser`, `library`, `music`) render their own offline view through the shared `WifiGate` backed by `useWifiConnected` (`isWifiConnected` requires Wi-Fi on plus a known connected network). Offline views are lazy-registered and rendered outside the main app Suspense; reconnect restores app content with store state preserved.
+- Each gated app owns its offline UI (`BrowserOffline`, `LibraryOffline`, `MusicOffline`); `AppOfflineFallback` is only an emergency fallback when no offline view is registered.
+- Mail is intentionally not gated: offline it remains usable for cached folders/search/reading/navigation with `Offline` badges, while read/star/trash/restore and contact sending are disabled and no-op in the store. Opening an unread message offline does not mark it read; skipped changes are not replayed on reconnect.
+- Enforce offline restrictions at the store boundary as well as disabled UI: Music playback mutations and Mail mailbox mutations check connectivity. System volume and other non-Wi-Fi settings remain available.
+
+## Crash Isolation
+
+- Use `react-error-boundary` with the shared `ErrorFallback`: `renderAppContent` wraps each lazy app per window (`resetKeys` include window/app ID, Retry + Close window), each lazy Code terminal pane is wrapped independently (Retry + Close terminal), and `App` wraps the desktop shell (Retry + Reload page). `onError` logs with `console.error`.
+- Keep failures scoped to the affected window, pane, or shell; do not add a single unguarded boundary around the whole feature tree.

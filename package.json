@@ -1,14 +1,14 @@
 {
   "name": "rizkyfauziilmi.github.io",
   "private": true,
-  "version": "0.56.0",
+  "version": "0.56.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -b",
     "preview": "vite preview",
     "format:check": "prettier --check \"**/*.{ts,tsx}\"",
     "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm build",

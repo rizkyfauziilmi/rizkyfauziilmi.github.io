@@ -78,18 +78,18 @@ No environment variables are required.
 | `pnpm lint`                        | Run ESLint                                        |
 | `pnpm test` / `pnpm test:watch`    | Run Vitest once / in watch mode                   |
 | `pnpm test:coverage`               | Run Vitest with V8 coverage report and thresholds |
-| `pnpm typecheck`                   | Run `tsc --noEmit` (root config only; see note)   |
+| `pnpm typecheck`                   | Type-check source files with `tsc -b`             |
 | `pnpm check`                       | Format check, typecheck, lint, coverage, build    |
 
 Good to know:
 
-- `pnpm build` runs `tsc -b`, which is the real type-check against `src/`. The root `tsconfig.json` only holds project references, so `pnpm typecheck` checks no source files.
+- `pnpm build` and `pnpm typecheck` both type-check with `tsc -b`; the build additionally emits `dist/`.
 - `pnpm install` sets `core.hooksPath` to `.githooks`; the pre-commit hook runs `pnpm check`.
 - Tests use Vitest in Node by default with global test APIs (`vitest.config.ts` sets `globals: true`); interactive DOM tests opt into jsdom per file and use `@testing-library/react` + `@testing-library/user-event`. Zustand stores reset automatically after each test.
 - Coverage thresholds (statements/lines 99%, branches 97.5%, functions 99%) are enforced by `pnpm test:coverage`, `pnpm check`, and CI, excluding shadcn UI primitives and `src/main.tsx`.
 - The bundled Music tracks in `public/music/` are HoliznaCC0 — *Public Domain Lofi* (CC0); credits also appear in the Music UI.
 
-Add shadcn components with `pnpm dlx shadcn@latest add <component>`.
+Add shadcn components with `pnpm exec shadcn add <component>`.
 
 ## Project structure
 
@@ -147,7 +147,6 @@ public/              wallpaper images, bundled music tracks, and static assets
 
 ## Troubleshooting
 
-- **Type errors not caught by `pnpm typecheck`**: run `pnpm build` (`tsc -b`) instead.
 - **Pre-commit check fails on formatting**: run `pnpm format`.
 - **App says mobile view unavailable**: open on a viewport at least 768px wide.
 - **Stale git hooks**: run `pnpm prepare`.
