@@ -9,8 +9,12 @@ import {
   SettingsRail,
   type SettingsTabId,
 } from "@/features/settings/components/settings-rail"
+import { SystemPage } from "@/features/settings/components/system-page"
 
-const SETTINGS_PAGES: Record<SettingsTabId, React.ComponentType> = {
+const SETTINGS_PAGES: Record<
+  Exclude<SettingsTabId, "system">,
+  React.ComponentType
+> = {
   appearance: AppearancePage,
   "display-sound": DisplaySoundPage,
   network: NetworkPage,
@@ -20,7 +24,7 @@ const SETTINGS_PAGES: Record<SettingsTabId, React.ComponentType> = {
 /** Settings window with a collapsible section sidebar and active page. */
 export function SettingsApp() {
   const [activeTab, setActiveTab] = React.useState<SettingsTabId>("appearance")
-  const ActivePage = SETTINGS_PAGES[activeTab]
+  const ActivePage = activeTab === "system" ? null : SETTINGS_PAGES[activeTab]
 
   return (
     <SidebarProvider
@@ -34,7 +38,11 @@ export function SettingsApp() {
     >
       <SettingsRail activeTab={activeTab} onSelectTab={setActiveTab} />
       <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
-        <ActivePage />
+        {ActivePage ? (
+          <ActivePage />
+        ) : (
+          <SystemPage onManageWallpapers={() => setActiveTab("appearance")} />
+        )}
       </div>
     </SidebarProvider>
   )

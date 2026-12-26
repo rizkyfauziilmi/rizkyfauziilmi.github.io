@@ -14,7 +14,7 @@ type WifiNetworkPanelProps = {
   wifiNetworkId: string | null
   unlockedWifiIds: string[]
   wifiAutoConnect: boolean
-  onConnectWifi: (id: string) => void
+  onConnectWifi: (id: string, password?: string) => Promise<boolean>
   onDisconnectWifi: () => void
   onWifiAutoConnectChange: (enabled: boolean) => void
 }

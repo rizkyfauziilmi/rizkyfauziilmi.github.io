@@ -1,4 +1,3 @@
-import { isPasswordHash } from "@/lib/session/password"
 import { USER, USERS, type SessionUser } from "@/lib/session/profile"
 
 /** Idle durations available for automatic desktop locking, in minutes. */
@@ -53,14 +52,6 @@ export function resolveAutoLockStart(
 ) {
   if (resumedFromCaffeine) return now
   return stored !== null && stored <= now ? stored : now
-}
-
-/** Verifies the lock screen password against the active user's hash. */
-export async function isLockScreenPassword(
-  value: string,
-  passwordHash: string = USER.lockScreen.passwordHash
-) {
-  return isPasswordHash(value, passwordHash)
 }
 
 /** Reads the persisted last-activity timestamp, ignoring invalid values. */

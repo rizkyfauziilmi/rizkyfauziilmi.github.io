@@ -38,6 +38,8 @@ const audioMotionMock = vi.hoisted(() => {
     useCanvas?: boolean
     mode?: number
     frequencyScale?: string
+    minFreq?: number
+    maxFreq?: number
     smoothing?: number
     fftSize?: number
     minDecibels?: number
@@ -136,10 +138,12 @@ describe("MusicEqualizerBars", () => {
       useCanvas: false,
       mode: 8,
       frequencyScale: "log",
-      smoothing: 0.75,
+      minFreq: 20,
+      maxFreq: 12000,
+      smoothing: 0.65,
       fftSize: 2048,
-      minDecibels: -85,
-      maxDecibels: -25,
+      minDecibels: -100,
+      maxDecibels: -15,
       width: 64,
       height: 64,
     })

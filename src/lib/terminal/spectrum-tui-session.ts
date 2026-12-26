@@ -3,7 +3,13 @@ import { AudioMotionAnalyzer } from "audiomotion-analyzer"
 import type { MusicAudioGraph } from "@/lib/music/engine"
 import { formatMusicTime } from "@/lib/music/format"
 import type { RepeatMode } from "@/lib/music/queue"
-import { resampleSpectrumBars } from "@/lib/music/spectrum"
+import {
+  resampleSpectrumBars,
+  SPECTRUM_MAX_DECIBELS,
+  SPECTRUM_MAX_FREQ,
+  SPECTRUM_MIN_DECIBELS,
+  SPECTRUM_MIN_FREQ,
+} from "@/lib/music/spectrum"
 import {
   advanceSpectrumMeter,
   baselineSpectrumLevels,
@@ -205,12 +211,12 @@ export class SpectrumTuiSession {
         useCanvas: false,
         mode: 4,
         frequencyScale: "log",
-        minFreq: 20,
-        maxFreq: 16000,
-        smoothing: 0.8,
+        minFreq: SPECTRUM_MIN_FREQ,
+        maxFreq: SPECTRUM_MAX_FREQ,
+        smoothing: 0.6,
         fftSize: 2048,
-        minDecibels: -105,
-        maxDecibels: -25,
+        minDecibels: SPECTRUM_MIN_DECIBELS,
+        maxDecibels: SPECTRUM_MAX_DECIBELS,
         maxFPS: 30,
         width: 64,
         height: 64,

@@ -2,11 +2,11 @@
 export const SPECTRUM_BASELINE = 0.15
 
 const MIN_RANGE = 0.1
-const MIN_RISE = 0.002
-const MIN_DRIFT = 0.00005
-const MAX_DECAY = 0.0004
-const ATTACK = 0.35
-const RELEASE = 0.18
+const MIN_RISE = 0.008
+const MIN_DRIFT = 0.00015
+const MAX_DECAY = 0.0008
+const ATTACK = 0.4
+const RELEASE = 0.22
 
 /** Per-bar adaptive range and smoothed display level. */
 export type SpectrumMeterBand = {

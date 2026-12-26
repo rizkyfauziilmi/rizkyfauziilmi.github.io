@@ -25,7 +25,6 @@ import {
   WIFI_NETWORKS,
   canConnectWifi,
   getWifiNetwork,
-  isWifiPassword,
   type WifiNetwork,
 } from "@/lib/system/network"
 
@@ -34,7 +33,7 @@ type WifiNetworkListProps = {
   wifiNetworkId: string | null
   unlockedWifiIds: string[]
   wifiAutoConnect: boolean
-  onConnectWifi: (id: string) => void
+  onConnectWifi: (id: string, password?: string) => Promise<boolean>
   onDisconnectWifi: () => void
   onWifiAutoConnectChange: (enabled: boolean) => void
   className?: string
@@ -43,6 +42,7 @@ type WifiNetworkListProps = {
 /**
  * Shared Wi-Fi network list with inline password challenges used by both
  * Control Center and Settings so connection behavior stays identical.
+ * Password verification is performed by the connection handler.
  */
 export function WifiNetworkList({
   wifi,
@@ -59,6 +59,14 @@ export function WifiNetworkList({
   const [answer, setAnswer] = React.useState("")
   const [error, setError] = React.useState(false)
   const [checking, setChecking] = React.useState(false)
+  const mountedRef = React.useRef(true)
+
+  React.useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   const resetChallenge = () => {
     setChallengeId(null)
@@ -75,7 +83,7 @@ export function WifiNetworkList({
     }
     if (canConnectWifi(network, unlockedWifiIds)) {
       resetChallenge()
-      onConnectWifi(network.id)
+      void onConnectWifi(network.id)
       return
     }
     setChallengeId((current) => (current === network.id ? null : network.id))
@@ -92,13 +100,18 @@ export function WifiNetworkList({
     if (checking) return
     setChecking(true)
     setError(false)
-    const valid = await isWifiPassword(network, answer)
-    setChecking(false)
-    if (!valid) {
+    let connected: boolean
+    try {
+      connected = await onConnectWifi(network.id, answer)
+    } catch {
+      connected = false
+    }
+    if (!mountedRef.current) return
+    if (!connected) {
+      setChecking(false)
       setError(true)
       return
     }
-    onConnectWifi(network.id)
     resetChallenge()
   }
 

@@ -135,7 +135,7 @@ describe("spectrum TUI", () => {
     expect(plain[2]).toBe("─".repeat(80))
     expect(plain[21]).toBe("─".repeat(80))
     expect(plain[22]).toContain("q / Esc / Ctrl+C quit")
-    expect(plain[22]).toContain("20 Hz - 16 kHz")
+    expect(plain[22]).toContain("20 Hz - 12 kHz")
     expect(plain[23]).toContain("Space play")
     expect(plain[23]).toContain("q quit")
 
@@ -174,7 +174,7 @@ describe("spectrum TUI", () => {
     expect(stripAnsi(reduced[22])).toContain(
       "Reduced motion: live spectrum off"
     )
-    expect(stripAnsi(reduced[22])).toContain("20 Hz - 16 kHz")
+    expect(stripAnsi(reduced[22])).toContain("20 Hz - 12 kHz")
     expect(stripAnsi(reduced[23])).toContain("q quit")
 
     const full = renderSpectrumTui(

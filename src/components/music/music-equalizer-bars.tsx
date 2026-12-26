@@ -2,7 +2,13 @@ import * as React from "react"
 import { AudioMotionAnalyzer } from "audiomotion-analyzer"
 
 import { musicEngine } from "@/lib/music/engine"
-import { aggregateSpectrumBars } from "@/lib/music/spectrum"
+import {
+  aggregateSpectrumBars,
+  SPECTRUM_MAX_DECIBELS,
+  SPECTRUM_MAX_FREQ,
+  SPECTRUM_MIN_DECIBELS,
+  SPECTRUM_MIN_FREQ,
+} from "@/lib/music/spectrum"
 import {
   advanceSpectrumMeter,
   baselineSpectrumLevels,
@@ -82,10 +88,12 @@ export function MusicEqualizerBars({
         useCanvas: false,
         mode: 8,
         frequencyScale: "log",
-        smoothing: 0.75,
+        minFreq: SPECTRUM_MIN_FREQ,
+        maxFreq: SPECTRUM_MAX_FREQ,
+        smoothing: 0.65,
         fftSize: 2048,
-        minDecibels: -85,
-        maxDecibels: -25,
+        minDecibels: SPECTRUM_MIN_DECIBELS,
+        maxDecibels: SPECTRUM_MAX_DECIBELS,
         width: 64,
         height: 64,
         onCanvasDraw: (instance) => {

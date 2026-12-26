@@ -4,15 +4,10 @@ import userEvent from "@testing-library/user-event"
 
 import { WifiNetworkPanel } from "@/components/network/wifi-network-panel"
 import { Collapsible } from "@/components/ui/collapsible"
-import { isWifiPassword } from "@/lib/system/network"
 
-vi.mock("@/lib/system/network", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/system/network")>()
-  return {
-    ...actual,
-    isWifiPassword: vi.fn(actual.isWifiPassword),
-  }
-})
+function defaultConnect(_id: string, password?: string): Promise<boolean> {
+  return Promise.resolve(password === undefined || password === "mercury")
+}
 
 function renderPanel(
   overrides: Partial<React.ComponentProps<typeof WifiNetworkPanel>> = {}
@@ -22,7 +17,7 @@ function renderPanel(
     wifiNetworkId: "kyranet",
     unlockedWifiIds: [],
     wifiAutoConnect: false,
-    onConnectWifi: vi.fn(),
+    onConnectWifi: vi.fn(defaultConnect),
     onDisconnectWifi: vi.fn(),
     onWifiAutoConnectChange: vi.fn(),
     ...overrides,
@@ -38,10 +33,6 @@ function renderPanel(
 }
 
 describe("WifiNetworkPanel", () => {
-  beforeEach(() => {
-    vi.mocked(isWifiPassword).mockClear()
-  })
-
   it("shows connected, disconnected, and Wi-Fi-off summaries", () => {
     const { rerender, props } = renderPanel()
     const description = () =>
@@ -117,7 +108,7 @@ describe("WifiNetworkPanel", () => {
     expect(screen.queryByPlaceholderText("Password")).not.toBeInTheDocument()
   })
 
-  it("validates a wrong password, clears the error on edit, and connects on success", async () => {
+  it("delegates password validation, clears the error on edit, and connects on success", async () => {
     const user = userEvent.setup()
     const { props } = renderPanel()
     await user.click(screen.getByLabelText("Connect to QuizMaster_Guest"))
@@ -131,7 +122,7 @@ describe("WifiNetworkPanel", () => {
     await user.click(connect)
 
     expect(await screen.findByText("Wrong password")).toBeInTheDocument()
-    expect(props.onConnectWifi).not.toHaveBeenCalled()
+    expect(props.onConnectWifi).toHaveBeenCalledWith("quiz-master", "wrong")
 
     await user.type(input, "!")
     expect(screen.queryByText("Wrong password")).not.toBeInTheDocument()
@@ -141,13 +132,32 @@ describe("WifiNetworkPanel", () => {
     await user.click(connect)
 
     await waitFor(() => {
-      expect(props.onConnectWifi).toHaveBeenCalledWith("quiz-master")
+      expect(props.onConnectWifi).toHaveBeenLastCalledWith(
+        "quiz-master",
+        "mercury"
+      )
     })
     await waitFor(() => {
       expect(
         screen.queryByLabelText("Password for QuizMaster_Guest")
       ).not.toBeInTheDocument()
     })
+  })
+
+  it("shows Wrong password when the connection handler throws", async () => {
+    const user = userEvent.setup()
+    renderPanel({
+      onConnectWifi: vi.fn(() => Promise.reject(new Error("boom"))),
+    })
+    await user.click(screen.getByLabelText("Connect to QuizMaster_Guest"))
+    await user.type(
+      screen.getByLabelText("Password for QuizMaster_Guest"),
+      "mercury"
+    )
+    await user.click(screen.getByRole("button", { name: "Connect" }))
+
+    expect(await screen.findByText("Wrong password")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Connect" })).toBeEnabled()
   })
 
   it("skips the challenge for previously unlocked networks", async () => {
@@ -166,10 +176,10 @@ describe("WifiNetworkPanel", () => {
     const pending = new Promise<boolean>((resolve) => {
       resolvePassword = resolve
     })
-    vi.mocked(isWifiPassword).mockImplementationOnce(() => pending)
     const user = userEvent.setup()
     const { props } = renderPanel({
       wifiNetworkId: null,
+      onConnectWifi: vi.fn(() => pending),
     })
     await user.click(screen.getByLabelText("Connect to QuizMaster_Guest"))
     const input = screen.getByLabelText("Password for QuizMaster_Guest")
@@ -178,14 +188,37 @@ describe("WifiNetworkPanel", () => {
 
     expect(screen.getByRole("button", { name: "Checking…" })).toBeDisabled()
     fireEvent.submit(input.closest("form")!)
-    expect(isWifiPassword).toHaveBeenCalledTimes(1)
+    expect(props.onConnectWifi).toHaveBeenCalledTimes(1)
 
     await act(async () => {
       resolvePassword(true)
       await pending
     })
 
-    expect(props.onConnectWifi).toHaveBeenCalledWith("quiz-master")
+    expect(props.onConnectWifi).toHaveBeenCalledWith("quiz-master", "mercury")
     expect(screen.queryByPlaceholderText("Password")).not.toBeInTheDocument()
+  })
+
+  it("ignores pending challenge results after unmount", async () => {
+    let resolvePassword!: (valid: boolean) => void
+    const pending = new Promise<boolean>((resolve) => {
+      resolvePassword = resolve
+    })
+    const user = userEvent.setup()
+    const { unmount } = renderPanel({
+      onConnectWifi: vi.fn(() => pending),
+    })
+    await user.click(screen.getByLabelText("Connect to QuizMaster_Guest"))
+    await user.type(
+      screen.getByLabelText("Password for QuizMaster_Guest"),
+      "mercury"
+    )
+    await user.click(screen.getByRole("button", { name: "Connect" }))
+    unmount()
+
+    await act(async () => {
+      resolvePassword(true)
+      await pending
+    })
   })
 })

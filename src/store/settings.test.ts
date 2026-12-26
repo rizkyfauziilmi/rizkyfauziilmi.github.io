@@ -170,15 +170,21 @@ describe("useSettingsStore", () => {
     })
   })
 
-  it("connects, switches, and disconnects Wi-Fi networks", () => {
-    useSettingsStore.getState().connectWifi("wifi-mantan")
+  it("connects, switches, and disconnects Wi-Fi networks", async () => {
+    await expect(
+      useSettingsStore.getState().connectWifi(DEFAULT_WIFI_NETWORK_ID)
+    ).resolves.toBe(true)
     expect(useSettingsStore.getState()).toMatchObject({
       wifi: true,
-      wifiNetworkId: "wifi-mantan",
+      wifiNetworkId: DEFAULT_WIFI_NETWORK_ID,
     })
 
-    useSettingsStore.getState().connectWifi("unknown-network")
-    expect(useSettingsStore.getState().wifiNetworkId).toBe("wifi-mantan")
+    await expect(
+      useSettingsStore.getState().connectWifi("unknown-network")
+    ).resolves.toBe(false)
+    expect(useSettingsStore.getState().wifiNetworkId).toBe(
+      DEFAULT_WIFI_NETWORK_ID
+    )
 
     useSettingsStore.getState().disconnectWifi()
     expect(useSettingsStore.getState()).toMatchObject({
@@ -195,17 +201,56 @@ describe("useSettingsStore", () => {
     })
   })
 
-  it("connects a network while Wi-Fi is off", () => {
+  it("connects a network while Wi-Fi is off", async () => {
     useSettingsStore.setState({ wifi: false, wifiNetworkId: null })
-    useSettingsStore.getState().connectWifi("quiz-master")
+    await expect(
+      useSettingsStore.getState().connectWifi(DEFAULT_WIFI_NETWORK_ID)
+    ).resolves.toBe(true)
     expect(useSettingsStore.getState()).toMatchObject({
       wifi: true,
-      wifiNetworkId: "quiz-master",
+      wifiNetworkId: DEFAULT_WIFI_NETWORK_ID,
     })
   })
 
-  it("does not auto-connect when Wi-Fi is toggled back on", () => {
-    useSettingsStore.getState().connectWifi("quiz-master")
+  it("verifies locked Wi-Fi passwords inside connectWifi and remembers unlocks", async () => {
+    useSettingsStore.setState({ wifi: false, wifiNetworkId: null })
+
+    await expect(
+      useSettingsStore.getState().connectWifi("quiz-master")
+    ).resolves.toBe(false)
+    expect(useSettingsStore.getState().wifiNetworkId).toBeNull()
+
+    await expect(
+      useSettingsStore.getState().connectWifi("quiz-master", "wrong")
+    ).resolves.toBe(false)
+    expect(useSettingsStore.getState().unlockedWifiIds).toEqual([])
+
+    await expect(
+      useSettingsStore.getState().connectWifi("quiz-master", "mercury")
+    ).resolves.toBe(true)
+    expect(useSettingsStore.getState()).toMatchObject({
+      wifi: true,
+      wifiNetworkId: "quiz-master",
+      unlockedWifiIds: ["quiz-master"],
+    })
+
+    useSettingsStore.getState().disconnectWifi()
+    await expect(
+      useSettingsStore.getState().connectWifi("quiz-master")
+    ).resolves.toBe(true)
+    expect(useSettingsStore.getState().wifiNetworkId).toBe("quiz-master")
+  })
+
+  it("turns off Wi-Fi and clears the active network", () => {
+    useSettingsStore.getState().turnOffWifi()
+    expect(useSettingsStore.getState()).toMatchObject({
+      wifi: false,
+      wifiNetworkId: null,
+    })
+  })
+
+  it("does not auto-connect when Wi-Fi is toggled back on", async () => {
+    await useSettingsStore.getState().connectWifi(DEFAULT_WIFI_NETWORK_ID)
     useSettingsStore.getState().toggle("wifi")
     expect(useSettingsStore.getState()).toMatchObject({
       wifi: false,
@@ -219,9 +264,9 @@ describe("useSettingsStore", () => {
     })
   })
 
-  it("auto-connects to the last network when Wi-Fi turns on with auto-connect enabled", () => {
+  it("auto-connects to the last network when Wi-Fi turns on with auto-connect enabled", async () => {
     useSettingsStore.getState().setWifiAutoConnect(true)
-    useSettingsStore.getState().connectWifi("quiz-master")
+    await useSettingsStore.getState().connectWifi("quiz-master", "mercury")
     useSettingsStore.getState().toggle("wifi")
     expect(useSettingsStore.getState()).toMatchObject({
       wifi: false,
@@ -252,11 +297,11 @@ describe("useSettingsStore", () => {
     })
   })
 
-  it("remembers unlocked password networks across disconnects and toggles", () => {
-    useSettingsStore.getState().connectWifi("quiz-master")
-    useSettingsStore.getState().connectWifi("wifi-mantan")
-    useSettingsStore.getState().connectWifi("wifi-mantan")
-    useSettingsStore.getState().connectWifi(DEFAULT_WIFI_NETWORK_ID)
+  it("remembers unlocked password networks across disconnects and toggles", async () => {
+    await useSettingsStore.getState().connectWifi("quiz-master", "mercury")
+    await useSettingsStore.getState().connectWifi("wifi-mantan", "move on")
+    await useSettingsStore.getState().connectWifi("wifi-mantan")
+    await useSettingsStore.getState().connectWifi(DEFAULT_WIFI_NETWORK_ID)
     expect(useSettingsStore.getState().unlockedWifiIds).toEqual([
       "quiz-master",
       "wifi-mantan",

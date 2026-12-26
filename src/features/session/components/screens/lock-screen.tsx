@@ -15,17 +15,18 @@ import { ShutdownButton } from "@/features/session/components/actions/shutdown-b
 import { useFingerprintSupport } from "@/hooks/use-fingerprint-support"
 import { getInitials } from "@/lib/common/initials"
 import { cn } from "@/lib/utils"
-import {
-  FINGERPRINT_VERIFY_ERROR_MESSAGE,
-  verifyFingerprintCredential,
-} from "@/lib/session/fingerprint"
+import { INCORRECT_PASSWORD_MESSAGE } from "@/lib/session/auth"
+import { FINGERPRINT_VERIFY_ERROR_MESSAGE } from "@/lib/session/fingerprint"
 import { getDeviceName, type SessionUser } from "@/lib/session/profile"
-import { isLockScreenPassword } from "@/lib/session/session"
 import { useSessionStore } from "@/store/session"
 import { useSettingsStore } from "@/store/settings"
 
 type LockScreenProps = {
   user: SessionUser
+}
+
+function errorMessage(caught: unknown, fallback: string) {
+  return caught instanceof Error && caught.message ? caught.message : fallback
 }
 
 function LockIdentity({
@@ -55,8 +56,8 @@ function LockIdentity({
 }
 
 /**
- * Lock screen with SHA-256 password verification and visibility toggle.
- * Shows WebAuthn fingerprint unlock only when enabled, enrolled, and supported.
+ * Lock screen that delegates unlock verification to the session store using
+ * either the entered password or the enrolled platform fingerprint.
  */
 export function LockScreen({ user }: LockScreenProps) {
   const unlock = useSessionStore((state) => state.unlock)
@@ -70,18 +71,20 @@ export function LockScreen({ user }: LockScreenProps) {
   const fingerprintSupport = useFingerprintSupport()
   const [password, setPassword] = React.useState("")
   const [showPassword, setShowPassword] = React.useState(false)
-  const [passwordError, setPasswordError] = React.useState(false)
+  const [passwordError, setPasswordError] = React.useState<string | null>(null)
   const [fingerprintError, setFingerprintError] = React.useState<string | null>(
     null
   )
   const [verifyingFingerprint, setVerifyingFingerprint] = React.useState(false)
   const inputRef = React.useRef<HTMLInputElement>(null)
   const mountedRef = React.useRef(true)
+  const attemptRef = React.useRef<AbortController | null>(null)
 
   React.useEffect(() => {
     mountedRef.current = true
     return () => {
       mountedRef.current = false
+      attemptRef.current?.abort()
     }
   }, [])
 
@@ -94,18 +97,22 @@ export function LockScreen({ user }: LockScreenProps) {
     fingerprintCredentialId !== null &&
     fingerprintSupport === "supported"
 
+  const startAttempt = () => {
+    attemptRef.current?.abort()
+    const attempt = new AbortController()
+    attemptRef.current = attempt
+    return attempt.signal
+  }
+
   const tryUnlock = async () => {
     setFingerprintError(null)
-    setPasswordError(false)
-    const valid = await isLockScreenPassword(
-      password,
-      user.lockScreen.passwordHash
-    )
-    if (!valid) {
-      setPasswordError(true)
-      return
+    setPasswordError(null)
+    try {
+      await unlock({ method: "password", password }, startAttempt())
+    } catch (caught: unknown) {
+      if (!mountedRef.current) return
+      setPasswordError(errorMessage(caught, INCORRECT_PASSWORD_MESSAGE))
     }
-    unlock()
   }
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -114,33 +121,22 @@ export function LockScreen({ user }: LockScreenProps) {
   }
 
   const handleFingerprintUnlock = async () => {
-    if (
-      !fingerprintReady ||
-      fingerprintCredentialId === null ||
-      verifyingFingerprint
-    ) {
-      return
-    }
-    setPasswordError(false)
+    if (!fingerprintReady || verifyingFingerprint) return
+    setPasswordError(null)
     setFingerprintError(null)
     setVerifyingFingerprint(true)
     try {
-      await verifyFingerprintCredential(fingerprintCredentialId)
-      if (!mountedRef.current) return
-      setVerifyingFingerprint(false)
-      unlock()
+      await unlock({ method: "fingerprint" }, startAttempt())
     } catch (caught: unknown) {
       if (!mountedRef.current) return
       setVerifyingFingerprint(false)
       setFingerprintError(
-        caught instanceof Error && caught.message
-          ? caught.message
-          : FINGERPRINT_VERIFY_ERROR_MESSAGE
+        errorMessage(caught, FINGERPRINT_VERIFY_ERROR_MESSAGE)
       )
     }
   }
 
-  const hasError = passwordError || fingerprintError !== null
+  const hasError = passwordError !== null || fingerprintError !== null
 
   return (
     <div
@@ -178,7 +174,7 @@ export function LockScreen({ user }: LockScreenProps) {
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value)
-                  setPasswordError(false)
+                  setPasswordError(null)
                   setFingerprintError(null)
                 }}
                 placeholder="Password"
@@ -222,7 +218,7 @@ export function LockScreen({ user }: LockScreenProps) {
             </InputGroup>
             {passwordError ? (
               <FieldError className="mt-2 text-center text-xs">
-                Incorrect password
+                {passwordError}
               </FieldError>
             ) : null}
             {fingerprintError ? (
@@ -231,7 +227,7 @@ export function LockScreen({ user }: LockScreenProps) {
               </FieldError>
             ) : null}
             <FieldDescription className="mt-3 text-center text-xs last:mt-3">
-              {`Hint: ${user.lockScreen.hint}`}
+              Enter your password to unlock the desktop.
             </FieldDescription>
           </Field>
         </form>

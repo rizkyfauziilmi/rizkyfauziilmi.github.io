@@ -1,4 +1,5 @@
 import type { RepeatMode } from "@/lib/music/queue"
+import { SPECTRUM_RANGE_LABEL } from "@/lib/music/spectrum"
 import { SPECTRUM_BASELINE } from "@/lib/music/spectrum-meter"
 
 /** Enters xterm's alternate screen buffer with the cursor hidden. */
@@ -268,7 +269,7 @@ export function renderSpectrumTui(view: SpectrumTuiView): string[] {
     cols,
     footerHint(view, hasTrack),
     "2",
-    "20 Hz - 16 kHz",
+    SPECTRUM_RANGE_LABEL,
     "2"
   )
   screen[rows - 1] = styledPair(cols, controlsHint(cols), "2", "", "2")

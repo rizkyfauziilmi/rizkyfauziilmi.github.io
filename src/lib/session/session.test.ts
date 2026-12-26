@@ -3,7 +3,6 @@ import {
   DEFAULT_AUTO_LOCK_MINUTES,
   autoLockTimeoutMs,
   isAutoLockExpired,
-  isLockScreenPassword,
   normalizeAutoLockMinutes,
   readLastActivity,
   resolveAutoLockStart,
@@ -49,15 +48,6 @@ describe("session helpers", () => {
     expect(resolveAutoLockStart(6000, 5000, false)).toBe(5000)
     expect(resolveAutoLockStart(null, 5000, false)).toBe(5000)
     expect(resolveAutoLockStart(1000, 5000, true)).toBe(5000)
-  })
-
-  it("checks the lock screen password against the configured SHA-256 hash", async () => {
-    expect(await isLockScreenPassword("rizky0806")).toBe(true)
-    expect(await isLockScreenPassword("rizky0806 ")).toBe(false)
-    expect(await isLockScreenPassword("")).toBe(false)
-    expect(
-      await isLockScreenPassword("rizky0806", "REPLACE_WITH_YOUR_SHA256_HASH")
-    ).toBe(false)
   })
 
   it("persists and reads last activity in localStorage", () => {

@@ -1,5 +1,6 @@
 import { MusicPlaybackHost } from "@/components/music/music-playback-host"
 import { Dock } from "@/features/dock/components/dock"
+import { OnboardingScreen } from "@/features/onboarding/components/onboarding-screen"
 import { SettingOsd } from "@/features/osd/components/setting-osd"
 import { SessionActionsHost } from "@/features/session/components/actions/session-actions-host"
 import { SessionOverlay } from "@/features/session/components/screens/session-overlay"
@@ -16,14 +17,11 @@ import { useWallpaperUrl } from "@/hooks/use-wallpaper-url"
 import { renderAppContent } from "@/layouts/app-content"
 import { resolveWallpaperId } from "@/lib/wallpapers/catalog"
 import { getWallpaperFitStyle } from "@/lib/wallpapers/fit"
+import { useAuthStore } from "@/store/auth"
 import { useSessionStore } from "@/store/session"
 import { useWallpapersStore } from "@/store/wallpapers"
 
-/**
- * Main desktop shell composing the top bar, window layer, dock, session
- * overlays, night light, brightness, and setting OSD.
- */
-export function DesktopLayout() {
+function DesktopShell() {
   const screen = useSessionStore((state) => state.screen)
   const isDesktop = screen === "desktop"
   const { resolvedTheme } = useTheme()
@@ -69,4 +67,14 @@ export function DesktopLayout() {
       <SettingOsd />
     </div>
   )
+}
+
+/**
+ * Main desktop shell composing the top bar, window layer, dock, session
+ * overlays, night light, brightness, and setting OSD. First visits show the
+ * onboarding flow instead until setup completes.
+ */
+export function DesktopLayout() {
+  const onboarded = useAuthStore((state) => state.onboarded)
+  return onboarded ? <DesktopShell /> : <OnboardingScreen />
 }

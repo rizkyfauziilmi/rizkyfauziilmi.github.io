@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
 import { useMusicPlaybackStore } from "@/store/music-playback"
 import { useMusicStore } from "@/store/music"
+import { useAuthStore } from "@/store/auth"
 import { useSessionStore } from "@/store/session"
 import { TRACKS, TRACK_IDS } from "@/lib/music/tracks"
 import { useWindowStore } from "@/store/windows"
+
+const TEST_PASSWORD_HASH =
+  "bd5da0062bd03ed3d2b9a87daa05d2a034fc564314280c2feb7ce5dcd91574c0"
+const PASSWORD_PROOF = { method: "password", password: "rizky0806" } as const
 
 const engineMock = vi.hoisted(() => ({
   play: vi.fn(),
@@ -31,6 +36,10 @@ function windowsForMusic() {
 describe("Music window and playback lifecycle", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    useAuthStore.setState({
+      passwordHash: TEST_PASSWORD_HASH,
+      onboarded: true,
+    })
     engineMock.getCurrentTime.mockReturnValue(null)
   })
 
@@ -182,7 +191,7 @@ describe("Music window and playback lifecycle", () => {
     expect(useWindowStore.getState().windows).toEqual({})
   })
 
-  it("pauses on lock while preserving position and resets on logout/shutdown", () => {
+  it("pauses on lock while preserving position and resets on logout/shutdown", async () => {
     useWindowStore.getState().openOrFocusApp("music")
     useMusicStore.setState({ position: 30, currentId: second.id })
     useMusicPlaybackStore.setState({ status: "playing", currentTime: 30 })
@@ -199,7 +208,7 @@ describe("Music window and playback lifecycle", () => {
     expect(useMusicStore.getState().position).toBe(31.5)
     expect(useMusicStore.getState().currentId).toBe(second.id)
 
-    useSessionStore.getState().unlock()
+    await useSessionStore.getState().unlock(PASSWORD_PROOF)
     useSessionStore.getState().logout()
     expect(windowsForMusic()).toHaveLength(0)
     expect(useMusicPlaybackStore.getState()).toMatchObject({
@@ -213,7 +222,7 @@ describe("Music window and playback lifecycle", () => {
       queue: TRACK_IDS,
     })
 
-    useSessionStore.getState().unlock()
+    await useSessionStore.getState().unlock(PASSWORD_PROOF)
     useWindowStore.getState().openOrFocusApp("music")
     useMusicStore.setState({ currentId: second.id, position: 20 })
     useMusicPlaybackStore.setState({ status: "playing", currentTime: 20 })
