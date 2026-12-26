@@ -131,7 +131,7 @@ export function AppearancePage() {
             </div>
           </SettingsSection>
 
-          <div className="grid grid-cols-1 items-start gap-4 @lg/settings:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 @lg/settings:grid-cols-2">
             <WallpaperFitPicker fit={fit} onChange={handleFitChange} />
 
             <WallpaperSlideshowControls

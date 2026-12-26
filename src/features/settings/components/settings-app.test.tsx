@@ -395,6 +395,14 @@ describe("SettingsApp", () => {
       slideshow.compareDocumentPosition(systemCard) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
+
+    const fitCard = fit.closest('[aria-labelledby="wallpaper-fit-heading"]')
+    const slideshowCard = slideshow.closest(
+      '[aria-labelledby="slideshow-heading"]'
+    )
+    expect(fitCard?.parentElement).toBe(slideshowCard?.parentElement)
+    expect(fitCard?.parentElement).toHaveClass("grid")
+    expect(fitCard?.parentElement).not.toHaveClass("items-start")
   })
 
   it("switches wallpaper fit modes from the fit picker", async () => {
