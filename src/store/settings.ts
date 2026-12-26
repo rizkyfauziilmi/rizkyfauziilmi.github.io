@@ -18,6 +18,11 @@ import {
   canConnectWifi,
   getWifiNetwork,
 } from "@/lib/system/network"
+import {
+  DEFAULT_AUTO_LOCK_MINUTES,
+  normalizeAutoLockMinutes,
+  type AutoLockMinutes,
+} from "@/lib/session/session"
 import { createPersistStorage } from "@/store/storage"
 
 /** Toggle keys exposed by the control center and terminal shortcuts. */
@@ -40,7 +45,9 @@ export type SettingsData = ToggleState & {
   nightLightScheduleStart: string
   nightLightScheduleEnd: string
   nightLightLocation: NightLightLocation | null
+  autoLockMinutes: AutoLockMinutes
   fingerprintEnabled: boolean
+  fingerprintCredentialId: string | null
 }
 
 type SettingsStore = SettingsData & {
@@ -57,7 +64,8 @@ type SettingsStore = SettingsData & {
   setNightLightScheduleStart: (start: string) => void
   setNightLightScheduleEnd: (end: string) => void
   setNightLightLocation: (location: NightLightLocation | null) => void
-  setFingerprintEnabled: (enabled: boolean) => void
+  setAutoLockMinutes: (minutes: AutoLockMinutes) => void
+  setFingerprintEnrollment: (credentialId: string | null) => void
 }
 
 function getAutoConnectNetworkId(
@@ -96,7 +104,9 @@ export const useSettingsStore = create<SettingsStore>()(
       nightLightScheduleStart: DEFAULT_NIGHT_LIGHT_START,
       nightLightScheduleEnd: DEFAULT_NIGHT_LIGHT_END,
       nightLightLocation: null,
+      autoLockMinutes: DEFAULT_AUTO_LOCK_MINUTES,
       fingerprintEnabled: false,
+      fingerprintCredentialId: null,
       toggle: (key) =>
         set((state) => {
           const enabled = !state[key]
@@ -160,8 +170,20 @@ export const useSettingsStore = create<SettingsStore>()(
       },
       setNightLightLocation: (nightLightLocation) =>
         set({ nightLightLocation }),
-      setFingerprintEnabled: (fingerprintEnabled) =>
-        set({ fingerprintEnabled }),
+      setAutoLockMinutes: (autoLockMinutes) =>
+        set({ autoLockMinutes: normalizeAutoLockMinutes(autoLockMinutes) }),
+      setFingerprintEnrollment: (credentialId) =>
+        set(
+          credentialId
+            ? {
+                fingerprintCredentialId: credentialId,
+                fingerprintEnabled: true,
+              }
+            : {
+                fingerprintCredentialId: null,
+                fingerprintEnabled: false,
+              }
+        ),
     }),
     {
       name: "settings",
@@ -184,7 +206,9 @@ export const useSettingsStore = create<SettingsStore>()(
         nightLightScheduleStart,
         nightLightScheduleEnd,
         nightLightLocation,
+        autoLockMinutes,
         fingerprintEnabled,
+        fingerprintCredentialId,
       }): SettingsData => ({
         wifi,
         bluetooth,
@@ -203,8 +227,28 @@ export const useSettingsStore = create<SettingsStore>()(
         nightLightScheduleStart,
         nightLightScheduleEnd,
         nightLightLocation,
+        autoLockMinutes,
         fingerprintEnabled,
+        fingerprintCredentialId,
       }),
+      merge: (persistedState, currentState): SettingsStore => {
+        const persisted =
+          typeof persistedState === "object" && persistedState !== null
+            ? (persistedState as Partial<SettingsData>)
+            : {}
+        const fingerprintCredentialId =
+          typeof persisted.fingerprintCredentialId === "string" &&
+          persisted.fingerprintCredentialId.length > 0
+            ? persisted.fingerprintCredentialId
+            : null
+        return {
+          ...currentState,
+          ...persisted,
+          autoLockMinutes: normalizeAutoLockMinutes(persisted.autoLockMinutes),
+          fingerprintCredentialId,
+          fingerprintEnabled: fingerprintCredentialId !== null,
+        }
+      },
     }
   )
 )

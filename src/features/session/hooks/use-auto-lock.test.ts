@@ -2,9 +2,14 @@
 import { act, renderHook } from "@testing-library/react"
 
 import { useAutoLock } from "@/features/session/hooks/use-auto-lock"
-import { AUTO_LOCK_MS } from "@/lib/session/session"
+import {
+  DEFAULT_AUTO_LOCK_MINUTES,
+  autoLockTimeoutMs,
+} from "@/lib/session/session"
 import { useSessionStore } from "@/store/session"
 import { useSettingsStore } from "@/store/settings"
+
+const AUTO_LOCK_MS = autoLockTimeoutMs(DEFAULT_AUTO_LOCK_MINUTES)
 
 function setScreen(screen: "desktop" | "lock" | "logout" | "shutdown") {
   useSessionStore.setState({ screen })
@@ -199,6 +204,83 @@ describe("useAutoLock", () => {
       vi.advanceTimersByTime(AUTO_LOCK_MS - 5000)
     })
     expect(useSessionStore.getState().screen).toBe("lock")
+  })
+
+  it("uses the configured auto-lock duration instead of the default", () => {
+    setScreen("desktop")
+    useSettingsStore.setState({ autoLockMinutes: 5 })
+    renderHook(() => useAutoLock())
+
+    const shortTimeout = autoLockTimeoutMs(5)
+    act(() => {
+      vi.advanceTimersByTime(shortTimeout - 1)
+    })
+    expect(useSessionStore.getState().screen).toBe("desktop")
+
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(useSessionStore.getState().screen).toBe("lock")
+  })
+
+  it("re-arms from the latest remembered activity when the duration changes", () => {
+    setScreen("desktop")
+    const { rerender } = renderHook(() => useAutoLock())
+
+    // Activity inside the throttle window stays in memory without a write.
+    act(() => {
+      vi.advanceTimersByTime(500)
+      window.dispatchEvent(new Event("keydown"))
+    })
+    expect(window.localStorage.getItem("auto-lock-activity")).toBe(
+      String(Date.now() - 500)
+    )
+
+    act(() => {
+      useSettingsStore.setState({ autoLockMinutes: 30 })
+    })
+    rerender()
+
+    const timeout = autoLockTimeoutMs(30)
+    act(() => {
+      vi.advanceTimersByTime(timeout - 1)
+    })
+    expect(useSessionStore.getState().screen).toBe("desktop")
+
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(useSessionStore.getState().screen).toBe("lock")
+  })
+
+  it("shortening the duration locks immediately when idle time already exceeds it", () => {
+    setScreen("desktop")
+    const { rerender } = renderHook(() => useAutoLock())
+
+    act(() => {
+      vi.advanceTimersByTime(autoLockTimeoutMs(5) + 1000)
+      useSettingsStore.setState({ autoLockMinutes: 5 })
+    })
+    rerender()
+
+    expect(useSessionStore.getState().screen).toBe("lock")
+  })
+
+  it("does not arm while caffeine is enabled even after changing duration", () => {
+    setScreen("desktop")
+    useSettingsStore.setState({ caffeine: true })
+    const { rerender } = renderHook(() => useAutoLock())
+
+    act(() => {
+      useSettingsStore.setState({ autoLockMinutes: 5 })
+    })
+    rerender()
+
+    act(() => {
+      vi.advanceTimersByTime(autoLockTimeoutMs(5) * 2)
+    })
+    expect(useSessionStore.getState().screen).toBe("desktop")
+    expect(window.localStorage.getItem("auto-lock-activity")).toBeNull()
   })
 
   it("cleans up listeners and timers on unmount", () => {

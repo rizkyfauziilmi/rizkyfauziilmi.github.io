@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render } from "@testing-library/react"
 
-import { BatteryIcon } from "@/features/top-bar/components/status/battery-icon"
+import { BatteryIcon } from "@/components/battery-icon"
 
 describe("BatteryIcon", () => {
   it("maps charge level and charging state to icons", () => {

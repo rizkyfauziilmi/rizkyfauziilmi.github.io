@@ -83,17 +83,18 @@ describe("SettingsApp", () => {
     })
   })
 
-  it("switches between Appearance, Display & Sound, and Network tabs", async () => {
+  it("switches between Appearance, Display & Sound, Network, and Power & Session tabs", async () => {
     const user = userEvent.setup()
     renderSettings()
 
     const rail = screen.getByLabelText("Settings sections")
     const nav = within(rail).getByRole("navigation", { name: "Settings" })
     const tabs = within(nav).getAllByRole("button")
-    expect(tabs).toHaveLength(3)
+    expect(tabs).toHaveLength(4)
     expect(tabs[0]).toHaveAccessibleName("Appearance")
     expect(tabs[1]).toHaveAccessibleName("Display & Sound")
     expect(tabs[2]).toHaveAccessibleName("Network")
+    expect(tabs[3]).toHaveAccessibleName("Power & Session")
     expect(tabs[0]).toHaveAttribute("aria-current", "page")
 
     await user.click(tabs[1])
@@ -114,6 +115,25 @@ describe("SettingsApp", () => {
     ).toBeInTheDocument()
     expect(
       screen.getByRole("heading", { name: "Airplane Mode" })
+    ).toBeInTheDocument()
+
+    await user.click(tabs[3])
+    expect(tabs[3]).toHaveAttribute("aria-current", "page")
+    expect(
+      screen.getByRole("heading", { name: "Power & Session" })
+    ).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Battery" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Caffeine" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Auto-lock" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Unlock & security" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Account & session" })
     ).toBeInTheDocument()
 
     await user.click(tabs[0])

@@ -12,7 +12,13 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 import { ShutdownButton } from "@/features/session/components/actions/shutdown-button"
+import { useFingerprintSupport } from "@/hooks/use-fingerprint-support"
 import { getInitials } from "@/lib/common/initials"
+import { cn } from "@/lib/utils"
+import {
+  FINGERPRINT_VERIFY_ERROR_MESSAGE,
+  verifyFingerprintCredential,
+} from "@/lib/session/fingerprint"
 import { getDeviceName, type SessionUser } from "@/lib/session/profile"
 import { isLockScreenPassword } from "@/lib/session/session"
 import { useSessionStore } from "@/store/session"
@@ -49,8 +55,8 @@ function LockIdentity({
 }
 
 /**
- * Lock screen with SHA-256 password verification, visibility toggle, hints,
- * and fingerprint-status messaging. Focuses the password input on open.
+ * Lock screen with SHA-256 password verification and visibility toggle.
+ * Shows WebAuthn fingerprint unlock only when enabled, enrolled, and supported.
  */
 export function LockScreen({ user }: LockScreenProps) {
   const unlock = useSessionStore((state) => state.unlock)
@@ -58,22 +64,45 @@ export function LockScreen({ user }: LockScreenProps) {
   const fingerprintEnabled = useSettingsStore(
     (state) => state.fingerprintEnabled
   )
+  const fingerprintCredentialId = useSettingsStore(
+    (state) => state.fingerprintCredentialId
+  )
+  const fingerprintSupport = useFingerprintSupport()
   const [password, setPassword] = React.useState("")
   const [showPassword, setShowPassword] = React.useState(false)
-  const [error, setError] = React.useState(false)
+  const [passwordError, setPasswordError] = React.useState(false)
+  const [fingerprintError, setFingerprintError] = React.useState<string | null>(
+    null
+  )
+  const [verifyingFingerprint, setVerifyingFingerprint] = React.useState(false)
   const inputRef = React.useRef<HTMLInputElement>(null)
+  const mountedRef = React.useRef(true)
+
+  React.useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   React.useEffect(() => {
     inputRef.current?.focus()
   }, [user.id])
 
+  const fingerprintReady =
+    fingerprintEnabled &&
+    fingerprintCredentialId !== null &&
+    fingerprintSupport === "supported"
+
   const tryUnlock = async () => {
+    setFingerprintError(null)
+    setPasswordError(false)
     const valid = await isLockScreenPassword(
       password,
       user.lockScreen.passwordHash
     )
     if (!valid) {
-      setError(true)
+      setPasswordError(true)
       return
     }
     unlock()
@@ -83,6 +112,35 @@ export function LockScreen({ user }: LockScreenProps) {
     event.preventDefault()
     void tryUnlock()
   }
+
+  const handleFingerprintUnlock = async () => {
+    if (
+      !fingerprintReady ||
+      fingerprintCredentialId === null ||
+      verifyingFingerprint
+    ) {
+      return
+    }
+    setPasswordError(false)
+    setFingerprintError(null)
+    setVerifyingFingerprint(true)
+    try {
+      await verifyFingerprintCredential(fingerprintCredentialId)
+      if (!mountedRef.current) return
+      setVerifyingFingerprint(false)
+      unlock()
+    } catch (caught: unknown) {
+      if (!mountedRef.current) return
+      setVerifyingFingerprint(false)
+      setFingerprintError(
+        caught instanceof Error && caught.message
+          ? caught.message
+          : FINGERPRINT_VERIFY_ERROR_MESSAGE
+      )
+    }
+  }
+
+  const hasError = passwordError || fingerprintError !== null
 
   return (
     <div
@@ -104,11 +162,14 @@ export function LockScreen({ user }: LockScreenProps) {
         <LockIdentity user={user} deviceName={getDeviceName()} />
 
         <form onSubmit={handleSubmit} className="w-full">
-          <Field data-invalid={error || undefined}>
+          <Field data-invalid={hasError || undefined}>
             <InputGroup variant="glass">
               <InputGroupAddon
                 aria-hidden="true"
-                className="w-[4.75rem] shrink-0"
+                className={cn(
+                  "shrink-0",
+                  fingerprintReady ? "w-[4.75rem]" : "w-[2.75rem]"
+                )}
               />
               <InputGroupInput
                 ref={inputRef}
@@ -117,11 +178,12 @@ export function LockScreen({ user }: LockScreenProps) {
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value)
-                  setError(false)
+                  setPasswordError(false)
+                  setFingerprintError(null)
                 }}
                 placeholder="Password"
                 aria-label="Password"
-                aria-invalid={error || undefined}
+                aria-invalid={hasError || undefined}
                 autoComplete="current-password"
                 onKeyDown={(event) => {
                   if (event.key !== "Enter") return
@@ -142,29 +204,30 @@ export function LockScreen({ user }: LockScreenProps) {
                 >
                   {showPassword ? <EyeOff /> : <Eye />}
                 </InputGroupButton>
-                <InputGroupButton
-                  type="submit"
-                  variant="glass"
-                  size="icon-sm"
-                  disabled={!fingerprintEnabled}
-                  aria-label={
-                    fingerprintEnabled
-                      ? "Unlock with fingerprint"
-                      : "Fingerprint not active yet"
-                  }
-                  title={
-                    fingerprintEnabled
-                      ? undefined
-                      : "Fingerprint not active yet"
-                  }
-                >
-                  <Fingerprint />
-                </InputGroupButton>
+                {fingerprintReady ? (
+                  <InputGroupButton
+                    type="button"
+                    variant="glass"
+                    size="icon-sm"
+                    disabled={verifyingFingerprint}
+                    aria-label="Unlock with fingerprint"
+                    title="Unlock with fingerprint"
+                    aria-busy={verifyingFingerprint || undefined}
+                    onClick={() => void handleFingerprintUnlock()}
+                  >
+                    <Fingerprint />
+                  </InputGroupButton>
+                ) : null}
               </InputGroupAddon>
             </InputGroup>
-            {error ? (
+            {passwordError ? (
               <FieldError className="mt-2 text-center text-xs">
                 Incorrect password
+              </FieldError>
+            ) : null}
+            {fingerprintError ? (
+              <FieldError className="mt-2 text-center text-xs">
+                {fingerprintError}
               </FieldError>
             ) : null}
             <FieldDescription className="mt-3 text-center text-xs last:mt-3">
@@ -174,12 +237,12 @@ export function LockScreen({ user }: LockScreenProps) {
         </form>
 
         <div className="flex flex-col items-center gap-4">
-          <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Fingerprint className="size-3.5" />
-            {fingerprintEnabled
-              ? "Touch sensor or press Enter"
-              : "Fingerprint not active yet — press Enter to unlock"}
-          </p>
+          {fingerprintReady ? (
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Fingerprint aria-hidden="true" className="size-3.5" />
+              Use fingerprint or enter your password
+            </p>
+          ) : null}
           <Button type="button" variant="glass" size="sm" onClick={chooseUser}>
             <Users />
             Choose user

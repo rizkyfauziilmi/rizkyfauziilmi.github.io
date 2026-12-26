@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import type { AutoLockMinutes } from "@/lib/session/session"
 import { DEFAULT_WIFI_NETWORK_ID } from "@/lib/system/network"
 import { useSettingsStore } from "@/store/settings"
 
@@ -68,15 +70,103 @@ describe("useSettingsStore", () => {
     expect(useSettingsStore.getState().brightness).toBe(100)
   })
 
-  it("defaults fingerprint to disabled and persists it", () => {
-    expect(useSettingsStore.getInitialState().fingerprintEnabled).toBe(false)
+  it("defaults auto-lock and fingerprint, validates durations, and persists enrollment", () => {
+    expect(useSettingsStore.getInitialState()).toMatchObject({
+      autoLockMinutes: 15,
+      fingerprintEnabled: false,
+      fingerprintCredentialId: null,
+    })
 
-    useSettingsStore.getState().setFingerprintEnabled(true)
+    useSettingsStore.getState().setAutoLockMinutes(30)
+    useSettingsStore.getState().setAutoLockMinutes(10 as AutoLockMinutes)
+    expect(useSettingsStore.getState().autoLockMinutes).toBe(15)
+
+    useSettingsStore.getState().setAutoLockMinutes(60)
+    useSettingsStore.getState().setFingerprintEnrollment("cred-1")
+    expect(useSettingsStore.getState()).toMatchObject({
+      fingerprintEnabled: true,
+      fingerprintCredentialId: "cred-1",
+    })
 
     const partialize = useSettingsStore.persist.getOptions().partialize
 
     expect(partialize?.(useSettingsStore.getState())).toMatchObject({
+      autoLockMinutes: 60,
       fingerprintEnabled: true,
+      fingerprintCredentialId: "cred-1",
+    })
+
+    useSettingsStore.getState().setFingerprintEnrollment(null)
+    expect(useSettingsStore.getState()).toMatchObject({
+      fingerprintEnabled: false,
+      fingerprintCredentialId: null,
+    })
+  })
+
+  it("normalizes persisted auto-lock and fingerprint state on rehydration", async () => {
+    window.localStorage.setItem(
+      "settings",
+      JSON.stringify({
+        state: {
+          autoLockMinutes: 10,
+          fingerprintEnabled: true,
+          fingerprintCredentialId: null,
+        },
+        version: 0,
+      })
+    )
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState()).toMatchObject({
+      autoLockMinutes: 15,
+      fingerprintEnabled: false,
+      fingerprintCredentialId: null,
+    })
+
+    window.localStorage.setItem(
+      "settings",
+      JSON.stringify({
+        state: {
+          autoLockMinutes: 30,
+          fingerprintEnabled: false,
+          fingerprintCredentialId: "cred-9",
+        },
+        version: 0,
+      })
+    )
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState()).toMatchObject({
+      autoLockMinutes: 30,
+      fingerprintEnabled: true,
+      fingerprintCredentialId: "cred-9",
+    })
+
+    window.localStorage.setItem(
+      "settings",
+      JSON.stringify({
+        state: {
+          autoLockMinutes: 5,
+          fingerprintEnabled: true,
+          fingerprintCredentialId: "",
+        },
+        version: 0,
+      })
+    )
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState()).toMatchObject({
+      autoLockMinutes: 5,
+      fingerprintEnabled: false,
+      fingerprintCredentialId: null,
+    })
+
+    window.localStorage.setItem(
+      "settings",
+      JSON.stringify({ state: "corrupt", version: 0 })
+    )
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState()).toMatchObject({
+      autoLockMinutes: 15,
+      fingerprintEnabled: false,
+      fingerprintCredentialId: null,
     })
   })
 
@@ -221,7 +311,9 @@ describe("useSettingsStore", () => {
       nightLightScheduleStart: "19:00",
       nightLightScheduleEnd: "06:00",
       nightLightLocation: null,
+      autoLockMinutes: 15,
       fingerprintEnabled: false,
+      fingerprintCredentialId: null,
     })
   })
 

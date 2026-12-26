@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react"
 
-import { useBattery } from "@/features/top-bar/hooks/use-battery"
+import { useBattery } from "@/hooks/use-battery"
 
 type BatteryManagerLike = EventTarget & {
   level: number
@@ -35,18 +35,34 @@ describe("useBattery", () => {
     vi.restoreAllMocks()
   })
 
-  it("returns null when the Battery Status API is unavailable", () => {
+  it("reports unsupported when the Battery Status API is unavailable", async () => {
     const { result } = renderHook(() => useBattery())
 
-    expect(result.current).toBeNull()
+    await waitFor(() => {
+      expect(result.current).toEqual({ status: "unsupported" })
+    })
   })
 
-  it("returns null when navigator is absent", () => {
+  it("reports unsupported when navigator is absent", async () => {
     vi.stubGlobal("navigator", undefined)
 
     const { result } = renderHook(() => useBattery())
 
-    expect(result.current).toBeNull()
+    await waitFor(() => {
+      expect(result.current).toEqual({ status: "unsupported" })
+    })
+  })
+
+  it("reports unsupported when getBattery throws synchronously", async () => {
+    setGetBattery(() => {
+      throw new Error("blocked")
+    })
+
+    const { result } = renderHook(() => useBattery())
+
+    await waitFor(() => {
+      expect(result.current).toEqual({ status: "unsupported" })
+    })
   })
 
   it("reads the initial battery state, reacts to updates, and removes listeners", async () => {
@@ -57,11 +73,14 @@ describe("useBattery", () => {
     setGetBattery(getBattery)
 
     const { result, unmount } = renderHook(() => useBattery())
-    expect(result.current).toBeNull()
+    expect(result.current).toEqual({ status: "loading" })
     expect(getBattery).toHaveBeenCalledTimes(1)
 
     await waitFor(() => {
-      expect(result.current).toEqual({ level: 0.4, charging: true })
+      expect(result.current).toEqual({
+        status: "supported",
+        battery: { level: 0.4, charging: true },
+      })
     })
     expect(addListener).toHaveBeenCalledWith(
       "levelchange",
@@ -77,13 +96,19 @@ describe("useBattery", () => {
       manager.charging = false
       manager.dispatchEvent(new Event("levelchange"))
     })
-    expect(result.current).toEqual({ level: 0.65, charging: false })
+    expect(result.current).toEqual({
+      status: "supported",
+      battery: { level: 0.65, charging: false },
+    })
 
     act(() => {
       manager.charging = true
       manager.dispatchEvent(new Event("chargingchange"))
     })
-    expect(result.current).toEqual({ level: 0.65, charging: true })
+    expect(result.current).toEqual({
+      status: "supported",
+      battery: { level: 0.65, charging: true },
+    })
 
     unmount()
     expect(removeListener).toHaveBeenCalledWith(
@@ -120,10 +145,25 @@ describe("useBattery", () => {
     setGetBattery(() => Promise.reject(new Error("denied")))
 
     const { result } = renderHook(() => useBattery())
-    await act(async () => {
-      await Promise.resolve()
+    await waitFor(() => {
+      expect(result.current).toEqual({ status: "unsupported" })
     })
+  })
 
-    expect(result.current).toBeNull()
+  it("ignores a rejection after unmount", async () => {
+    let reject!: (error: Error) => void
+    const pending = new Promise<BatteryManagerLike>((_, fail) => {
+      reject = fail
+    })
+    setGetBattery(() => pending)
+
+    const { result, unmount } = renderHook(() => useBattery())
+    unmount()
+
+    await act(async () => {
+      reject(new Error("late"))
+      await pending.catch(() => undefined)
+    })
+    expect(result.current).toEqual({ status: "loading" })
   })
 })

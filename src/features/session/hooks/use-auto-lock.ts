@@ -1,7 +1,7 @@
 import * as React from "react"
 
 import {
-  AUTO_LOCK_MS,
+  autoLockTimeoutMs,
   isAutoLockExpired,
   readLastActivity,
   resolveAutoLockStart,
@@ -19,34 +19,45 @@ const ACTIVITY_EVENTS = [
 ] as const
 
 /**
- * Locks the desktop after `AUTO_LOCK_MS` without user activity.
+ * Locks the desktop after the configured idle duration without user activity.
  * Runs only on the desktop and pauses while caffeine mode is enabled; returning
- * from caffeine starts a fresh idle window. Activity writes are throttled to
- * once per second to avoid excessive localStorage writes.
+ * from caffeine or changing the duration starts from the latest activity time.
+ * Activity writes are throttled to once per second to avoid excessive storage
+ * writes while the in-memory timestamp keeps duration changes accurate.
  */
 export function useAutoLock() {
   const screen = useSessionStore((state) => state.screen)
   const caffeine = useSettingsStore((state) => state.caffeine)
+  const autoLockMinutes = useSettingsStore((state) => state.autoLockMinutes)
   const wasCaffeineRef = React.useRef(caffeine)
+  const rememberedActivityRef = React.useRef<number | null>(null)
 
   React.useEffect(() => {
     const resumedFromCaffeine = wasCaffeineRef.current
     wasCaffeineRef.current = caffeine
     if (screen !== "desktop" || caffeine) return undefined
 
+    const timeout = autoLockTimeoutMs(autoLockMinutes)
     const now = Date.now()
+    const stored = readLastActivity()
+    const remembered = rememberedActivityRef.current
+    const latest = Math.max(
+      stored !== null && stored <= now ? stored : 0,
+      remembered !== null && remembered <= now ? remembered : 0
+    )
     let lastActivity = resolveAutoLockStart(
-      readLastActivity(),
+      latest > 0 ? latest : stored,
       now,
       resumedFromCaffeine
     )
+    rememberedActivityRef.current = lastActivity
     if (lastActivity === now) writeLastActivity(now)
     let lastArm = now
     let timeoutId = 0
 
     const lock = () => useSessionStore.getState().lock()
 
-    if (isAutoLockExpired(lastActivity, now)) {
+    if (isAutoLockExpired(lastActivity, now, timeout)) {
       lock()
       return undefined
     }
@@ -55,37 +66,38 @@ export function useAutoLock() {
     const arm = (delay: number) => {
       window.clearTimeout(timeoutId)
       timeoutId = window.setTimeout(() => {
-        const now = Date.now()
-        if (isAutoLockExpired(lastActivity, now)) {
+        const current = Date.now()
+        if (isAutoLockExpired(lastActivity, current, timeout)) {
           lock()
           return
         }
-        arm(AUTO_LOCK_MS - (now - lastActivity))
+        arm(timeout - (current - lastActivity))
       }, delay)
     }
 
     const handleActivity = () => {
-      const now = Date.now()
-      lastActivity = now
-      if (now - lastArm >= 1000) {
-        lastArm = now
-        writeLastActivity(now)
-        arm(AUTO_LOCK_MS)
+      const current = Date.now()
+      lastActivity = current
+      rememberedActivityRef.current = current
+      if (current - lastArm >= 1000) {
+        lastArm = current
+        writeLastActivity(current)
+        arm(timeout)
       }
     }
 
     // Background timers are throttled, so re-check idle time when the tab returns.
     const handleVisibilityChange = () => {
       if (document.visibilityState !== "visible") return
-      const now = Date.now()
-      if (isAutoLockExpired(lastActivity, now)) {
+      const current = Date.now()
+      if (isAutoLockExpired(lastActivity, current, timeout)) {
         lock()
         return
       }
-      arm(AUTO_LOCK_MS - (now - lastActivity))
+      arm(timeout - (current - lastActivity))
     }
 
-    arm(AUTO_LOCK_MS - (now - lastActivity))
+    arm(timeout - (now - lastActivity))
 
     for (const event of ACTIVITY_EVENTS) {
       window.addEventListener(event, handleActivity, {
@@ -102,5 +114,5 @@ export function useAutoLock() {
       }
       document.removeEventListener("visibilitychange", handleVisibilityChange)
     }
-  }, [screen, caffeine])
+  }, [screen, caffeine, autoLockMinutes])
 }

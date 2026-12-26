@@ -1,4 +1,5 @@
 import {
+  BatteryCharging,
   MonitorCog,
   Palette,
   PanelLeftClose,
@@ -23,7 +24,8 @@ import {
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
-export type SettingsTabId = "appearance" | "display-sound" | "network"
+export type SettingsTabId =
+  "appearance" | "display-sound" | "network" | "power-session"
 
 /** Settings sections available in the left rail. */
 export const SETTINGS_TABS: Array<{
@@ -34,6 +36,7 @@ export const SETTINGS_TABS: Array<{
   { id: "appearance", label: "Appearance", icon: Palette },
   { id: "display-sound", label: "Display & Sound", icon: MonitorCog },
   { id: "network", label: "Network", icon: Wifi },
+  { id: "power-session", label: "Power & Session", icon: BatteryCharging },
 ]
 
 type SettingsRailProps = {

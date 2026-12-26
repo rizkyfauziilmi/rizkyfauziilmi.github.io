@@ -1,8 +1,30 @@
 import { isPasswordHash } from "@/lib/session/password"
 import { USER, USERS, type SessionUser } from "@/lib/session/profile"
 
-/** Idle duration before the desktop locks automatically (15 minutes). */
-export const AUTO_LOCK_MS = 15 * 60 * 1000
+/** Idle durations available for automatic desktop locking, in minutes. */
+export const AUTO_LOCK_MINUTES_OPTIONS = [5, 15, 30, 60] as const
+
+/** Supported auto-lock durations in minutes. */
+export type AutoLockMinutes = (typeof AUTO_LOCK_MINUTES_OPTIONS)[number]
+
+/** Default idle duration before the desktop locks automatically (15 minutes). */
+export const DEFAULT_AUTO_LOCK_MINUTES: AutoLockMinutes = 15
+
+/** Converts an auto-lock duration in minutes to milliseconds. */
+export function autoLockTimeoutMs(minutes: AutoLockMinutes) {
+  return minutes * 60_000
+}
+
+/** Validates a persisted duration, falling back to the default when unsupported. */
+export function normalizeAutoLockMinutes(value: unknown): AutoLockMinutes {
+  return AUTO_LOCK_MINUTES_OPTIONS.includes(value as AutoLockMinutes)
+    ? (value as AutoLockMinutes)
+    : DEFAULT_AUTO_LOCK_MINUTES
+}
+
+const DEFAULT_AUTO_LOCK_TIMEOUT_MS = autoLockTimeoutMs(
+  DEFAULT_AUTO_LOCK_MINUTES
+)
 
 const AUTO_LOCK_ACTIVITY_KEY = "auto-lock-activity"
 
@@ -15,7 +37,7 @@ export function getUser(userId: string): SessionUser {
 export function isAutoLockExpired(
   lastActivity: number,
   now: number,
-  timeout = AUTO_LOCK_MS
+  timeout = DEFAULT_AUTO_LOCK_TIMEOUT_MS
 ) {
   return now - lastActivity >= timeout
 }
