@@ -43,7 +43,7 @@
 - **Desktop shell** — Provides a desktop workspace with wallpaper, top bar, dock, and window management.
 - **Control center** — Offers quick controls for network, appearance, audio, power, system status, and a single-instance Settings window.
 - **Theme & OSD** — Supports light, dark, and system themes with night light, brightness, and setting notifications.
-- **Settings** — Opens the single-instance Settings window with a collapsible icon sidebar, Appearance controls (Light/Dark previews, built-in/system wallpapers, OPFS user wallpapers with upload/select/delete, fit modes, and slideshow controls), Display & Sound controls for brightness, Night Light strength/color temperature with live preview and scheduling, system volume, and Music player volume while Music is active, Network controls for Wi-Fi (shared with Control Center), simulated Bluetooth with an empty device state, and Airplane Mode, and Power & Session controls for read-only battery status, Caffeine, 5/15/30/60 minute auto-lock, WebAuthn fingerprint enrollment, and account details with Lock now.
+- **Settings** — Opens the single-instance Settings window with a collapsible icon sidebar, Appearance controls (Light/Dark previews, built-in/system wallpapers, OPFS user wallpapers with upload/select/delete, fit modes, and slideshow controls), Display & Sound controls for brightness, Night Light strength/color temperature with live preview and scheduling, system volume, and Music player volume while Music is active, Network controls for Wi-Fi (shared with Control Center), simulated Bluetooth with an empty device state, and Airplane Mode, Power & Session controls for read-only battery status, Caffeine, 5/15/30/60 minute auto-lock, WebAuthn fingerprint enrollment, and account details with Lock now, and System controls for device details, wallpaper storage summary, and a password/fingerprint-confirmed full site reset that erases all app data and uploaded wallpapers before reloading to first-visit state.
 - **Browser (KSE)** — Simulates a search browser with tabs, project pages, and offline error pages.
 - **Browser extras** — Adds fake latency, an offline Snake game, and playful search actions.
 - **Code** — Provides a virtual editor with file explorer, syntax highlighting, and integrated terminals.
@@ -53,7 +53,7 @@
 - **Music** — Plays global lofi music with live spectrum, queue controls, and system-wide integration.
 - **Session** — Secures the desktop with a password lock screen, optional WebAuthn fingerprint unlock, configurable auto-lock, logout, and shutdown.
 - **Crash isolation** — Isolates feature app, terminal pane, and desktop shell render errors with retry and recovery actions.
-- **Pending** — Plans Finder, more Settings sections, and mobile support.
+- **Pending** — Plans Finder and mobile support.
 
 ## Getting started
 
@@ -113,7 +113,7 @@ src/
     music/           track list, footer media player, queue sidebar, and compact sheet panel
     osd/             unified setting-change and Now Playing OSD
     session/         lock, logout, shutdown, auto-lock, session actions host (screens, actions components)
-    settings/        Collapsible Settings sidebar, Appearance page (theme previews, wallpapers, fit, slideshow, upload, delete), Display & Sound page (brightness, Night Light, volume), Network page (Wi-Fi, Bluetooth, Airplane Mode), and Power & Session page (battery, Caffeine, auto-lock, fingerprint unlock, account and Lock now)
+    settings/        Collapsible Settings sidebar, Appearance page (theme previews, wallpapers, fit, slideshow, upload, delete), Display & Sound page (brightness, Night Light, volume), Network page (Wi-Fi, Bluetooth, Airplane Mode), Power & Session page (battery, Caffeine, auto-lock, fingerprint unlock, account and Lock now), and System page (device/about, storage summary, password/fingerprint-confirmed full reset)
     terminal/        lazy xterm.js easter egg
     theme/           night light, brightness
     top-bar/         top bar with status and control-center components (quick settings using the shared Wi-Fi panel)
@@ -123,15 +123,15 @@ src/
   lib/               framework-free domain logic shared across features and stores
     browser/         browser, projects
     code/            virtual workspace files and editor session helpers
-    common/          date, initials, markdown, DOM helpers
+    common/          date, initials, markdown, DOM, and OPFS helpers
     library/         reading list data and shelf/filter/sort helpers
     mail/            platforms, seeded emails, folder/search helpers
     music/           CC0 track catalog, queue, volume, formatting, state, audio engine
     session/         password, profile, session, WebAuthn fingerprint helpers
     skills/          skill data and generated JSON/YAML/Markdown files
-    system/          network, theme, night light, solar, geolocation
+    system/          network, theme, night light, solar, geolocation, site data reset
     terminal/        terminal shell
-    wallpapers/      built-in/system catalog, fit modes, slideshow helpers, persisted state, validation, and OPFS storage helpers
+    wallpapers/      built-in/system catalog, fit modes, slideshow helpers, persisted state, storage summary, validation, and tracked OPFS storage helpers
     window/          apps, window geometry/layout
     utils.ts         shared `cn` helper
   store/             Zustand stores and persistence (`settings`, `windows`, `session`, `browser`, `editor`, `terminal`, `library`, `mail`, `music`, `music-playback`, `wallpapers`, `storage`)

@@ -24,6 +24,9 @@ const opfsMock = vi.hoisted(() => ({
   writeWallpaperFile: vi.fn<(filename: string, blob: Blob) => Promise<void>>(),
   deleteWallpaperFile: vi.fn<(filename: string) => Promise<void>>(),
   readWallpaperFile: vi.fn<(filename: string) => Promise<Blob>>(),
+  waitForPendingWallpaperOperations: vi.fn<() => Promise<void>>(),
+  suspendWallpaperOperations: vi.fn<() => void>(),
+  resumeWallpaperOperations: vi.fn<() => void>(),
 }))
 
 vi.mock("@/lib/wallpapers/opfs", () => opfsMock)
@@ -69,6 +72,11 @@ describe("SettingsApp", () => {
       .mockResolvedValue(
         new File(["data"], "wallpaper.png", { type: "image/png" })
       )
+    opfsMock.waitForPendingWallpaperOperations
+      .mockReset()
+      .mockResolvedValue(undefined)
+    opfsMock.suspendWallpaperOperations.mockReset()
+    opfsMock.resumeWallpaperOperations.mockReset()
     createObjectURL = vi.fn(() => "blob:wallpaper")
     revokeObjectURL = vi.fn()
     Object.defineProperty(URL, "createObjectURL", {
@@ -83,18 +91,19 @@ describe("SettingsApp", () => {
     })
   })
 
-  it("switches between Appearance, Display & Sound, Network, and Power & Session tabs", async () => {
+  it("switches between all five Settings tabs", async () => {
     const user = userEvent.setup()
     renderSettings()
 
     const rail = screen.getByLabelText("Settings sections")
     const nav = within(rail).getByRole("navigation", { name: "Settings" })
     const tabs = within(nav).getAllByRole("button")
-    expect(tabs).toHaveLength(4)
+    expect(tabs).toHaveLength(5)
     expect(tabs[0]).toHaveAccessibleName("Appearance")
     expect(tabs[1]).toHaveAccessibleName("Display & Sound")
     expect(tabs[2]).toHaveAccessibleName("Network")
     expect(tabs[3]).toHaveAccessibleName("Power & Session")
+    expect(tabs[4]).toHaveAccessibleName("System")
     expect(tabs[0]).toHaveAttribute("aria-current", "page")
 
     await user.click(tabs[1])
@@ -136,8 +145,20 @@ describe("SettingsApp", () => {
       screen.getByRole("heading", { name: "Account & session" })
     ).toBeInTheDocument()
 
-    await user.click(tabs[0])
+    await user.click(tabs[4])
+    expect(tabs[4]).toHaveAttribute("aria-current", "page")
+    expect(screen.getByRole("heading", { name: "System" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Device & About" })
+    ).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Storage" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Reset" })).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Manage wallpapers" }))
     expect(tabs[0]).toHaveAttribute("aria-current", "page")
+    expect(
+      screen.getByRole("heading", { name: "Appearance" })
+    ).toBeInTheDocument()
   })
 
   it("collapses the sidebar to icons and expands it again", async () => {

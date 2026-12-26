@@ -3,6 +3,10 @@ import {
   isNotFoundError,
   isOpfsSupported,
   readWallpaperFile,
+  resumeWallpaperOperations,
+  suspendWallpaperOperations,
+  waitForPendingWallpaperOperations,
+  WALLPAPER_OPERATIONS_SUSPENDED_MESSAGE,
   writeWallpaperFile,
 } from "@/lib/wallpapers/opfs"
 
@@ -20,6 +24,7 @@ function stubRoot(root: unknown) {
 
 describe("OPFS wallpaper storage", () => {
   afterEach(() => {
+    resumeWallpaperOperations()
     vi.unstubAllGlobals()
   })
 
@@ -152,5 +157,67 @@ describe("OPFS wallpaper storage", () => {
     expect(isNotFoundError({})).toBe(false)
     expect(isNotFoundError(null)).toBe(false)
     expect(isNotFoundError("NotFoundError")).toBe(false)
+  })
+
+  it("waits for in-flight writes and deletes to settle", async () => {
+    let finishWrite!: () => void
+    const writePending = new Promise<void>((resolve) => {
+      finishWrite = resolve
+    })
+    const write = vi.fn(() => writePending)
+    const close = vi.fn(() => Promise.resolve())
+    const getFileHandle = vi.fn(() =>
+      Promise.resolve({
+        createWritable: () => Promise.resolve({ write, close }),
+      })
+    )
+    stubRoot({
+      getDirectoryHandle: vi.fn(() =>
+        Promise.resolve({ getFileHandle, removeEntry: vi.fn() })
+      ),
+    })
+
+    const writePromise = writeWallpaperFile("wp-1", new Blob(["x"]))
+    let settled = false
+    const waiting = waitForPendingWallpaperOperations().then(() => {
+      settled = true
+    })
+    await Promise.resolve()
+    expect(settled).toBe(false)
+
+    finishWrite()
+    await waiting
+    expect(settled).toBe(true)
+    await writePromise
+
+    const removePending = vi.fn(() => Promise.reject(new Error("busy")))
+    stubRoot({
+      getDirectoryHandle: vi.fn(() =>
+        Promise.resolve({ removeEntry: removePending })
+      ),
+    })
+    const deletePromise = deleteWallpaperFile("wp-1")
+    await expect(waitForPendingWallpaperOperations()).resolves.toBeUndefined()
+    await expect(deletePromise).rejects.toThrow("busy")
+  })
+
+  it("blocks new writes and deletes while operations are suspended", async () => {
+    const removeEntry = vi.fn(() => Promise.resolve())
+    stubRoot({
+      getDirectoryHandle: vi.fn(() => Promise.resolve({ removeEntry })),
+    })
+    suspendWallpaperOperations()
+
+    await expect(writeWallpaperFile("wp-1", new Blob(["x"]))).rejects.toThrow(
+      WALLPAPER_OPERATIONS_SUSPENDED_MESSAGE
+    )
+    await expect(deleteWallpaperFile("wp-1")).rejects.toThrow(
+      WALLPAPER_OPERATIONS_SUSPENDED_MESSAGE
+    )
+    expect(removeEntry).not.toHaveBeenCalled()
+
+    resumeWallpaperOperations()
+    await expect(deleteWallpaperFile("wp-1")).resolves.toBeUndefined()
+    expect(removeEntry).toHaveBeenCalledWith("wp-1")
   })
 })
