@@ -83,19 +83,60 @@ describe("SettingsApp", () => {
     })
   })
 
-  it("shows only the Appearance tab and switches between light and dark previews", async () => {
+  it("switches between Appearance and Display & Sound tabs", async () => {
     const user = userEvent.setup()
     renderSettings()
 
     const rail = screen.getByLabelText("Settings sections")
     const nav = within(rail).getByRole("navigation", { name: "Settings" })
     const tabs = within(nav).getAllByRole("button")
-    expect(tabs).toHaveLength(1)
+    expect(tabs).toHaveLength(2)
     expect(tabs[0]).toHaveAccessibleName("Appearance")
+    expect(tabs[1]).toHaveAccessibleName("Display & Sound")
     expect(tabs[0]).toHaveAttribute("aria-current", "page")
+
+    await user.click(tabs[1])
+    expect(tabs[1]).toHaveAttribute("aria-current", "page")
+    expect(
+      screen.getByRole("heading", { name: "Display & Sound" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Brightness" })
+    ).toBeInTheDocument()
 
     await user.click(tabs[0])
     expect(tabs[0]).toHaveAttribute("aria-current", "page")
+  })
+
+  it("collapses the sidebar to icons and expands it again", async () => {
+    const user = userEvent.setup()
+    renderSettings()
+
+    const collapse = screen.getByRole("button", { name: "Collapse sidebar" })
+    const container = collapse.closest('[data-slot="sidebar-container"]')
+    const root = container?.parentElement
+    expect(root).toHaveAttribute("data-state", "expanded")
+
+    await user.click(collapse)
+    expect(root).toHaveAttribute("data-state", "collapsed")
+    expect(root).toHaveAttribute("data-collapsible", "icon")
+
+    const displaySound = screen.getByRole("button", {
+      name: "Display & Sound",
+    })
+    await user.click(displaySound)
+    expect(
+      screen.getByRole("heading", { name: "Display & Sound" })
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Expand sidebar" }))
+    expect(root).toHaveAttribute("data-state", "expanded")
+    expect(root).toHaveAttribute("data-collapsible", "")
+  })
+
+  it("switches between light and dark previews", async () => {
+    const user = userEvent.setup()
+    renderSettings()
 
     expect(
       screen.getByRole("heading", { name: "Appearance" })
@@ -462,8 +503,14 @@ describe("SettingsRail", () => {
     )
 
     const appearance = screen.getByRole("button", { name: "Appearance" })
+    const displaySound = screen.getByRole("button", {
+      name: "Display & Sound",
+    })
     expect(appearance).not.toHaveAttribute("aria-current")
+    expect(displaySound).not.toHaveAttribute("aria-current")
     await user.click(appearance)
     expect(onSelectTab).toHaveBeenCalledWith("appearance")
+    await user.click(displaySound)
+    expect(onSelectTab).toHaveBeenCalledWith("display-sound")
   })
 })

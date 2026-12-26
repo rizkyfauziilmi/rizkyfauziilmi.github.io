@@ -1,5 +1,3 @@
-import { Moon, Sun } from "lucide-react"
-
 import { WallpaperCard } from "@/features/settings/components/wallpaper-card"
 import { UserWallpaperCard } from "@/features/settings/components/user-wallpaper-card"
 import { WallpaperUploadCard } from "@/features/settings/components/wallpaper-upload-card"
@@ -17,15 +15,11 @@ function SystemWallpaperPreview() {
       <div
         className="bg-cover bg-center"
         style={{ backgroundImage: `url("${lightWallpaper.url}")` }}
-      >
-        <Sun className="absolute top-1.5 left-1.5 size-3 text-white/90 drop-shadow" />
-      </div>
+      />
       <div
         className="bg-cover bg-center"
         style={{ backgroundImage: `url("${darkWallpaper.url}")` }}
-      >
-        <Moon className="absolute top-1.5 right-1.5 size-3 text-white/90 drop-shadow" />
-      </div>
+      />
       <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-background/80" />
     </div>
   )

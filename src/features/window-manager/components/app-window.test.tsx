@@ -75,6 +75,36 @@ describe("AppWindow", () => {
     )
   })
 
+  it("draws the focus ring above window content and updates it on focus change", () => {
+    const { rerender, win } = renderWindow("library", {
+      children: <p>Window content</p>,
+    })
+    const dialog = screen.getByRole("dialog", { name: win.title })
+    const getRing = () =>
+      dialog.querySelector('[data-slot="window-focus-ring"]')
+
+    expect(getRing()).toHaveClass(
+      "pointer-events-none",
+      "absolute",
+      "inset-0",
+      "z-50",
+      "ring-1",
+      "ring-inset",
+      "ring-primary/40"
+    )
+
+    rerender(
+      <AppWindow
+        win={win}
+        bounds={bounds}
+        focused={false}
+        interacting={false}
+      />
+    )
+    expect(getRing()).toHaveClass("ring-foreground/10")
+    expect(getRing()).not.toHaveClass("ring-primary/40")
+  })
+
   it("disables content pointer events and shows the interaction cursor", () => {
     const { container } = renderWindow("library", {
       interacting: true,

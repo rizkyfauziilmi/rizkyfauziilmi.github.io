@@ -214,8 +214,73 @@ describe("useSettingsStore", () => {
       nightLight: false,
       caffeine: false,
       volume: 66,
-      brightness: 62,
+      brightness: 100,
+      nightLightStrength: 80,
+      nightLightTemperature: 3500,
+      nightLightSchedule: "manual",
+      nightLightScheduleStart: "19:00",
+      nightLightScheduleEnd: "06:00",
+      nightLightLocation: null,
       fingerprintEnabled: false,
     })
+  })
+
+  it("defaults brightness to full and supports night light settings", () => {
+    expect(useSettingsStore.getInitialState()).toMatchObject({
+      brightness: 100,
+      nightLight: false,
+      nightLightStrength: 80,
+      nightLightTemperature: 3500,
+      nightLightSchedule: "manual",
+      nightLightScheduleStart: "19:00",
+      nightLightScheduleEnd: "06:00",
+      nightLightLocation: null,
+    })
+
+    const store = useSettingsStore.getState()
+    store.setNightLight(true)
+    store.setNightLightStrength(140)
+    store.setNightLightTemperature(3640)
+    store.setNightLightSchedule("custom")
+    store.setNightLightScheduleStart("21:30")
+    store.setNightLightScheduleEnd("05:45")
+    store.setNightLightLocation({ latitude: 1.5, longitude: 2.5 })
+
+    expect(useSettingsStore.getState()).toMatchObject({
+      nightLight: true,
+      nightLightStrength: 100,
+      nightLightTemperature: 3600,
+      nightLightSchedule: "custom",
+      nightLightScheduleStart: "21:30",
+      nightLightScheduleEnd: "05:45",
+      nightLightLocation: { latitude: 1.5, longitude: 2.5 },
+    })
+
+    store.setNightLightStrength(-5)
+    store.setNightLightTemperature(1000)
+    expect(useSettingsStore.getState()).toMatchObject({
+      nightLightStrength: 0,
+      nightLightTemperature: 2000,
+    })
+
+    store.setNightLightStrength(Number.NaN)
+    store.setNightLightTemperature(Number.POSITIVE_INFINITY)
+    expect(useSettingsStore.getState()).toMatchObject({
+      nightLightStrength: 80,
+      nightLightTemperature: 3500,
+    })
+
+    store.setNightLightTemperature(9999)
+    expect(useSettingsStore.getState().nightLightTemperature).toBe(6500)
+
+    store.setNightLightScheduleStart("25:00")
+    store.setNightLightScheduleEnd("nope")
+    expect(useSettingsStore.getState()).toMatchObject({
+      nightLightScheduleStart: "21:30",
+      nightLightScheduleEnd: "05:45",
+    })
+
+    store.setNightLightLocation(null)
+    expect(useSettingsStore.getState().nightLightLocation).toBeNull()
   })
 })

@@ -3,7 +3,7 @@ import { CircleAlert, Info } from "lucide-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Separator } from "@/components/ui/separator"
+import { SettingsSection } from "@/features/settings/components/settings-section"
 import { ThemePreviewCard } from "@/features/settings/components/theme-preview-card"
 import { WallpaperFitPicker } from "@/features/settings/components/wallpaper-fit-picker"
 import { WallpaperGrid } from "@/features/settings/components/wallpaper-grid"
@@ -93,7 +93,7 @@ export function AppearancePage() {
 
   return (
     <ScrollArea className="h-full">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 p-5 @xl/settings:p-6 @3xl/settings:p-8">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-5 @xl/settings:p-6 @3xl/settings:p-8">
         <header className="flex flex-col gap-1">
           <h1 className="cn-font-heading text-lg font-semibold">Appearance</h1>
           <p className="text-sm text-muted-foreground">
@@ -101,94 +101,81 @@ export function AppearancePage() {
           </p>
         </header>
 
-        <section
-          aria-labelledby="theme-heading"
-          className="flex flex-col gap-3"
-        >
-          <div className="flex flex-col gap-0.5">
-            <h2 id="theme-heading" className="text-sm font-medium">
-              Theme
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Choose a light or dark desktop.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 gap-3 @md/settings:grid-cols-2">
-            {THEME_OPTIONS.map((theme) => {
-              const themeDefaultUrl = getDefaultWallpaperUrl(theme)
-              return (
-                <ThemePreviewCard
-                  key={theme}
-                  theme={theme}
-                  active={resolvedTheme === theme}
-                  wallpaperUrl={
-                    systemSelected
-                      ? themeDefaultUrl
-                      : (selectedWallpaper.url ?? themeDefaultUrl)
-                  }
-                  wallpaperLoading={
-                    !systemSelected && selectedWallpaper.loading
-                  }
-                  fit={fit}
-                  onSelect={handleSelectTheme}
-                />
-              )
-            })}
-          </div>
-        </section>
+        <div className="flex flex-col gap-4">
+          <SettingsSection
+            id="theme"
+            title="Theme"
+            description="Choose a light or dark desktop."
+          >
+            <div className="grid grid-cols-1 gap-3 @md/settings:grid-cols-2">
+              {THEME_OPTIONS.map((theme) => {
+                const themeDefaultUrl = getDefaultWallpaperUrl(theme)
+                return (
+                  <ThemePreviewCard
+                    key={theme}
+                    theme={theme}
+                    active={resolvedTheme === theme}
+                    wallpaperUrl={
+                      systemSelected
+                        ? themeDefaultUrl
+                        : (selectedWallpaper.url ?? themeDefaultUrl)
+                    }
+                    wallpaperLoading={
+                      !systemSelected && selectedWallpaper.loading
+                    }
+                    fit={fit}
+                    onSelect={handleSelectTheme}
+                  />
+                )
+              })}
+            </div>
+          </SettingsSection>
 
-        <Separator />
+          <div className="grid grid-cols-1 items-start gap-4 @lg/settings:grid-cols-2">
+            <WallpaperFitPicker fit={fit} onChange={handleFitChange} />
 
-        <section
-          aria-labelledby="wallpaper-heading"
-          className="flex flex-col gap-4"
-        >
-          <div className="flex flex-col gap-0.5">
-            <h2 id="wallpaper-heading" className="text-sm font-medium">
-              Wallpaper
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Pick a built-in wallpaper or upload your own.
-            </p>
+            <WallpaperSlideshowControls
+              userWallpaperCount={wallpapers.length}
+              enabled={slideshowEnabled}
+              intervalMs={slideshowIntervalMs}
+              nextSlideAt={nextSlideAt}
+              onEnabledChange={setSlideshowEnabled}
+              onIntervalChange={setSlideshowInterval}
+            />
           </div>
 
-          {!opfsSupported && (
-            <Alert>
-              <Info aria-hidden="true" />
-              <AlertTitle>Wallpaper storage unavailable</AlertTitle>
-              <AlertDescription>{OPFS_UNAVAILABLE_MESSAGE}</AlertDescription>
-            </Alert>
-          )}
+          <SettingsSection
+            id="wallpaper"
+            title="Wallpaper"
+            description="Pick a built-in wallpaper or upload your own."
+          >
+            {!opfsSupported && (
+              <Alert>
+                <Info aria-hidden="true" />
+                <AlertTitle>Wallpaper storage unavailable</AlertTitle>
+                <AlertDescription>{OPFS_UNAVAILABLE_MESSAGE}</AlertDescription>
+              </Alert>
+            )}
 
-          {error && (
-            <Alert variant="destructive">
-              <CircleAlert aria-hidden="true" />
-              <AlertTitle>Wallpaper update failed</AlertTitle>
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
+            {error && (
+              <Alert variant="destructive">
+                <CircleAlert aria-hidden="true" />
+                <AlertTitle>Wallpaper update failed</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
 
-          <WallpaperFitPicker fit={fit} onChange={handleFitChange} />
-
-          <WallpaperSlideshowControls
-            userWallpaperCount={wallpapers.length}
-            enabled={slideshowEnabled}
-            intervalMs={slideshowIntervalMs}
-            nextSlideAt={nextSlideAt}
-            onEnabledChange={setSlideshowEnabled}
-            onIntervalChange={setSlideshowInterval}
-          />
-
-          <WallpaperGrid
-            activeId={selectedOptionId}
-            wallpapers={wallpapers}
-            opfsSupported={opfsSupported}
-            onSelect={handleSelectWallpaper}
-            onUpload={handleUpload}
-            onRemove={handleRemove}
-            onError={handleError}
-          />
-        </section>
+            <WallpaperGrid
+              activeId={selectedOptionId}
+              wallpapers={wallpapers}
+              opfsSupported={opfsSupported}
+              onSelect={handleSelectWallpaper}
+              onUpload={handleUpload}
+              onRemove={handleRemove}
+              onError={handleError}
+            />
+          </SettingsSection>
+        </div>
       </div>
     </ScrollArea>
   )

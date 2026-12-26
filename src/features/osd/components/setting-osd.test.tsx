@@ -33,6 +33,12 @@ const BASE: SettingsData = {
   caffeine: false,
   volume: 66,
   brightness: 62,
+  nightLightStrength: 80,
+  nightLightTemperature: 3500,
+  nightLightSchedule: "manual",
+  nightLightScheduleStart: "19:00",
+  nightLightScheduleEnd: "06:00",
+  nightLightLocation: null,
   fingerprintEnabled: false,
 }
 

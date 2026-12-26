@@ -1,5 +1,6 @@
 import { Switch } from "@/components/ui/switch"
 import { Toggle } from "@/components/ui/toggle"
+import { SettingsSection } from "@/features/settings/components/settings-section"
 import { useCountdown } from "@/hooks/use-countdown"
 import {
   SLIDESHOW_INTERVAL_OPTIONS,
@@ -35,25 +36,23 @@ export function WallpaperSlideshowControls({
       : `Next wallpaper in ${formatSlideshowCountdown(remaining)}`
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border/60 p-3">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-0.5">
-          <h3 id="slideshow-heading" className="text-xs font-medium">
-            Slideshow
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            {canEnable
-              ? "Rotate your uploaded wallpapers automatically."
-              : "Upload at least 2 wallpapers to enable slideshow."}
-          </p>
-        </div>
+    <SettingsSection
+      id="slideshow"
+      title="Slideshow"
+      description={
+        canEnable
+          ? "Rotate your uploaded wallpapers automatically."
+          : "Upload at least 2 wallpapers to enable slideshow."
+      }
+      action={
         <Switch
           checked={active}
           disabled={!canEnable}
           onCheckedChange={onEnabledChange}
           aria-label="Wallpaper slideshow"
         />
-      </div>
+      }
+    >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div
           role="group"
@@ -84,6 +83,6 @@ export function WallpaperSlideshowControls({
           {countdown}
         </span>
       </div>
-    </div>
+    </SettingsSection>
   )
 }

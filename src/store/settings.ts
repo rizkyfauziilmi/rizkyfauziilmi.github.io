@@ -2,6 +2,17 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
 import {
+  DEFAULT_NIGHT_LIGHT_END,
+  DEFAULT_NIGHT_LIGHT_START,
+  DEFAULT_NIGHT_LIGHT_STRENGTH,
+  DEFAULT_NIGHT_LIGHT_TEMPERATURE,
+  clampNightLightStrength,
+  clampNightLightTemperature,
+  parseClockTime,
+  type NightLightLocation,
+  type NightLightSchedule,
+} from "@/lib/system/night-light"
+import {
   DEFAULT_WIFI_NETWORK_ID,
   WIFI_NETWORKS,
   canConnectWifi,
@@ -23,6 +34,12 @@ export type SettingsData = ToggleState & {
   lastWifiNetworkId: string | null
   volume: number
   brightness: number
+  nightLightStrength: number
+  nightLightTemperature: number
+  nightLightSchedule: NightLightSchedule
+  nightLightScheduleStart: string
+  nightLightScheduleEnd: string
+  nightLightLocation: NightLightLocation | null
   fingerprintEnabled: boolean
 }
 
@@ -33,6 +50,13 @@ type SettingsStore = SettingsData & {
   setWifiAutoConnect: (enabled: boolean) => void
   setVolume: (volume: number) => void
   setBrightness: (brightness: number) => void
+  setNightLight: (enabled: boolean) => void
+  setNightLightStrength: (strength: number) => void
+  setNightLightTemperature: (temperature: number) => void
+  setNightLightSchedule: (schedule: NightLightSchedule) => void
+  setNightLightScheduleStart: (start: string) => void
+  setNightLightScheduleEnd: (end: string) => void
+  setNightLightLocation: (location: NightLightLocation | null) => void
   setFingerprintEnabled: (enabled: boolean) => void
 }
 
@@ -65,7 +89,13 @@ export const useSettingsStore = create<SettingsStore>()(
       wifiAutoConnect: false,
       lastWifiNetworkId: null,
       volume: 66,
-      brightness: 62,
+      brightness: 100,
+      nightLightStrength: DEFAULT_NIGHT_LIGHT_STRENGTH,
+      nightLightTemperature: DEFAULT_NIGHT_LIGHT_TEMPERATURE,
+      nightLightSchedule: "manual",
+      nightLightScheduleStart: DEFAULT_NIGHT_LIGHT_START,
+      nightLightScheduleEnd: DEFAULT_NIGHT_LIGHT_END,
+      nightLightLocation: null,
       fingerprintEnabled: false,
       toggle: (key) =>
         set((state) => {
@@ -111,6 +141,25 @@ export const useSettingsStore = create<SettingsStore>()(
       setWifiAutoConnect: (wifiAutoConnect) => set({ wifiAutoConnect }),
       setVolume: (volume) => set({ volume }),
       setBrightness: (brightness) => set({ brightness }),
+      setNightLight: (nightLight) => set({ nightLight }),
+      setNightLightStrength: (strength) =>
+        set({ nightLightStrength: clampNightLightStrength(strength) }),
+      setNightLightTemperature: (temperature) =>
+        set({
+          nightLightTemperature: clampNightLightTemperature(temperature),
+        }),
+      setNightLightSchedule: (nightLightSchedule) =>
+        set({ nightLightSchedule }),
+      setNightLightScheduleStart: (start) => {
+        if (parseClockTime(start) === null) return
+        set({ nightLightScheduleStart: start })
+      },
+      setNightLightScheduleEnd: (end) => {
+        if (parseClockTime(end) === null) return
+        set({ nightLightScheduleEnd: end })
+      },
+      setNightLightLocation: (nightLightLocation) =>
+        set({ nightLightLocation }),
       setFingerprintEnabled: (fingerprintEnabled) =>
         set({ fingerprintEnabled }),
     }),
@@ -129,6 +178,12 @@ export const useSettingsStore = create<SettingsStore>()(
         lastWifiNetworkId,
         volume,
         brightness,
+        nightLightStrength,
+        nightLightTemperature,
+        nightLightSchedule,
+        nightLightScheduleStart,
+        nightLightScheduleEnd,
+        nightLightLocation,
         fingerprintEnabled,
       }): SettingsData => ({
         wifi,
@@ -142,6 +197,12 @@ export const useSettingsStore = create<SettingsStore>()(
         lastWifiNetworkId,
         volume,
         brightness,
+        nightLightStrength,
+        nightLightTemperature,
+        nightLightSchedule,
+        nightLightScheduleStart,
+        nightLightScheduleEnd,
+        nightLightLocation,
         fingerprintEnabled,
       }),
     }

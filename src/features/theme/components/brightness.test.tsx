@@ -20,10 +20,12 @@ describe("BrightnessOverlay", () => {
     expect(getBrightnessDim(20)).toBeGreaterThan(getBrightnessDim(80))
   })
 
-  it("renders nothing at full brightness", () => {
-    const { container } = render(<BrightnessOverlay brightness={100} />)
+  it("renders nothing at full brightness including the default prop", () => {
+    const explicit = render(<BrightnessOverlay brightness={100} />)
+    expect(explicit.container).toBeEmptyDOMElement()
 
-    expect(container).toBeEmptyDOMElement()
+    const defaulted = render(<BrightnessOverlay />)
+    expect(defaulted.container).toBeEmptyDOMElement()
   })
 
   it("renders a non-interactive dim layer", () => {

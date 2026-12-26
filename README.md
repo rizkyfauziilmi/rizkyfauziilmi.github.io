@@ -43,7 +43,7 @@
 - **Desktop shell** — Provides a desktop workspace with wallpaper, top bar, dock, and window management.
 - **Control center** — Offers quick controls for network, appearance, audio, power, system status, and a single-instance Settings window.
 - **Theme & OSD** — Supports light, dark, and system themes with night light, brightness, and setting notifications.
-- **Settings** — Opens the single-instance Settings window with Appearance controls for Light/Dark previews, built-in/system wallpapers, user wallpapers stored in OPFS (upload, select, and delete with confirmation), wallpaper fit modes, and a user-wallpaper slideshow (requires at least two user wallpapers) with adjustable interval and countdown.
+- **Settings** — Opens the single-instance Settings window with a collapsible icon sidebar, Appearance controls (Light/Dark previews, built-in/system wallpapers, OPFS user wallpapers with upload/select/delete, fit modes, and slideshow controls), plus Display & Sound controls for brightness, Night Light strength/color temperature with live preview and scheduling, system volume, and Music player volume while Music is active.
 - **Browser (KSE)** — Simulates a search browser with tabs, project pages, and offline error pages.
 - **Browser extras** — Adds fake latency, an offline Snake game, and playful search actions.
 - **Code** — Provides a virtual editor with file explorer, syntax highlighting, and integrated terminals.
@@ -112,12 +112,12 @@ src/
     music/           track list, footer media player, queue sidebar, and compact sheet panel
     osd/             unified setting-change and Now Playing OSD
     session/         lock, logout, shutdown, auto-lock, session actions host (screens, actions components)
-    settings/        Settings rail and Appearance page with theme previews, wallpapers, fit modes, slideshow, upload, and delete
+    settings/        Collapsible Settings sidebar, Appearance page (theme previews, wallpapers, fit, slideshow, upload, delete), and Display & Sound page (brightness, Night Light, volume)
     terminal/        lazy xterm.js easter egg
     theme/           night light, brightness
     top-bar/         top bar with status and control-center components (quick settings, Wi-Fi panel)
     window-manager/  window layer, drag/resize/restore hooks; lib/resize-config
-  hooks/             shared hooks (`use-mobile`, `use-xterm`, `use-theme`, `use-terminal-host`, `use-wallpaper-url`, `use-wallpaper-slideshow`, `use-countdown`)
+  hooks/             shared hooks (`use-mobile`, `use-xterm`, `use-theme`, `use-terminal-host`, `use-wallpaper-url`, `use-wallpaper-slideshow`, `use-night-light-schedule`, `use-countdown`)
   layouts/           desktop shell composition and lazy app content registry
   lib/               framework-free domain logic shared across features and stores
     browser/         browser, projects
@@ -128,7 +128,7 @@ src/
     music/           CC0 track catalog, queue, volume, formatting, state, audio engine
     session/         password, profile, session
     skills/          skill data and generated JSON/YAML/Markdown files
-    system/          network, theme
+    system/          network, theme, night light, solar, geolocation
     terminal/        terminal shell
     wallpapers/      built-in/system catalog, fit modes, slideshow helpers, persisted state, validation, and OPFS storage helpers
     window/          apps, window geometry/layout
