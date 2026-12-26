@@ -11,6 +11,7 @@ import { MailReader } from "@/features/mail/components/mail-reader"
 import { createInitialMailState } from "@/lib/mail/mail"
 import { getMailMessage, MAIL_MESSAGES } from "@/lib/mail/mail-data"
 import { useMailStore } from "@/store/mail"
+import { useSettingsStore } from "@/store/settings"
 
 const noop = () => {}
 
@@ -20,11 +21,13 @@ function renderReader(
     read: boolean
     starred: boolean
     trashed: boolean
+    offline: boolean
   }> = {}
 ) {
   return render(
     <MailReader
       message={message}
+      offline={flags.offline ?? false}
       read={flags.read ?? false}
       starred={flags.starred ?? false}
       trashed={flags.trashed ?? false}
@@ -194,6 +197,34 @@ describe("MailReader", () => {
       screen.getByText("Choose an email from the list to read it here.")
     ).toBeInTheDocument()
   })
+
+  it("shows offline mode and disables reader actions", () => {
+    renderReader(getMailMessage("github-security"), {
+      read: true,
+      starred: true,
+      trashed: true,
+      offline: true,
+    })
+
+    expect(screen.getByText("Offline mode")).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        /Cached messages stay readable, but read, star, and trash actions/
+      )
+    ).toBeInTheDocument()
+    expect(screen.getAllByText("Offline").length).toBeGreaterThan(0)
+
+    const markRead = screen.getByRole("button", { name: "Mark as unread" })
+    const star = screen.getByRole("button", { name: "Unstar message" })
+    const restore = screen.getByRole("button", { name: "Restore message" })
+    for (const button of [markRead, star, restore]) {
+      expect(button).toBeDisabled()
+      expect(button).toHaveAttribute(
+        "title",
+        "Connect to Wi-Fi to use this action"
+      )
+    }
+  })
 })
 
 describe("MailList", () => {
@@ -205,6 +236,7 @@ describe("MailList", () => {
         messages={[]}
         selectedId={null}
         mailState={createInitialMailState()}
+        offline={false}
         onQueryChange={noop}
         onSelect={noop}
       />
@@ -230,6 +262,7 @@ describe("MailList", () => {
         messages={[MAIL_MESSAGES[0], MAIL_MESSAGES[3]]}
         selectedId="github-welcome"
         mailState={createInitialMailState()}
+        offline={false}
         onQueryChange={noop}
         onSelect={noop}
       />
@@ -253,7 +286,7 @@ describe("MailList", () => {
 
 describe("MailContact", () => {
   it("renders profile links, the email form, and mailto handoff", () => {
-    const { container } = render(<MailContact />)
+    const { container } = render(<MailContact offline={false} />)
 
     expect(
       screen.getByRole("heading", { name: "Get in touch" })
@@ -605,6 +638,7 @@ describe("MailList empty states and interactions", () => {
         messages={[]}
         selectedId={null}
         mailState={createInitialMailState()}
+        offline={false}
         onQueryChange={noop}
         onSelect={noop}
       />
@@ -624,6 +658,7 @@ describe("MailList empty states and interactions", () => {
         messages={[MAIL_MESSAGES[0]]}
         selectedId={null}
         mailState={createInitialMailState()}
+        offline={false}
         onQueryChange={onQueryChange}
         onSelect={onSelect}
       />
@@ -672,5 +707,88 @@ describe("MailApp reader navigation", () => {
     expect(
       screen.getByRole("button", { name: "Inbox, 2 unread" })
     ).toBeInTheDocument()
+  })
+})
+
+describe("MailApp offline mode", () => {
+  function setOffline() {
+    useSettingsStore.setState({ wifi: false, wifiNetworkId: null })
+  }
+
+  function setOnline() {
+    useSettingsStore.setState({ wifi: true, wifiNetworkId: "kyranet" })
+  }
+
+  it("shows an offline badge, keeps cached mail browsable, and disables reader actions", async () => {
+    const user = userEvent.setup()
+    setOffline()
+    render(<MailApp />)
+
+    expect(screen.getAllByText("Offline").length).toBeGreaterThan(0)
+    expect(screen.getByText("Offline mode")).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        /Cached messages stay readable, but read, star, and trash actions/
+      )
+    ).toBeInTheDocument()
+
+    const markRead = screen.getByRole("button", { name: "Mark as read" })
+    expect(markRead).toBeDisabled()
+    expect(markRead).toHaveAttribute(
+      "title",
+      "Connect to Wi-Fi to use this action"
+    )
+    expect(
+      screen.getByRole("button", { name: "Unstar message" })
+    ).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Move to trash" })).toBeDisabled()
+
+    // Cached search and folder navigation keep working offline.
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search mail" }),
+      "security"
+    )
+    const list = screen.getByRole("list", { name: "Inbox message list" })
+    expect(within(list).getAllByRole("listitem")).toHaveLength(1)
+    await user.click(screen.getByRole("button", { name: "Clear search" }))
+
+    // Opening an unread cached message offline does not mark it read.
+    await user.click(screen.getByText("Welcome to LinkedIn, Rizky"))
+    expect(
+      screen.getByRole("heading", { name: "Welcome to LinkedIn, Rizky" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Inbox, 3 unread" })
+    ).toBeInTheDocument()
+    expect(useMailStore.getState().readIds).not.toContain("linkedin-welcome")
+
+    // Reconnecting removes offline indicators and re-enables actions.
+    act(() => setOnline())
+    expect(screen.queryByText("Offline mode")).not.toBeInTheDocument()
+    expect(screen.queryByText("Offline")).not.toBeInTheDocument()
+    const enableMarkRead = screen.getByRole("button", {
+      name: "Mark as read",
+    })
+    expect(enableMarkRead).toBeEnabled()
+    await user.click(enableMarkRead)
+    expect(
+      screen.getByRole("button", { name: "Inbox, 2 unread" })
+    ).toBeInTheDocument()
+  })
+
+  it("marks the contact view offline and disables sending", async () => {
+    const user = userEvent.setup()
+    setOffline()
+    render(<MailApp />)
+
+    await user.click(screen.getByRole("button", { name: "Contact" }))
+
+    expect(
+      screen.getByTitle("Offline mode: sending messages is disabled")
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText("Connect to Wi-Fi to send a message.")
+    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled()
   })
 })

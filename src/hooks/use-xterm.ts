@@ -4,6 +4,7 @@ import { Terminal, type ITheme } from "@xterm/xterm"
 
 import { musicEngine } from "@/lib/music/engine"
 import { getTrack } from "@/lib/music/tracks"
+import { isWifiConnected } from "@/lib/system/network"
 import type { ResolvedTheme } from "@/lib/system/theme"
 import type {
   TerminalEffect,
@@ -19,6 +20,7 @@ import {
 } from "@/lib/terminal/spectrum-tui"
 import { useMusicPlaybackStore } from "@/store/music-playback"
 import { useMusicStore } from "@/store/music"
+import { useSettingsStore } from "@/store/settings"
 import { useTerminalStore } from "@/store/terminal"
 
 type UseXtermOptions = {
@@ -144,12 +146,15 @@ export function useXterm({
 
     let tui: SpectrumTuiSession | null = null
 
+    const readWifiConnected = () => isWifiConnected(useSettingsStore.getState())
+
     const readMusic = (): SpectrumTuiMusic => {
       const music = useMusicStore.getState()
       const playback = useMusicPlaybackStore.getState()
       const track = music.currentId ? getTrack(music.currentId) : undefined
       return {
         active: music.active,
+        wifiConnected: readWifiConnected(),
         status: playback.status,
         currentTime: playback.currentTime,
         duration: playback.duration,
@@ -179,9 +184,17 @@ export function useXterm({
         subscribe: (listener) => {
           const unsubscribeMusic = useMusicStore.subscribe(listener)
           const unsubscribePlayback = useMusicPlaybackStore.subscribe(listener)
+          let lastWifiConnected = readWifiConnected()
+          const unsubscribeSettings = useSettingsStore.subscribe(() => {
+            const nextWifiConnected = readWifiConnected()
+            if (nextWifiConnected === lastWifiConnected) return
+            lastWifiConnected = nextWifiConnected
+            listener()
+          })
           return () => {
             unsubscribeMusic()
             unsubscribePlayback()
+            unsubscribeSettings()
           }
         },
         onControl: (control) => {

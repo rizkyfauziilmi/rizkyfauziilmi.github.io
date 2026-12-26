@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
-import { APPS, type AppId } from "@/lib/window/apps"
+import { getAppDefinition, type AppId } from "@/lib/window/apps"
 import {
   clampMoveRect,
   clampRect,
@@ -142,7 +142,7 @@ export const useWindowStore = create<WindowStore>()(
       snapPreview: null,
 
       openWindow: (appId) => {
-        const app = APPS.find((candidate) => candidate.id === appId)
+        const app = getAppDefinition(appId)
         if (!app) return
         if (appId === "music") useMusicStore.getState().activate()
         if (app.instanceMode === "single") {

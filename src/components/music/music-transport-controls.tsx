@@ -10,6 +10,7 @@ import {
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { useWifiConnected } from "@/hooks/use-wifi-connected"
 import type { RepeatMode } from "@/lib/music/queue"
 import { cn } from "@/lib/utils"
 import { useMusicPlaybackStore } from "@/store/music-playback"
@@ -42,13 +43,19 @@ export function MusicTransportControls({
   const repeat = useMusicStore((state) => state.repeat)
   const toggleShuffle = useMusicStore((state) => state.toggleShuffle)
   const cycleRepeat = useMusicStore((state) => state.cycleRepeat)
+  const wifiConnected = useWifiConnected()
 
-  const active = status === "playing" || status === "loading"
+  const active = wifiConnected && (status === "playing" || status === "loading")
+  const playbackDisabled = !wifiConnected
+  const disabledTitle = playbackDisabled
+    ? "Connect to Wi-Fi to play"
+    : undefined
   const secondarySize =
     size === "lg" ? "icon-lg" : size === "sm" ? "icon-sm" : "icon"
   const playSize =
     size === "lg" ? "icon-lg" : size === "sm" ? "icon" : "icon-lg"
-  const PlayIcon = status === "loading" ? LoaderCircle : active ? Pause : Play
+  const PlayIcon =
+    active && status === "loading" ? LoaderCircle : active ? Pause : Play
 
   return (
     <div
@@ -73,6 +80,8 @@ export function MusicTransportControls({
         size={secondarySize}
         shape="circle"
         aria-label="Previous track"
+        disabled={playbackDisabled}
+        title={disabledTitle}
         onClick={previous}
       >
         <SkipBack />
@@ -82,11 +91,15 @@ export function MusicTransportControls({
         size={playSize}
         shape="circle"
         aria-label={active ? "Pause" : "Play"}
+        disabled={playbackDisabled}
+        title={disabledTitle}
         onClick={togglePlay}
         className={cn(size === "lg" && "size-11")}
       >
         <PlayIcon
-          className={cn(status === "loading" && "motion-safe:animate-spin")}
+          className={cn(
+            active && status === "loading" && "motion-safe:animate-spin"
+          )}
         />
       </Button>
       <Button
@@ -94,6 +107,8 @@ export function MusicTransportControls({
         size={secondarySize}
         shape="circle"
         aria-label="Next track"
+        disabled={playbackDisabled}
+        title={disabledTitle}
         onClick={next}
       >
         <SkipForward />

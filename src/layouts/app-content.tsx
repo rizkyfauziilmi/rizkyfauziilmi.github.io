@@ -2,8 +2,11 @@ import * as React from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { X } from "lucide-react"
 
+import { AppOfflineFallback } from "@/components/app-offline-fallback"
 import { ErrorFallback } from "@/components/error-fallback"
+import { WifiGate } from "@/components/wifi-gate"
 import { Spinner } from "@/components/ui/spinner"
+import { getAppDefinition, type AppId } from "@/lib/window/apps"
 import { useWindowStore, type AppWindow } from "@/store/windows"
 
 const TerminalApp = React.lazy(() =>
@@ -48,12 +51,62 @@ const SettingsApp = React.lazy(() =>
   }))
 )
 
+const BrowserOffline = React.lazy(() =>
+  import("@/features/browser/components/pages/browser-offline").then(
+    (module) => ({
+      default: module.BrowserOffline,
+    })
+  )
+)
+
+const LibraryOffline = React.lazy(() =>
+  import("@/features/library/components/library-offline").then((module) => ({
+    default: module.LibraryOffline,
+  }))
+)
+
+const MusicOffline = React.lazy(() =>
+  import("@/features/music/components/music-offline").then((module) => ({
+    default: module.MusicOffline,
+  }))
+)
+
+type AppOfflineProps = {
+  windowId: string
+}
+
+const APP_OFFLINE_VIEWS: Partial<
+  Record<AppId, React.LazyExoticComponent<React.ComponentType<AppOfflineProps>>>
+> = {
+  browser: BrowserOffline,
+  library: LibraryOffline,
+  music: MusicOffline,
+}
+
 function appFallback(label: string) {
   return (
     <div className="flex h-full items-center justify-center gap-2 bg-inset font-mono text-xs text-muted-foreground">
       <Spinner aria-hidden="true" className="size-3.5" />
       Loading {label}...
     </div>
+  )
+}
+
+function offlineFallback() {
+  return (
+    <div className="flex h-full items-center justify-center bg-background">
+      <Spinner aria-hidden="true" className="size-4 text-muted-foreground" />
+    </div>
+  )
+}
+
+function renderOfflineView(win: AppWindow, label: string) {
+  const OfflineView = APP_OFFLINE_VIEWS[win.appId]
+  if (!OfflineView) return <AppOfflineFallback label={label} />
+  return (
+    <React.Suspense fallback={offlineFallback()}>
+      <OfflineView windowId={win.id} />
+    </React.Suspense>
   )
 }
 
@@ -94,9 +147,23 @@ function renderAppView(
   label: string,
   content: React.ReactNode
 ) {
+  const app = getAppDefinition(win.appId)
+  const view = (
+    <React.Suspense fallback={appFallback(label)}>{content}</React.Suspense>
+  )
+
   return (
     <AppErrorBoundary win={win}>
-      <React.Suspense fallback={appFallback(label)}>{content}</React.Suspense>
+      {app?.needWifi ? (
+        <WifiGate
+          appId={win.appId}
+          fallback={renderOfflineView(win, app.label)}
+        >
+          {view}
+        </WifiGate>
+      ) : (
+        view
+      )}
     </AppErrorBoundary>
   )
 }

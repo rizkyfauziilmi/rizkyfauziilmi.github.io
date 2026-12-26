@@ -2,9 +2,11 @@ import {
   DEFAULT_WIFI_NETWORK_ID,
   WIFI_NETWORKS,
   canConnectWifi,
+  getConnectedWifiNetworkId,
   getWifiConnectionStatus,
   getWifiLatency,
   getWifiNetwork,
+  isWifiConnected,
   isWifiPassword,
 } from "@/lib/system/network"
 
@@ -72,5 +74,26 @@ describe("wifi networks", () => {
     expect(
       getWifiConnectionStatus({ wifi: true, wifiNetworkId: "kyranet" })
     ).toBe("Connected to KyraNet")
+  })
+
+  it("resolves a connected network only when Wi-Fi is on and known", () => {
+    expect(
+      getConnectedWifiNetworkId({ wifi: true, wifiNetworkId: "kyranet" })
+    ).toBe("kyranet")
+    expect(
+      getConnectedWifiNetworkId({ wifi: false, wifiNetworkId: "kyranet" })
+    ).toBeNull()
+    expect(
+      getConnectedWifiNetworkId({ wifi: true, wifiNetworkId: null })
+    ).toBeNull()
+    expect(
+      getConnectedWifiNetworkId({ wifi: true, wifiNetworkId: "unknown" })
+    ).toBeNull()
+
+    expect(isWifiConnected({ wifi: true, wifiNetworkId: "kyranet" })).toBe(true)
+    expect(isWifiConnected({ wifi: true, wifiNetworkId: null })).toBe(false)
+    expect(isWifiConnected({ wifi: false, wifiNetworkId: "kyranet" })).toBe(
+      false
+    )
   })
 })

@@ -15,7 +15,7 @@ import {
   resolveBrowserUrl,
   type SiteFilters,
 } from "@/lib/browser/browser"
-import { getWifiLatency } from "@/lib/system/network"
+import { getConnectedWifiNetworkId, getWifiLatency } from "@/lib/system/network"
 import { PROJECT_SITES } from "@/lib/browser/projects"
 import { useBrowserStore, type BrowserSession } from "@/store/browser"
 import { useSettingsStore } from "@/store/settings"
@@ -28,6 +28,8 @@ type BrowserWorkspaceProps = {
   windowId: string
   session: BrowserSession
   networkId: string | null
+  /** Forces the offline page regardless of captured per-tab network snapshots. */
+  forceOffline?: boolean
 }
 
 /**
@@ -39,6 +41,7 @@ export function BrowserWorkspace({
   windowId,
   session,
   networkId,
+  forceOffline = false,
 }: BrowserWorkspaceProps) {
   const navigate = useBrowserStore((state) => state.navigate)
   const replace = useBrowserStore((state) => state.replace)
@@ -53,12 +56,13 @@ export function BrowserWorkspace({
   const tabLoad = activeTab ? loads?.[activeTab.id] : undefined
   // Each tab keeps the network captured when its page loaded, so Wi-Fi changes apply only on reload or navigation.
   const tabNetworkId = tabLoad ? tabLoad.networkId : networkId
-  const online = tabNetworkId !== null
+  const online = !forceOffline && tabNetworkId !== null
   const revision = tabLoad?.revision ?? 0
   const pageCached = useBrowserStore((state) =>
     Boolean(state.visitedPages[windowId]?.[target.url])
   )
-  const delayMs = !pageCached && online ? getWifiLatency(tabNetworkId) : 0
+  const delayMs =
+    !forceOffline && !pageCached && online ? getWifiLatency(tabNetworkId) : 0
   const loading = useSyntheticLoad(
     `${activeTab?.id ?? ""}:${target.url}:${revision}:${tabNetworkId ?? "offline"}`,
     delayMs,
@@ -165,8 +169,7 @@ export function BrowserApp({ windowId }: BrowserAppProps) {
   const session = useBrowserStore((state) => state.sessions[windowId])
   const ensureSession = useBrowserStore((state) => state.ensureSession)
   const ensureLoads = useBrowserStore((state) => state.ensureLoads)
-  const wifi = useSettingsStore((state) => state.wifi)
-  const wifiNetworkId = useSettingsStore((state) => state.wifiNetworkId)
+  const networkId = useSettingsStore(getConnectedWifiNetworkId)
 
   React.useEffect(() => {
     if (!session) {
@@ -184,7 +187,7 @@ export function BrowserApp({ windowId }: BrowserAppProps) {
     <BrowserWorkspace
       windowId={windowId}
       session={session}
-      networkId={wifi ? wifiNetworkId : null}
+      networkId={networkId}
     />
   )
 }

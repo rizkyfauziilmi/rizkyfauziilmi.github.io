@@ -5,6 +5,7 @@ import { MailContact } from "@/features/mail/components/mail-contact"
 import { MailList } from "@/features/mail/components/mail-list"
 import { MailRail } from "@/features/mail/components/mail-rail"
 import { MailReader } from "@/features/mail/components/mail-reader"
+import { useWifiConnected } from "@/hooks/use-wifi-connected"
 import {
   countTrashedMessages,
   countUnreadMessages,
@@ -33,6 +34,8 @@ export function MailApp() {
   const toggleStar = useMailStore((state) => state.toggleStar)
   const trashMessage = useMailStore((state) => state.trashMessage)
   const restoreMessage = useMailStore((state) => state.restoreMessage)
+  const wifiConnected = useWifiConnected()
+  const offline = !wifiConnected
 
   const mailState = React.useMemo<MailState>(
     () => ({ readIds, starredIds, trashedIds }),
@@ -98,7 +101,7 @@ export function MailApp() {
   const selectMessage = (id: string) => {
     setSelectedId(id)
     setCompactPane("reader")
-    if (!mailState.readIds.includes(id)) {
+    if (wifiConnected && !mailState.readIds.includes(id)) {
       markRead(id)
     }
   }
@@ -148,7 +151,7 @@ export function MailApp() {
 
       {folder === "contact" ? (
         <div className="min-h-0 min-w-0 flex-1">
-          <MailContact />
+          <MailContact offline={offline} />
         </div>
       ) : (
         <>
@@ -164,6 +167,7 @@ export function MailApp() {
               messages={visibleMessages}
               selectedId={selectedId}
               mailState={mailState}
+              offline={offline}
               onQueryChange={updateQuery}
               onSelect={selectMessage}
             />
@@ -177,6 +181,7 @@ export function MailApp() {
           >
             <MailReader
               message={selectedMessage}
+              offline={offline}
               read={
                 selectedMessage
                   ? mailState.readIds.includes(selectedMessage.id)

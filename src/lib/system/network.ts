@@ -93,14 +93,33 @@ export function canConnectWifi(
   return !network.passwordHash || unlockedWifiIds.includes(network.id)
 }
 
+type WifiConnectionState = {
+  wifi: boolean
+  wifiNetworkId: string | null
+}
+
+/**
+ * Returns the active network id only when Wi-Fi is enabled and the id exists
+ * in the catalog; otherwise returns `null`.
+ */
+export function getConnectedWifiNetworkId({
+  wifi,
+  wifiNetworkId,
+}: WifiConnectionState): string | null {
+  if (!wifi) return null
+  return getWifiNetwork(wifiNetworkId)?.id ?? null
+}
+
+/** Whether the simulated device has an active, known Wi-Fi connection. */
+export function isWifiConnected(state: WifiConnectionState): boolean {
+  return getConnectedWifiNetworkId(state) !== null
+}
+
 /** User-facing Wi-Fi connection summary shared by Settings and Control Center. */
 export function getWifiConnectionStatus({
   wifi,
   wifiNetworkId,
-}: {
-  wifi: boolean
-  wifiNetworkId: string | null
-}) {
+}: WifiConnectionState) {
   if (!wifi) return "Wi-Fi is off"
   const network = getWifiNetwork(wifiNetworkId)
   return network ? `Connected to ${network.name}` : "Not connected"

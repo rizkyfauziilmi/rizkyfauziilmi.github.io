@@ -1,6 +1,8 @@
 import { Gmail } from "@ridemountainpig/svgl-react"
+import { WifiOff } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -23,16 +25,32 @@ import { CONTACT_EMAIL } from "@/features/mail/lib/contact"
 import { CONTACT_PLATFORM_LIST } from "@/lib/mail/platforms"
 import { USER } from "@/lib/session/profile"
 
+type MailContactProps = {
+  offline: boolean
+}
+
 /** Contact view with profile links, email shortcut, and the message form. */
-export function MailContact() {
+export function MailContact({ offline }: MailContactProps) {
   return (
     <div className="h-full min-h-0 overflow-y-auto bg-background">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-6">
         <header className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
-            <p className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
-              Contact
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+                Contact
+              </p>
+              {offline && (
+                <Badge
+                  variant="outline"
+                  title="Offline mode: sending messages is disabled"
+                  className="h-5 gap-1 px-1.5 text-[10px] font-normal text-muted-foreground"
+                >
+                  <WifiOff aria-hidden="true" className="size-3 text-rose" />
+                  Offline
+                </Badge>
+              )}
+            </div>
             <h2 className="font-heading text-xl font-semibold tracking-tight sm:text-2xl">
               Get in touch
             </h2>

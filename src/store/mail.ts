@@ -2,6 +2,8 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
 import { createInitialMailState, type MailState } from "@/lib/mail/mail"
+import { isWifiConnected } from "@/lib/system/network"
+import { useSettingsStore } from "@/store/settings"
 import { createPersistStorage } from "@/store/storage"
 
 type MailStore = MailState & {
@@ -24,48 +26,63 @@ function removeId(ids: string[], id: string) {
   return ids.includes(id) ? ids.filter((value) => value !== id) : ids
 }
 
+const mailboxOffline = () => !isWifiConnected(useSettingsStore.getState())
+
 /**
  * Persists read, starred, and trashed message ids across windows and sessions.
  * Local mailbox state survives lock/logout/shutdown while seed data stays static.
+ * Mutations require Wi-Fi connectivity; offline Mail is cached read-only.
  */
 export const useMailStore = create<MailStore>()(
   persist(
     (set) => ({
       ...createInitialMailState(),
 
-      markRead: (id) =>
+      markRead: (id) => {
+        if (mailboxOffline()) return
         set((state) => ({
           readIds: addId(state.readIds, id),
-        })),
+        }))
+      },
 
-      markUnread: (id) =>
+      markUnread: (id) => {
+        if (mailboxOffline()) return
         set((state) => ({
           readIds: removeId(state.readIds, id),
-        })),
+        }))
+      },
 
-      toggleRead: (id) =>
+      toggleRead: (id) => {
+        if (mailboxOffline()) return
         set((state) => ({
           readIds: state.readIds.includes(id)
             ? state.readIds.filter((value) => value !== id)
             : [...state.readIds, id],
-        })),
+        }))
+      },
 
-      toggleStar: (id) =>
+      toggleStar: (id) => {
+        if (mailboxOffline()) return
         set((state) => ({
           starredIds: state.starredIds.includes(id)
             ? state.starredIds.filter((value) => value !== id)
             : [...state.starredIds, id],
-        })),
+        }))
+      },
 
-      trashMessage: (id) =>
+      trashMessage: (id) => {
+        if (mailboxOffline()) return
         set((state) => ({
           trashedIds: addId(state.trashedIds, id),
-        })),
+        }))
+      },
 
-      restoreMessage: (id) =>
+      restoreMessage: (id) => {
+        if (mailboxOffline()) return
         set((state) => ({
           trashedIds: removeId(state.trashedIds, id),
-        })),
+        }))
+      },
 
       reset: () => set(createInitialMailState()),
     }),

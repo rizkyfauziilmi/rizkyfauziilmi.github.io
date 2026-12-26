@@ -2,6 +2,7 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
 import { KSE_HOME_URL } from "@/lib/browser/browser"
+import { getConnectedWifiNetworkId } from "@/lib/system/network"
 import { useSettingsStore } from "@/store/settings"
 import { createPersistStorage } from "@/store/storage"
 
@@ -79,8 +80,7 @@ function nextTabNumber(tabs: BrowserTab[]): number {
 }
 
 function currentNetworkId(): string | null {
-  const { wifi, wifiNetworkId } = useSettingsStore.getState()
-  return wifi ? wifiNetworkId : null
+  return getConnectedWifiNetworkId(useSettingsStore.getState())
 }
 
 function nextLoad(

@@ -6,6 +6,7 @@ import { MusicStatus } from "@/features/top-bar/components/status/music-status"
 import { TRACKS } from "@/lib/music/tracks"
 import { useMusicPlaybackStore } from "@/store/music-playback"
 import { useMusicStore } from "@/store/music"
+import { useSettingsStore } from "@/store/settings"
 import { useWindowStore } from "@/store/windows"
 
 const track = TRACKS[0]
@@ -136,5 +137,48 @@ describe("MusicStatus", () => {
     useMusicStore.setState({ active: true, currentId: "missing" })
     const { container } = render(<MusicStatus />)
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it("stays in the tray while offline with disabled playback and a notice", async () => {
+    const user = userEvent.setup()
+    useMusicStore.setState({ active: true, currentId: track.id })
+    useMusicPlaybackStore.setState({ status: "playing" })
+    useSettingsStore.setState({ wifi: false, wifiNetworkId: null })
+    const { container } = render(<MusicStatus />)
+    const button = screen.getByRole("button", {
+      name: `Now playing: ${track.title} by ${track.artist}`,
+    })
+    expect(button).toHaveAttribute(
+      "title",
+      `${track.title} — ${track.artist} · Offline`
+    )
+    expect(button.querySelector(".lucide-wifi-off")).not.toBeNull()
+    expect(container.querySelector('[data-slot="music-eq"]')).toHaveAttribute(
+      "data-playing",
+      "false"
+    )
+
+    await user.click(button)
+    expect(await screen.findByText("Offline · paused")).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        "Connect to Wi-Fi from Control Center to start playback."
+      )
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Previous track" })
+    ).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Play" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Next track" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Show Music" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Exit Music" })).toBeEnabled()
+    expect(useMusicPlaybackStore.getState().status).toBe("playing")
+
+    act(() => {
+      useSettingsStore.setState({ wifi: true, wifiNetworkId: "kyranet" })
+    })
+    expect(button.querySelector(".lucide-music")).not.toBeNull()
+    expect(screen.queryByText("Offline · paused")).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Pause" })).toBeEnabled()
   })
 })

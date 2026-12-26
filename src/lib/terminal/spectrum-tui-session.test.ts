@@ -6,6 +6,7 @@ import {
 import {
   SPECTRUM_TUI_ENTER,
   SPECTRUM_TUI_LEAVE,
+  SPECTRUM_TUI_OFFLINE_MESSAGE,
   spectrumTuiBarCount,
 } from "@/lib/terminal/spectrum-tui"
 
@@ -87,6 +88,7 @@ function makeTrackMusic(
 ): SpectrumTuiMusic {
   return {
     active: true,
+    wifiConnected: true,
     status: "playing",
     currentTime: 42,
     duration: 135,
@@ -116,6 +118,7 @@ function makeHarness(
     gain: 1,
     music: options.music ?? {
       active: false,
+      wifiConnected: true,
       status: "paused" as const,
       currentTime: 0,
       duration: 0,
@@ -273,6 +276,78 @@ describe("SpectrumTuiSession", () => {
     session.handleInput("q")
     expect(onControl).toHaveBeenCalledTimes(cases.length)
     expect(harness.onExit).toHaveBeenCalledTimes(1)
+  })
+
+  it("blocks playback controls offline with feedback and resumes after reconnect", () => {
+    const harness = makeHarness({
+      music: makeTrackMusic({
+        wifiConnected: false,
+        status: "paused",
+        currentTime: 12,
+      }),
+      graph: graph(),
+    })
+    const { session, state, onControl, onExit } = harness
+    session.start()
+
+    expect(audioMotionMock.instances).toHaveLength(0)
+    expect(stripAnsi(harness.data())).toContain("OFFLINE")
+    expect(stripAnsi(harness.data())).toContain("Midnight Study")
+    expect(stripAnsi(harness.data())).toContain(
+      "Wi-Fi offline — playback unavailable"
+    )
+
+    for (const key of [" ", "n", "p", "\x1b[D", "\x1b[C"]) {
+      session.handleInput(key)
+    }
+    expect(onControl).not.toHaveBeenCalled()
+    expect(stripAnsi(harness.data())).toContain(SPECTRUM_TUI_OFFLINE_MESSAGE)
+
+    // Volume, mode, and shuffle changes remain available while offline.
+    for (const [key, action] of [
+      ["\x1b[A", "volume-up"],
+      ["\x1b[B", "volume-down"],
+      ["r", "cycle-repeat"],
+      ["s", "toggle-shuffle"],
+    ] as const) {
+      session.handleInput(key)
+      expect(onControl).toHaveBeenLastCalledWith(action)
+    }
+
+    // Reconnecting clears the offline state and re-enables playback controls.
+    state.music = makeTrackMusic({ status: "paused" })
+    harness.emit()
+    expect(audioMotionMock.instances).toHaveLength(1)
+    expect(harness.lastPlain()).toContain("PAUSED")
+    session.handleInput(" ")
+    expect(onControl).toHaveBeenLastCalledWith("toggle-play")
+
+    // Quitting remains available offline as well.
+    state.music = { ...state.music, wifiConnected: false }
+    harness.emit()
+    session.handleInput("q")
+    expect(onExit).toHaveBeenCalledTimes(1)
+  })
+
+  it("shows an offline idle prompt when no track is active", () => {
+    const harness = makeHarness({
+      music: {
+        active: false,
+        wifiConnected: false,
+        status: "paused",
+        currentTime: 0,
+        duration: 0,
+        playerVolume: 80,
+        repeat: "off",
+        shuffle: false,
+        track: null,
+      },
+    })
+    harness.session.start()
+    expect(stripAnsi(harness.data())).toContain("OFFLINE")
+    expect(stripAnsi(harness.data())).toContain(
+      "Wi-Fi offline — playback unavailable."
+    )
   })
 
   it("attaches headless audioMotion, reacts to pause, mute, and track changes", () => {

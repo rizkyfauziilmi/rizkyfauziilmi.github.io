@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react"
+import { act, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { ContactForm } from "@/features/mail/components/contact-form"
 import { CONTACT_EMAIL } from "@/features/mail/lib/contact"
+import { useSettingsStore } from "@/store/settings"
 
 describe("ContactForm", () => {
   it("validates required fields and email format", async () => {
@@ -62,5 +63,24 @@ describe("ContactForm", () => {
         "Opens your default email app with the message prefilled."
       )
     ).toBeInTheDocument()
+  })
+
+  it("disables sending while offline and restores after reconnect", () => {
+    useSettingsStore.setState({ wifi: false, wifiNetworkId: null })
+    render(<ContactForm />)
+
+    const send = screen.getByRole("button", { name: "Send message" })
+    expect(send).toBeDisabled()
+    expect(send).toHaveAttribute("title", "Connect to Wi-Fi to send a message")
+    expect(screen.getByText("Offline mode")).toBeInTheDocument()
+    expect(
+      screen.getByText("Connect to Wi-Fi to send a message.")
+    ).toBeInTheDocument()
+
+    act(() => {
+      useSettingsStore.setState({ wifi: true, wifiNetworkId: "kyranet" })
+    })
+    expect(screen.queryByText("Offline mode")).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled()
   })
 })

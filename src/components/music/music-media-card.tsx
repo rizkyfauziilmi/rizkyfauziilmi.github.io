@@ -1,9 +1,13 @@
+import { WifiOff } from "lucide-react"
+
 import { MusicArtwork } from "@/components/music/music-artwork"
 import { MusicEqualizerBars } from "@/components/music/music-equalizer-bars"
 import { MusicSeekSlider } from "@/components/music/music-seek-slider"
 import { MusicTransportControls } from "@/components/music/music-transport-controls"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { useWifiConnected } from "@/hooks/use-wifi-connected"
 import { formatMusicTime } from "@/lib/music/format"
 import { getTrack } from "@/lib/music/tracks"
 import { useMusicPlaybackStore } from "@/store/music-playback"
@@ -17,10 +21,12 @@ export function MusicMediaCard() {
   const currentTime = useMusicPlaybackStore((state) => state.currentTime)
   const duration = useMusicPlaybackStore((state) => state.duration)
   const status = useMusicPlaybackStore((state) => state.status)
+  const wifiConnected = useWifiConnected()
   const track = getTrack(currentId)
 
   if (!track || !sessionActive) return null
-  const playing = status === "playing" || status === "loading"
+  const playing =
+    wifiConnected && (status === "playing" || status === "loading")
   const total = duration > 0 ? duration : track.duration
   const openMusic = () => useWindowStore.getState().openOrFocusApp("music")
 
@@ -50,6 +56,16 @@ export function MusicMediaCard() {
           </div>
           <MusicEqualizerBars playing={playing} className="text-primary" />
         </div>
+
+        {!wifiConnected && (
+          <Alert className="border-rose/25 bg-rose/5 px-2.5 py-2">
+            <WifiOff aria-hidden="true" className="text-rose" />
+            <AlertTitle className="text-xs">Offline · paused</AlertTitle>
+            <AlertDescription className="text-[11px]">
+              Connect to Wi-Fi from Control Center to start playback.
+            </AlertDescription>
+          </Alert>
+        )}
 
         <MusicSeekSlider showTimes={false} />
 

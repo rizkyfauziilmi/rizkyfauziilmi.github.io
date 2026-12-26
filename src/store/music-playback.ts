@@ -4,7 +4,9 @@ import { musicEngine } from "@/lib/music/engine"
 import { getNextTrackId, getPreviousTrackId } from "@/lib/music/queue"
 import { clampPosition, type MusicState } from "@/lib/music/state"
 import { getTrack, TRACK_IDS } from "@/lib/music/tracks"
+import { isWifiConnected } from "@/lib/system/network"
 import { useMusicStore } from "@/store/music"
+import { useSettingsStore } from "@/store/settings"
 
 /** Transient playback status shown by controls, OSD, and the Music app. */
 export type MusicPlaybackStatus = "paused" | "loading" | "playing" | "error"
@@ -37,6 +39,11 @@ type MusicPlaybackStore = {
 
 /** Monotonic token so stale play() resolutions cannot overwrite newer state. */
 let playRequest = 0
+
+/** Music needs Wi-Fi; playback actions are no-ops while disconnected. */
+function canPlayMusic(): boolean {
+  return isWifiConnected(useSettingsStore.getState())
+}
 
 function initialPlaybackSnapshot() {
   const music = useMusicStore.getState()
@@ -127,6 +134,7 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
     },
 
     play: () => {
+      if (!canPlayMusic()) return
       const music = useMusicStore.getState()
       const track = getTrack(music.currentId)
       if (!track) return
@@ -183,6 +191,7 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
     },
 
     playTrack: (id) => {
+      if (!canPlayMusic()) return
       const track = getTrack(id)
       if (!track) return
       useMusicStore.getState().setCurrentTrack(id, 0)
@@ -201,6 +210,7 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
     },
 
     next: () => {
+      if (!canPlayMusic()) return
       const music = useMusicStore.getState()
       const target = resolveNextTrack(music)
       if (!target) {
@@ -212,6 +222,7 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
     },
 
     previous: () => {
+      if (!canPlayMusic()) return
       const music = useMusicStore.getState()
       const track = getTrack(music.currentId)
       const engineTime = musicEngine.getCurrentTime()
@@ -250,6 +261,10 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
     },
 
     handleEnded: () => {
+      if (!canPlayMusic()) {
+        stopAtEnd()
+        return
+      }
       const music = useMusicStore.getState()
       if (music.repeat === "full") {
         replayCurrent()

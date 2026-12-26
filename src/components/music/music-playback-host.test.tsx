@@ -153,6 +153,42 @@ describe("MusicPlaybackHost", () => {
     )
   })
 
+  it("pauses active playback when Wi-Fi disconnects", () => {
+    render(<MusicPlaybackHost />)
+    engineMock.pause.mockClear()
+    act(() => {
+      engineMock.getCurrentTime.mockReturnValue(10)
+      useMusicPlaybackStore.setState({ status: "playing", currentTime: 10 })
+    })
+
+    act(() => {
+      useSettingsStore.setState({ wifi: false, wifiNetworkId: null })
+    })
+    expect(engineMock.pause).toHaveBeenCalledTimes(1)
+    expect(useMusicPlaybackStore.getState().status).toBe("paused")
+    expect(useMusicStore.getState().position).toBe(10)
+
+    act(() => {
+      useSettingsStore.setState({ wifi: true, wifiNetworkId: "kyranet" })
+    })
+    act(() => {
+      useMusicPlaybackStore.setState({ status: "loading" })
+    })
+    act(() => {
+      useSettingsStore.setState({ wifi: false, wifiNetworkId: null })
+    })
+    expect(engineMock.pause).toHaveBeenCalledTimes(2)
+
+    act(() => {
+      useSettingsStore.setState({ wifi: true, wifiNetworkId: "kyranet" })
+      useMusicPlaybackStore.setState({ status: "paused" })
+    })
+    act(() => {
+      useSettingsStore.setState({ wifi: false, wifiNetworkId: null })
+    })
+    expect(engineMock.pause).toHaveBeenCalledTimes(2)
+  })
+
   it("pauses, detaches listeners, and disposes on unmount", () => {
     const { unmount } = render(<MusicPlaybackHost />)
     engineMock.getCurrentTime.mockReturnValue(33)

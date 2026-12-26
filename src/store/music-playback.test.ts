@@ -4,6 +4,7 @@ import {
   useMusicPlaybackStore,
 } from "@/store/music-playback"
 import { useMusicStore } from "@/store/music"
+import { useSettingsStore } from "@/store/settings"
 import { TRACKS, TRACK_IDS } from "@/lib/music/tracks"
 
 const engineMock = vi.hoisted(() => ({
@@ -705,6 +706,55 @@ describe("useMusicPlaybackStore", () => {
       currentTime: 0,
     })
     expect(useMusicStore.getState().position).toBe(0)
+  })
+
+  it("blocks playback actions while Wi-Fi is disconnected", () => {
+    useSettingsStore.setState({ wifi: false, wifiNetworkId: null })
+    useMusicStore.setState({
+      queue: [first.id, second.id],
+      currentId: first.id,
+      position: 5,
+      active: true,
+    })
+    useMusicPlaybackStore.setState({
+      status: "paused",
+      currentTime: 5,
+      duration: first.duration,
+    })
+
+    const playback = useMusicPlaybackStore.getState()
+    playback.play()
+    playback.playTrack(second.id)
+    playback.togglePlay()
+    playback.next()
+    playback.previous()
+
+    expect(engineMock.play).not.toHaveBeenCalled()
+    expect(useMusicStore.getState().currentId).toBe(first.id)
+    expect(useMusicPlaybackStore.getState()).toMatchObject({
+      status: "paused",
+      currentTime: 5,
+    })
+
+    // Natural endings stop at the end instead of advancing while offline.
+    useMusicPlaybackStore.setState({
+      status: "playing",
+      currentTime: first.duration,
+    })
+    useMusicPlaybackStore.getState().handleEnded()
+    expect(useMusicPlaybackStore.getState()).toMatchObject({
+      status: "paused",
+      currentTime: 0,
+    })
+    expect(useMusicStore.getState().position).toBe(0)
+
+    // Pausing an already-playing track still works offline.
+    useMusicStore.setState({ position: 5 })
+    engineMock.getCurrentTime.mockReturnValue(20)
+    useMusicPlaybackStore.setState({ status: "playing", currentTime: 20 })
+    useMusicPlaybackStore.getState().togglePlay()
+    expect(useMusicPlaybackStore.getState().status).toBe("paused")
+    expect(useMusicStore.getState().position).toBe(20)
   })
 
   it("reports engine errors and persists positions", async () => {

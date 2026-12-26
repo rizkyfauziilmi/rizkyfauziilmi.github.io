@@ -192,6 +192,50 @@ describe("spectrum TUI", () => {
     expect(fullPlain[18]).toContain("▆")
   })
 
+  it("renders offline status, feedback notices, and offline control hints", () => {
+    const offline = renderSpectrumTui(view({ status: "offline" }))
+    expect(stripAnsi(offline[0])).toContain("OFFLINE")
+    expect(offline[0]).toContain("\x1b[1;31m")
+    expect(stripAnsi(offline[22])).toContain(
+      "Wi-Fi offline — playback unavailable"
+    )
+    expect(stripAnsi(offline[23])).toContain(
+      "Wi-Fi offline · ↑/↓ vol · r repeat · s shuffle · q quit"
+    )
+
+    const noticed = renderSpectrumTui(
+      view({ status: "offline", notice: "Connect from Control Center." })
+    )
+    expect(stripAnsi(noticed[22])).toContain("Connect from Control Center.")
+
+    const idleOffline = renderSpectrumTui(
+      view({
+        status: "offline",
+        trackTitle: undefined,
+        trackArtist: undefined,
+        timeLabel: undefined,
+      })
+    )
+    expect(stripAnsi(idleOffline[1])).toContain(
+      "Wi-Fi offline — playback unavailable."
+    )
+
+    const medium = renderSpectrumTui(
+      view({ status: "offline", cols: 64, rows: 12, levels: [] })
+    )
+    expect(stripAnsi(medium[11])).toContain(
+      "Wi-Fi offline · ↑/↓ vol · r/s mode · q quit"
+    )
+
+    const compact = renderSpectrumTui(
+      view({ status: "offline", cols: 36, rows: 12, levels: [] })
+    )
+    expect(stripAnsi(compact[11])).toContain("Offline · q quit")
+    for (const row of compact) {
+      expect(visibleWidth(row)).toBe(36)
+    }
+  })
+
   it("shows media indicators and responsive control hints", () => {
     const wide = renderSpectrumTui(
       view({ volume: 85, repeat: "full", shuffle: true })

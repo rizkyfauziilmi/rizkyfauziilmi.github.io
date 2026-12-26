@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 
+import { useSettingsStore } from "@/store/settings"
 import { useWindowStore } from "@/store/windows"
 
 const mailMock = vi.hoisted(() => ({ shouldThrow: false }))
@@ -41,8 +42,23 @@ vi.mock("@/features/music/components/music-app", () => ({
 vi.mock("@/features/settings/components/settings-app", () => ({
   SettingsApp: () => <p>settings-app</p>,
 }))
+vi.mock("@/features/browser/components/pages/browser-offline", () => ({
+  BrowserOffline: ({ windowId }: { windowId: string }) => (
+    <p>{`browser-offline:${windowId}`}</p>
+  ),
+}))
+vi.mock("@/features/library/components/library-offline", () => ({
+  LibraryOffline: ({ windowId }: { windowId: string }) => (
+    <p>{`library-offline:${windowId}`}</p>
+  ),
+}))
+vi.mock("@/features/music/components/music-offline", () => ({
+  MusicOffline: ({ windowId }: { windowId: string }) => (
+    <p>{`music-offline:${windowId}`}</p>
+  ),
+}))
 
-import type { AppId } from "@/lib/window/apps"
+import { getAppDefinition, type AppId } from "@/lib/window/apps"
 import { renderAppContent } from "@/layouts/app-content"
 import type { AppWindow } from "@/store/windows"
 
@@ -147,5 +163,66 @@ describe("renderAppContent", () => {
     expect(useWindowStore.getState().windows).toEqual({})
 
     consoleError.mockRestore()
+  })
+
+  it("renders each gated app's own offline view while Wi-Fi is disconnected", async () => {
+    useSettingsStore.setState({ wifi: false, wifiNetworkId: null })
+
+    const library = render(renderAppContent(makeWindow("library"), false))
+    expect(
+      await screen.findByText("library-offline:window-1")
+    ).toBeInTheDocument()
+    expect(screen.queryByText("library:window-1")).not.toBeInTheDocument()
+    expect(screen.queryByText(/Loading library/)).not.toBeInTheDocument()
+    library.unmount()
+
+    const music = render(renderAppContent(makeWindow("music"), false))
+    expect(
+      await screen.findByText("music-offline:window-1")
+    ).toBeInTheDocument()
+    expect(screen.queryByText("music-app")).not.toBeInTheDocument()
+    music.unmount()
+
+    render(renderAppContent(makeWindow("browser"), false))
+    expect(
+      await screen.findByText("browser-offline:window-1")
+    ).toBeInTheDocument()
+    expect(screen.queryByText("browser:window-1")).not.toBeInTheDocument()
+  })
+
+  it("keeps non-Wi-Fi apps available offline and restores gated content on reconnect", async () => {
+    useSettingsStore.setState({ wifi: false, wifiNetworkId: null })
+    const mail = render(renderAppContent(makeWindow("mail"), false))
+    expect(await screen.findByText("mail-app")).toBeInTheDocument()
+    mail.unmount()
+
+    render(renderAppContent(makeWindow("library"), false))
+    expect(
+      await screen.findByText("library-offline:window-1")
+    ).toBeInTheDocument()
+
+    act(() => {
+      useSettingsStore.setState({ wifi: true, wifiNetworkId: "kyranet" })
+    })
+    expect(await screen.findByText("library:window-1")).toBeInTheDocument()
+    expect(
+      screen.queryByText("library-offline:window-1")
+    ).not.toBeInTheDocument()
+  })
+
+  it("falls back to a generic offline notice when a needWifi app has no view", async () => {
+    useSettingsStore.setState({ wifi: false, wifiNetworkId: null })
+    const mail = getAppDefinition("mail")!
+    mail.needWifi = true
+    try {
+      render(renderAppContent(makeWindow("mail"), false))
+      expect(await screen.findByText("Wi-Fi required")).toBeInTheDocument()
+      expect(
+        screen.getByText(/Mail needs a Wi-Fi connection to open/)
+      ).toBeInTheDocument()
+      expect(screen.queryByText("mail-app")).not.toBeInTheDocument()
+    } finally {
+      mail.needWifi = false
+    }
   })
 })

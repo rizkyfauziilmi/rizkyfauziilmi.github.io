@@ -47,10 +47,11 @@
 - **Browser (KSE)** — Simulates a search browser with tabs, project pages, and offline error pages.
 - **Browser extras** — Adds fake latency, an offline Snake game, and playful search actions.
 - **Code** — Provides a virtual editor with file explorer, syntax highlighting, and integrated terminals.
-- **Terminal** — Runs an interactive shell with persistent sessions, skill files, and a live audio spectrum TUI.
-- **Mail** — Simulates an inbox with search, message actions, and basic contact form.
-- **Library** — Keeps a personal reading journal with search, sorting, and book details.
-- **Music** — Plays global lofi music with live spectrum, queue controls, and system-wide integration.
+- **Terminal** — Runs an interactive shell with persistent sessions, skill files, and a live audio spectrum TUI that pauses with clear feedback while Wi-Fi is offline.
+- **Mail** — Simulates an inbox with search, message actions, and basic contact form; stays open offline in cached read-only mode with an Offline badge and disabled mailbox actions.
+- **Library** — Keeps a personal reading journal with search, sorting, and book details, gated behind Wi-Fi with its own offline view.
+- **Music** — Plays global lofi music with live spectrum, queue controls, and system-wide integration; stays in the tray while offline with disabled playback controls and a signal-lost offline view.
+- **Wi-Fi app gate** — Browser, Library, and Music declare `needWifi` in the app catalog and show their own offline UI when Wi-Fi is off or disconnected; reconnecting restores their state.
 - **Onboarding & session** — Guides first visits through creating a password, choosing a theme, and optionally connecting Wi-Fi, then secures the desktop with a password lock screen, optional WebAuthn fingerprint unlock, password changes, configurable auto-lock, logout, and shutdown.
 - **Crash isolation** — Isolates feature app, terminal pane, and desktop shell render errors with retry and recovery actions.
 - **Pending** — Plans Finder and mobile support.
@@ -103,15 +104,16 @@ src/
     markdown-preview.tsx  shared sanitized Markdown renderer (project README + Code preview)
     terminal-surface.tsx  shared xterm surface (Terminal window + Code terminal panel)
     error-fallback.tsx    shared crash fallback with retry and optional action
+    wifi-gate.tsx         shared needWifi gating logic with per-app offline fallback
     music/           shared music artwork, playback bars, seek/transport, media card, playback host
     ui/              shadcn/Base UI primitives (presentational, reusable)
   features/          feature UI, hooks, and local domain logic
-    browser/         KSE fake browser: shell, pages (with integrated error page), search, project, shared components; lib/ (readme, snake), hooks/ (project README, synthetic load)
+    browser/         KSE fake browser: shell, pages (with integrated error page and offline view), search, project, shared components; lib/ (readme, snake), hooks/ (project README, synthetic load)
     code/            virtual IDE: explorer, tabs, highlighted file viewer, Markdown preview, Shiki highlighter, terminal panel
     dock/            dock rendering, items, visibility; lib/dock
-    library/         reading journal with shelf rail, catalog, covers, ratings, and book detail
+    library/         reading journal with shelf rail, catalog, covers, ratings, book detail, and offline view
     mail/            simulated inbox rail, list, reader, contact view, and contact form; lib/contact validation
-    music/           track list, footer media player, queue sidebar, and compact sheet panel
+    music/           track list, footer media player, queue sidebar, compact sheet panel, and offline view
     onboarding/      first-visit password, theme, and Wi-Fi onboarding flow
     osd/             unified setting-change and Now Playing OSD
     session/         lock, logout, shutdown, auto-lock, session actions host (screens, actions components)
@@ -120,7 +122,7 @@ src/
     theme/           night light, brightness
     top-bar/         top bar with status and control-center components (quick settings using the shared Wi-Fi panel)
     window-manager/  window layer, drag/resize/restore hooks; lib/resize-config
-  hooks/             shared hooks (`use-mobile`, `use-xterm`, `use-theme`, `use-terminal-host`, `use-battery`, `use-fingerprint-support`, `use-wallpaper-url`, `use-wallpaper-slideshow`, `use-night-light-schedule`, `use-countdown`)
+  hooks/             shared hooks (`use-mobile`, `use-xterm`, `use-theme`, `use-terminal-host`, `use-battery`, `use-fingerprint-support`, `use-wifi-connected`, `use-wallpaper-url`, `use-wallpaper-slideshow`, `use-night-light-schedule`, `use-countdown`)
   layouts/           desktop shell composition and lazy app content registry
   lib/               framework-free domain logic shared across features and stores
     browser/         browser, projects
