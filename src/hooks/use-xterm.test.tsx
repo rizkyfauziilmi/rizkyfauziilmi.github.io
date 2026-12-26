@@ -13,6 +13,7 @@ import { USER } from "@/lib/session/profile"
 import type { TerminalEffect } from "@/lib/terminal/terminal-shell"
 import { useMusicPlaybackStore } from "@/store/music-playback"
 import { useMusicStore } from "@/store/music"
+import { useSettingsStore } from "@/store/settings"
 import { useTerminalStore } from "@/store/terminal"
 
 const engineMock = vi.hoisted(() => ({
@@ -450,6 +451,146 @@ describe("useXterm", () => {
       useTerminalStore.getState().sessions["term-tui"]?.activeTui
     ).toBeNull()
     restored.unmount()
+  })
+
+  it("launches and resumes spectrum offline in OFFLINE mode", () => {
+    mockFonts()
+    mockResizeObserver()
+    useSettingsStore.setState({ wifi: false, wifiNetworkId: null })
+    useMusicStore.setState({
+      active: false,
+      currentId: TRACKS[0].id,
+      queue: TRACKS.map((track) => track.id),
+    })
+    const onEffect = vi.fn()
+    const { unmount } = render(
+      <Host
+        windowId="term-offline-tui"
+        username={USER.username}
+        focused={false}
+        onEffect={onEffect}
+      />
+    )
+    const terminal = xtermMock.terminals[0]
+    const writesBefore = terminal.write.mock.calls.length
+
+    act(() => {
+      terminal.dataHandler?.("spectrum\r")
+    })
+    const writes = terminal.write.mock.calls
+      .slice(writesBefore)
+      .map((call) => call[0] as string)
+      .join("")
+    expect(writes).toContain("\x1b[?1049h")
+    expect(writes).toContain("KSE AUDIO SPECTRUM")
+    expect(writes).toContain("OFFLINE")
+    expect(
+      useTerminalStore.getState().sessions["term-offline-tui"]?.activeTui
+    ).toBe("spectrum")
+
+    // Playback keys show feedback offline instead of reaching the engine.
+    const feedbackBefore = terminal.write.mock.calls.length
+    act(() => {
+      terminal.dataHandler?.(" ")
+    })
+    const feedback = terminal.write.mock.calls
+      .slice(feedbackBefore)
+      .map((call) => call[0] as string)
+      .join("")
+    expect(feedback).toContain("Wi-Fi offline")
+    expect(engineMock.play).not.toHaveBeenCalled()
+    unmount()
+
+    useTerminalStore.setState({
+      sessions: {
+        ...useTerminalStore.getState().sessions,
+      },
+    })
+    useTerminalStore.getState().setActiveTui("term-offline-tui", "spectrum")
+    const restored = render(
+      <Host
+        windowId="term-offline-tui"
+        username={USER.username}
+        focused={false}
+        onEffect={onEffect}
+      />
+    )
+    const restoredTerminal = xtermMock.terminals[1]
+    const restoredWrites = restoredTerminal.write.mock.calls
+      .map((call) => call[0] as string)
+      .join("")
+    expect(restoredWrites).toContain("\x1b[?1049h")
+    expect(restoredWrites).toContain("OFFLINE")
+    expect(
+      useTerminalStore.getState().sessions["term-offline-tui"]?.activeTui
+    ).toBe("spectrum")
+
+    act(() => {
+      useSettingsStore.setState({ wifi: true, wifiNetworkId: "kyranet" })
+    })
+    act(() => {
+      restoredTerminal.dataHandler?.(" ")
+    })
+    expect(engineMock.play).toHaveBeenCalled()
+    restored.unmount()
+  })
+
+  it("keeps an open spectrum TUI offline with feedback until reconnect", () => {
+    mockFonts()
+    mockResizeObserver()
+    useMusicStore.setState({
+      active: false,
+      currentId: TRACKS[0].id,
+      queue: TRACKS.map((track) => track.id),
+    })
+    const { unmount } = render(
+      <Host
+        windowId="term-offline-session"
+        username={USER.username}
+        focused={false}
+        onEffect={vi.fn()}
+      />
+    )
+    const terminal = xtermMock.terminals[0]
+    act(() => {
+      terminal.dataHandler?.("spectrum\r")
+    })
+
+    act(() => {
+      useSettingsStore.setState({ wifi: false, wifiNetworkId: null })
+    })
+    const offlineWrites = terminal.write.mock.calls
+      .slice(-2)
+      .map((call) => call[0] as string)
+      .join("")
+    expect(offlineWrites).toContain("OFFLINE")
+
+    const writesBefore = terminal.write.mock.calls.length
+    act(() => {
+      terminal.dataHandler?.(" ")
+    })
+    const feedback = terminal.write.mock.calls
+      .slice(writesBefore)
+      .map((call) => call[0] as string)
+      .join("")
+    expect(feedback).toContain("Wi-Fi offline")
+    expect(engineMock.play).not.toHaveBeenCalled()
+
+    act(() => {
+      useSettingsStore.setState({ wifi: true, wifiNetworkId: "kyranet" })
+    })
+    act(() => {
+      terminal.dataHandler?.(" ")
+    })
+    expect(engineMock.play).toHaveBeenCalled()
+
+    act(() => {
+      terminal.dataHandler?.("q")
+    })
+    expect(
+      useTerminalStore.getState().sessions["term-offline-session"]?.activeTui
+    ).toBeNull()
+    unmount()
   })
 
   it("wires spectrum media controls to playback and music stores", () => {

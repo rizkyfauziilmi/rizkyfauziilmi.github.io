@@ -1,4 +1,4 @@
-import { Inbox, Search, X } from "lucide-react"
+import { Inbox, Search, WifiOff, X } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import {
@@ -45,6 +45,7 @@ type MailListProps = {
   messages: MailMessage[]
   selectedId: string | null
   mailState: MailState
+  offline: boolean
   onQueryChange: (query: string) => void
   onSelect: (id: string) => void
 }
@@ -56,6 +57,7 @@ export function MailList({
   messages,
   selectedId,
   mailState,
+  offline,
   onQueryChange,
   onSelect,
 }: MailListProps) {
@@ -71,12 +73,24 @@ export function MailList({
           <h2 className="truncate text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             {label}
           </h2>
-          <Badge
-            variant="secondary"
-            className="h-5 min-w-5 justify-center px-1.5 text-[10px] font-normal tabular-nums"
-          >
-            {messages.length}
-          </Badge>
+          <div className="flex shrink-0 items-center gap-1">
+            {offline && (
+              <Badge
+                variant="outline"
+                title="Offline mode: mailbox actions are disabled"
+                className="h-5 gap-1 px-1.5 text-[10px] font-normal text-muted-foreground"
+              >
+                <WifiOff aria-hidden="true" className="size-3 text-rose" />
+                Offline
+              </Badge>
+            )}
+            <Badge
+              variant="secondary"
+              className="h-5 min-w-5 justify-center px-1.5 text-[10px] font-normal tabular-nums"
+            >
+              {messages.length}
+            </Badge>
+          </div>
         </div>
         <InputGroup className="h-8">
           <InputGroupAddon align="inline-start">

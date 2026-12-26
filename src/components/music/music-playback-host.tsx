@@ -1,5 +1,6 @@
 import * as React from "react"
 
+import { useWifiConnected } from "@/hooks/use-wifi-connected"
 import { musicEngine } from "@/lib/music/engine"
 import { effectiveVolumeGain } from "@/lib/music/volume"
 import { useMusicPlaybackStore } from "@/store/music-playback"
@@ -17,6 +18,7 @@ export const MUSIC_POSITION_SAVE_MS = 5000
 export function MusicPlaybackHost() {
   const systemVolume = useSettingsStore((state) => state.volume)
   const playerVolume = useMusicStore((state) => state.playerVolume)
+  const wifiConnected = useWifiConnected()
 
   React.useEffect(() => {
     useMusicPlaybackStore.getState().initialize()
@@ -49,6 +51,14 @@ export function MusicPlaybackHost() {
   React.useEffect(() => {
     musicEngine.setGain(effectiveVolumeGain(systemVolume, playerVolume))
   }, [systemVolume, playerVolume])
+
+  React.useEffect(() => {
+    if (wifiConnected) return
+    const playback = useMusicPlaybackStore.getState()
+    if (playback.status === "playing" || playback.status === "loading") {
+      playback.pause()
+    }
+  }, [wifiConnected])
 
   return null
 }

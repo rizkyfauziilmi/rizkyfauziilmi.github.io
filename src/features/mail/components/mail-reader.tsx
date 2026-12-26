@@ -6,8 +6,11 @@ import {
   RotateCcw,
   Star,
   Trash2,
+  WifiOff,
 } from "lucide-react"
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -29,8 +32,11 @@ import type { MailMessage } from "@/lib/mail/mail-data"
 import { MAIL_PLATFORMS } from "@/lib/mail/platforms"
 import { cn } from "@/lib/utils"
 
+const OFFLINE_ACTION_TITLE = "Connect to Wi-Fi to use this action"
+
 type MailReaderProps = {
   message: MailMessage | null
+  offline: boolean
   read: boolean
   starred: boolean
   trashed: boolean
@@ -44,6 +50,7 @@ type MailReaderProps = {
 /** Reading pane for a message, with folder actions and the account card. */
 export function MailReader({
   message,
+  offline,
   read,
   starred,
   trashed,
@@ -91,8 +98,15 @@ export function MailReader({
             variant="ghost"
             size="icon-sm"
             onClick={onToggleRead}
+            disabled={offline}
             aria-label={read ? "Mark as unread" : "Mark as read"}
-            title={read ? "Mark as unread" : "Mark as read"}
+            title={
+              offline
+                ? OFFLINE_ACTION_TITLE
+                : read
+                  ? "Mark as unread"
+                  : "Mark as read"
+            }
           >
             {read ? (
               <Mail aria-hidden="true" />
@@ -105,9 +119,16 @@ export function MailReader({
             variant="ghost"
             size="icon-sm"
             onClick={onToggleStar}
+            disabled={offline}
             aria-label={starred ? "Unstar message" : "Star message"}
             aria-pressed={starred}
-            title={starred ? "Unstar message" : "Star message"}
+            title={
+              offline
+                ? OFFLINE_ACTION_TITLE
+                : starred
+                  ? "Unstar message"
+                  : "Star message"
+            }
           >
             <Star
               aria-hidden="true"
@@ -120,8 +141,9 @@ export function MailReader({
               variant="ghost"
               size="icon-sm"
               onClick={onRestore}
+              disabled={offline}
               aria-label="Restore message"
-              title="Restore message"
+              title={offline ? OFFLINE_ACTION_TITLE : "Restore message"}
             >
               <RotateCcw aria-hidden="true" />
             </Button>
@@ -131,14 +153,38 @@ export function MailReader({
               variant="ghost"
               size="icon-sm"
               onClick={onTrash}
+              disabled={offline}
               aria-label="Move to trash"
-              title="Move to trash"
+              title={offline ? OFFLINE_ACTION_TITLE : "Move to trash"}
             >
               <Trash2 aria-hidden="true" />
             </Button>
           )}
         </div>
+        {offline && (
+          <Badge
+            variant="outline"
+            title="Offline mode: mailbox actions are disabled"
+            className="h-5 gap-1 px-1.5 text-[10px] font-normal text-muted-foreground"
+          >
+            <WifiOff aria-hidden="true" className="size-3 text-rose" />
+            Offline
+          </Badge>
+        )}
       </div>
+
+      {offline && (
+        <div className="shrink-0 border-b border-border/70 p-2.5">
+          <Alert className="border-rose/25 bg-rose/5 px-2.5 py-2">
+            <WifiOff aria-hidden="true" className="text-rose" />
+            <AlertTitle className="text-xs">Offline mode</AlertTitle>
+            <AlertDescription className="text-[11px]">
+              Cached messages stay readable, but read, star, and trash actions
+              are disabled until Wi-Fi reconnects.
+            </AlertDescription>
+          </Alert>
+        </div>
+      )}
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 p-4 sm:p-5">

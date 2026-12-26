@@ -10,6 +10,7 @@ import { MusicTransportControls } from "@/components/music/music-transport-contr
 import { TRACKS } from "@/lib/music/tracks"
 import { useMusicPlaybackStore } from "@/store/music-playback"
 import { useMusicStore } from "@/store/music"
+import { useSettingsStore } from "@/store/settings"
 import { useWindowStore } from "@/store/windows"
 
 const engineMock = vi.hoisted(() => ({
@@ -335,6 +336,34 @@ describe("MusicTransportControls", () => {
     expect(engineMock.play).toHaveBeenCalledWith(track.src, 0)
   })
 
+  it("disables playback controls while offline but keeps modes available", async () => {
+    const user = userEvent.setup()
+    setupStore()
+    useSettingsStore.setState({ wifi: false, wifiNetworkId: null })
+    render(<MusicTransportControls />)
+
+    const play = screen.getByRole("button", { name: "Play" })
+    expect(play).toBeDisabled()
+    expect(play).toHaveAttribute("title", "Connect to Wi-Fi to play")
+    expect(
+      screen.getByRole("button", { name: "Previous track" })
+    ).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Next track" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Shuffle" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Enable loop" })).toBeEnabled()
+
+    await user.click(screen.getByRole("button", { name: "Shuffle" }))
+    expect(useMusicStore.getState().shuffle).toBe(true)
+    expect(engineMock.play).not.toHaveBeenCalled()
+
+    act(() => {
+      useSettingsStore.setState({ wifi: true, wifiNetworkId: "kyranet" })
+    })
+    expect(screen.getByRole("button", { name: "Play" })).toBeEnabled()
+    await user.click(screen.getByRole("button", { name: "Play" }))
+    expect(engineMock.play).toHaveBeenCalledWith(track.src, 0)
+  })
+
   it("shows pause/loading states and hides modes when requested", async () => {
     const user = userEvent.setup()
     setupStore()
@@ -482,5 +511,33 @@ describe("MusicMediaCard", () => {
     useMusicStore.setState({ active: true, currentId: "missing" })
     const { container } = render(<MusicMediaCard />)
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it("stays visible while offline with a notice and disabled playback", () => {
+    useSettingsStore.setState({ wifi: false, wifiNetworkId: null })
+    const { container } = render(<MusicMediaCard />)
+
+    expect(screen.getByText(track.title)).toBeInTheDocument()
+    expect(screen.getByText("Offline · paused")).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        "Connect to Wi-Fi from Control Center to start playback."
+      )
+    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Play" })).toBeDisabled()
+    expect(
+      screen.getByRole("button", { name: "Previous track" })
+    ).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Next track" })).toBeDisabled()
+    expect(container.querySelector('[data-slot="music-eq"]')).toHaveAttribute(
+      "data-playing",
+      "false"
+    )
+
+    act(() => {
+      useSettingsStore.setState({ wifi: true, wifiNetworkId: "kyranet" })
+    })
+    expect(screen.queryByText("Offline · paused")).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Play" })).toBeEnabled()
   })
 })

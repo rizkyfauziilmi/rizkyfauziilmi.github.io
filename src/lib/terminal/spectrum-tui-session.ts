@@ -24,6 +24,7 @@ import {
   renderSpectrumTuiFrame,
   SPECTRUM_TUI_ENTER,
   SPECTRUM_TUI_LEAVE,
+  SPECTRUM_TUI_OFFLINE_MESSAGE,
   spectrumTuiBarCount,
   type SpectrumTuiControl,
   type SpectrumTuiStatus,
@@ -35,6 +36,7 @@ export type SpectrumTuiPlaybackStatus =
 /** Music snapshot consumed by the spectrum TUI. */
 export type SpectrumTuiMusic = {
   active: boolean
+  wifiConnected: boolean
   status: SpectrumTuiPlaybackStatus
   currentTime: number
   duration: number
@@ -66,6 +68,14 @@ type PendingFrame = {
   full: boolean
 }
 
+const OFFLINE_BLOCKED_CONTROLS = new Set<SpectrumTuiControl>([
+  "toggle-play",
+  "next",
+  "previous",
+  "seek-backward",
+  "seek-forward",
+])
+
 function sameGraph(a: MusicAudioGraph, b: MusicAudioGraph): boolean {
   return a.context === b.context && a.source === b.source
 }
@@ -90,6 +100,7 @@ export class SpectrumTuiSession {
   private inFlight = false
   private inFlightRows: string[] | null = null
   private pending: PendingFrame | null = null
+  private notice: string | null = null
   private writeToken = 0
 
   constructor(options: SpectrumTuiSessionOptions) {
@@ -105,6 +116,7 @@ export class SpectrumTuiSession {
     this.inFlight = false
     this.inFlightRows = null
     this.pending = null
+    this.notice = null
     this.options.write(SPECTRUM_TUI_ENTER)
     this.unsubscribe = this.options.subscribe(() => this.sync())
     this.sync()
@@ -117,6 +129,14 @@ export class SpectrumTuiSession {
     if (!action) return
     if (action === "exit") {
       this.exit()
+      return
+    }
+    if (
+      !this.options.getMusic().wifiConnected &&
+      OFFLINE_BLOCKED_CONTROLS.has(action)
+    ) {
+      this.notice = SPECTRUM_TUI_OFFLINE_MESSAGE
+      this.queueRender()
       return
     }
     this.options.onControl(action)
@@ -175,7 +195,12 @@ export class SpectrumTuiSession {
 
     this.reduced = this.options.isReducedMotion()
     const music = this.options.getMusic()
-    const shouldAnalyze = !this.reduced && music.active && music.track !== null
+    if (music.wifiConnected) this.notice = null
+    const shouldAnalyze =
+      !this.reduced &&
+      music.wifiConnected &&
+      music.active &&
+      music.track !== null
     const graph = shouldAnalyze ? this.options.getAudioGraph() : null
     this.syncAnalyzer(graph)
 
@@ -256,6 +281,7 @@ export class SpectrumTuiSession {
   }
 
   private currentStatus(music: SpectrumTuiMusic): SpectrumTuiStatus {
+    if (!music.wifiConnected) return "offline"
     if (this.reduced) return "reduced"
     if (!this.analyzer || !music.active || !music.track) return "idle"
     if (music.status === "playing" || music.status === "loading") {
@@ -269,8 +295,12 @@ export class SpectrumTuiSession {
     const { cols, rows } = this.options.getSize()
     const music = this.options.getMusic()
     const status = this.currentStatus(music)
+    const offline = status === "offline"
     const hasAudio = this.analyzer !== null || status === "reduced"
-    const track = music.active && hasAudio ? music.track : null
+    const track =
+      music.active && (hasAudio || (offline && music.track !== null))
+        ? music.track
+        : null
     const duration =
       music.duration > 0 ? music.duration : (track?.duration ?? 0)
     const currentTime = Math.min(Math.max(0, music.currentTime), duration)
@@ -289,6 +319,7 @@ export class SpectrumTuiSession {
       volume: music.playerVolume,
       repeat: music.repeat,
       shuffle: music.shuffle,
+      notice: offline ? (this.notice ?? undefined) : undefined,
     })
   }
 

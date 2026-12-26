@@ -12,6 +12,9 @@ export const SPECTRUM_TUI_MIN_ROWS = 12
 export const SPECTRUM_TUI_SEEK_STEP_SECONDS = 5
 /** Player volume percentage changed by each volume key press. */
 export const SPECTRUM_TUI_VOLUME_STEP = 5
+/** Footer feedback when playback keys are pressed while Wi-Fi is offline. */
+export const SPECTRUM_TUI_OFFLINE_MESSAGE =
+  "Wi-Fi offline — connect from Control Center to play"
 
 const RESET = "\x1b[0m"
 const BLOCKS = [" ", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"]
@@ -19,12 +22,14 @@ const STATUS_LABELS = {
   playing: "PLAYING",
   paused: "PAUSED",
   idle: "IDLE",
+  offline: "OFFLINE",
   reduced: "STATIC",
 } as const
 const STATUS_COLORS = {
   playing: "32",
   paused: "33",
   idle: "2",
+  offline: "1;31",
   reduced: "2",
 } as const
 
@@ -58,6 +63,8 @@ export type SpectrumTuiView = {
   volume?: number
   repeat?: RepeatMode
   shuffle?: boolean
+  /** One-shot offline feedback shown instead of the default offline hint. */
+  notice?: string
 }
 
 const tone = (code: string, text: string) => `\x1b[${code}m${text}${RESET}`
@@ -193,6 +200,9 @@ function renderChartRow(
 }
 
 function footerHint(view: SpectrumTuiView, hasTrack: boolean): string {
+  if (view.status === "offline") {
+    return view.notice ?? "Wi-Fi offline — playback unavailable"
+  }
   if (view.status === "reduced") return "Reduced motion: live spectrum off"
   if (view.status === "idle" && !hasTrack) return "waiting for Music playback"
   const parts: string[] = []
@@ -204,7 +214,14 @@ function footerHint(view: SpectrumTuiView, hasTrack: boolean): string {
   return parts.length > 0 ? parts.join(" · ") : "q / Esc / Ctrl+C quit"
 }
 
-function controlsHint(cols: number): string {
+function controlsHint(cols: number, offline: boolean): string {
+  if (offline) {
+    if (cols >= 80) {
+      return "Wi-Fi offline · ↑/↓ vol · r repeat · s shuffle · q quit"
+    }
+    if (cols >= 64) return "Wi-Fi offline · ↑/↓ vol · r/s mode · q quit"
+    return "Offline · q quit"
+  }
   if (cols >= 80) {
     return "Space play · n/p track · ←/→ seek · ↑/↓ vol · r repeat · s shuffle · q quit"
   }
@@ -240,7 +257,10 @@ export function renderSpectrumTui(view: SpectrumTuiView): string[] {
     .join(" — ")
   const hasTrack = trackName.length > 0
   const trackLine =
-    trackName || "No audio playing — press Space to play or open Music."
+    trackName ||
+    (view.status === "offline"
+      ? "Wi-Fi offline — playback unavailable."
+      : "No audio playing — press Space to play or open Music.")
   const trackTone = hasTrack ? "1" : "2"
   screen[1] = styledPair(
     cols,
@@ -272,7 +292,13 @@ export function renderSpectrumTui(view: SpectrumTuiView): string[] {
     SPECTRUM_RANGE_LABEL,
     "2"
   )
-  screen[rows - 1] = styledPair(cols, controlsHint(cols), "2", "", "2")
+  screen[rows - 1] = styledPair(
+    cols,
+    controlsHint(cols, view.status === "offline"),
+    "2",
+    "",
+    "2"
+  )
   return screen
 }
 

@@ -1,5 +1,6 @@
 import { createInitialMailState } from "@/lib/mail/mail"
 import { useMailStore } from "@/store/mail"
+import { useSettingsStore } from "@/store/settings"
 
 describe("useMailStore", () => {
   it("marks messages read and unread without duplicating ids", () => {
@@ -70,5 +71,36 @@ describe("useMailStore", () => {
       trashedIds: ["instagram-profile"],
     })
     expect(persisted).not.toHaveProperty("markRead")
+  })
+})
+
+describe("useMailStore offline guards", () => {
+  it("ignores mailbox mutations without Wi-Fi and applies them after reconnect", () => {
+    useMailStore.getState().trashMessage("github-welcome")
+    useSettingsStore.setState({ wifi: false, wifiNetworkId: null })
+    const before = useMailStore.getState()
+
+    before.markRead("linkedin-welcome")
+    before.markUnread("github-security")
+    before.toggleRead("github-security")
+    before.toggleStar("github-welcome")
+    before.trashMessage("instagram-welcome")
+    before.restoreMessage("github-welcome")
+
+    const afterOffline = useMailStore.getState()
+    expect(afterOffline.readIds).toEqual(before.readIds)
+    expect(afterOffline.starredIds).toEqual(before.starredIds)
+    expect(afterOffline.trashedIds).toEqual(before.trashedIds)
+
+    // Wi-Fi on without a connected network is still offline.
+    useSettingsStore.setState({ wifi: true, wifiNetworkId: null })
+    useMailStore.getState().trashMessage("instagram-welcome")
+    expect(useMailStore.getState().trashedIds).toEqual(before.trashedIds)
+
+    useSettingsStore.setState({ wifi: true, wifiNetworkId: "kyranet" })
+    useMailStore.getState().restoreMessage("github-welcome")
+    useMailStore.getState().markRead("linkedin-welcome")
+    expect(useMailStore.getState().trashedIds).toEqual([])
+    expect(useMailStore.getState().readIds).toContain("linkedin-welcome")
   })
 })
