@@ -415,6 +415,11 @@ describe("SettingsApp", () => {
     expect(cover).toHaveAttribute("aria-pressed", "true")
     expect(stretch).toHaveAttribute("aria-pressed", "false")
 
+    for (const name of ["Cover", "Contain", "Stretch", "Center", "Tile"]) {
+      const button = screen.getByRole("button", { name })
+      expect(button.querySelector("svg")).toHaveAttribute("aria-hidden", "true")
+    }
+
     await user.click(stretch)
     expect(useWallpapersStore.getState().fit).toBe("stretch")
     expect(stretch).toHaveAttribute("aria-pressed", "true")
@@ -439,7 +444,7 @@ describe("SettingsApp", () => {
     ).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "15s" })).toBeDisabled()
     expect(screen.getByRole("button", { name: "30s" })).toBeDisabled()
-    expect(screen.getByRole("timer")).toHaveTextContent("Off")
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument()
 
     await act(async () => {
       useWallpapersStore.setState({
@@ -452,7 +457,7 @@ describe("SettingsApp", () => {
       screen.getByText("Upload at least 2 wallpapers to enable slideshow.")
     ).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "1m" })).toBeDisabled()
-    expect(screen.getByRole("timer")).toHaveTextContent("Off")
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument()
 
     await act(async () => {
       useWallpapersStore.setState({
@@ -493,7 +498,7 @@ describe("SettingsApp", () => {
       slideshowEnabled: false,
       nextSlideAt: null,
     })
-    expect(screen.getByRole("timer")).toHaveTextContent("Off")
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument()
   })
 })
 

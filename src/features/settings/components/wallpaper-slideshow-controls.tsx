@@ -29,9 +29,8 @@ export function WallpaperSlideshowControls({
   const canEnable = canRunSlideshow(userWallpaperCount)
   const active = enabled && canEnable
   const remaining = useCountdown(active ? nextSlideAt : null)
-  const countdown = !active
-    ? "Off"
-    : nextSlideAt === null || remaining === null
+  const countdown =
+    nextSlideAt === null || remaining === null
       ? "Starting..."
       : `Next wallpaper in ${formatSlideshowCountdown(remaining)}`
 
@@ -74,14 +73,16 @@ export function WallpaperSlideshowControls({
             </Toggle>
           ))}
         </div>
-        <span
-          role="timer"
-          aria-live="off"
-          aria-label="Slideshow countdown"
-          className="text-xs text-muted-foreground tabular-nums"
-        >
-          {countdown}
-        </span>
+        {active && (
+          <span
+            role="timer"
+            aria-live="off"
+            aria-label="Slideshow countdown"
+            className="text-xs text-muted-foreground tabular-nums"
+          >
+            {countdown}
+          </span>
+        )}
       </div>
     </SettingsSection>
   )
