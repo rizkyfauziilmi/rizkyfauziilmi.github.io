@@ -79,6 +79,11 @@ describe("Music window and playback lifecycle", () => {
 
   it("stops playback and resets the queue when quitting Music", () => {
     useWindowStore.getState().openOrFocusApp("music")
+    useWindowStore.getState().openWindow("finder")
+    const finder = Object.values(useWindowStore.getState().windows).find(
+      (win) => win.appId === "finder"
+    )!
+    const finderBefore = { ...finder }
     useMusicStore.setState({
       queue: [second.id],
       currentId: second.id,
@@ -95,6 +100,10 @@ describe("Music window and playback lifecycle", () => {
 
     useWindowStore.getState().quitApp("music")
     expect(windowsForMusic()).toHaveLength(0)
+    expect(useWindowStore.getState().windows).toEqual({
+      [finder.id]: finderBefore,
+    })
+    expect(useWindowStore.getState().focusedId).toBe(finder.id)
     expect(engineMock.pause).toHaveBeenCalled()
     expect(useMusicPlaybackStore.getState()).toMatchObject({
       status: "paused",
@@ -111,6 +120,62 @@ describe("Music window and playback lifecycle", () => {
       repeat: "off",
       playerVolume: 35,
     })
+  })
+
+  it("closes every Music window and refocuses the top remaining window", () => {
+    useWindowStore.getState().openWindow("finder")
+    const finder = Object.values(useWindowStore.getState().windows).find(
+      (win) => win.appId === "finder"
+    )!
+    useWindowStore.getState().openWindow("browser")
+    useWindowStore.getState().openOrFocusApp("music")
+    useWindowStore.getState().openWindow("music")
+    const browser = Object.values(useWindowStore.getState().windows).find(
+      (win) => win.appId === "browser"
+    )!
+    expect(windowsForMusic()).toHaveLength(2)
+
+    useWindowStore.getState().quitApp("music")
+    expect(windowsForMusic()).toHaveLength(0)
+    expect(useWindowStore.getState().windows[finder.id]).toBeDefined()
+    expect(useWindowStore.getState().windows[browser.id]).toBeDefined()
+    expect(useWindowStore.getState().focusedId).toBe(browser.id)
+  })
+
+  it("stops playback when quitting Music without any window", () => {
+    useMusicStore.setState({
+      active: true,
+      queue: [second.id],
+      currentId: second.id,
+      position: 42,
+      shuffle: true,
+      repeat: "all",
+      playerVolume: 35,
+    })
+    useMusicPlaybackStore.setState({
+      status: "playing",
+      currentTime: 42,
+      duration: second.duration,
+    })
+
+    useWindowStore.getState().quitApp("music")
+    expect(engineMock.pause).toHaveBeenCalled()
+    expect(useMusicPlaybackStore.getState()).toMatchObject({
+      status: "paused",
+      currentTime: 0,
+      duration: first.duration,
+      error: null,
+    })
+    expect(useMusicStore.getState()).toMatchObject({
+      active: false,
+      queue: TRACK_IDS,
+      currentId: TRACK_IDS[0],
+      position: 0,
+      shuffle: false,
+      repeat: "off",
+      playerVolume: 35,
+    })
+    expect(useWindowStore.getState().windows).toEqual({})
   })
 
   it("pauses on lock while preserving position and resets on logout/shutdown", () => {
