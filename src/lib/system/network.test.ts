@@ -2,6 +2,7 @@ import {
   DEFAULT_WIFI_NETWORK_ID,
   WIFI_NETWORKS,
   canConnectWifi,
+  getWifiConnectionStatus,
   getWifiLatency,
   getWifiNetwork,
   isWifiPassword,
@@ -56,5 +57,20 @@ describe("wifi networks", () => {
     expect(canConnectWifi(open, [])).toBe(true)
     expect(canConnectWifi(locked, [])).toBe(false)
     expect(canConnectWifi(locked, ["quiz-master"])).toBe(true)
+  })
+
+  it("summarizes the Wi-Fi connection status for settings and control center", () => {
+    expect(
+      getWifiConnectionStatus({ wifi: false, wifiNetworkId: "kyranet" })
+    ).toBe("Wi-Fi is off")
+    expect(getWifiConnectionStatus({ wifi: true, wifiNetworkId: null })).toBe(
+      "Not connected"
+    )
+    expect(
+      getWifiConnectionStatus({ wifi: true, wifiNetworkId: "unknown" })
+    ).toBe("Not connected")
+    expect(
+      getWifiConnectionStatus({ wifi: true, wifiNetworkId: "kyranet" })
+    ).toBe("Connected to KyraNet")
   })
 })

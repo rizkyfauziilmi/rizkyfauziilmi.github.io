@@ -43,7 +43,7 @@
 - **Desktop shell** — Provides a desktop workspace with wallpaper, top bar, dock, and window management.
 - **Control center** — Offers quick controls for network, appearance, audio, power, system status, and a single-instance Settings window.
 - **Theme & OSD** — Supports light, dark, and system themes with night light, brightness, and setting notifications.
-- **Settings** — Opens the single-instance Settings window with a collapsible icon sidebar, Appearance controls (Light/Dark previews, built-in/system wallpapers, OPFS user wallpapers with upload/select/delete, fit modes, and slideshow controls), plus Display & Sound controls for brightness, Night Light strength/color temperature with live preview and scheduling, system volume, and Music player volume while Music is active.
+- **Settings** — Opens the single-instance Settings window with a collapsible icon sidebar, Appearance controls (Light/Dark previews, built-in/system wallpapers, OPFS user wallpapers with upload/select/delete, fit modes, and slideshow controls), Display & Sound controls for brightness, Night Light strength/color temperature with live preview and scheduling, system volume, and Music player volume while Music is active, and Network controls for Wi-Fi (shared with Control Center), simulated Bluetooth with an empty device state, and Airplane Mode.
 - **Browser (KSE)** — Simulates a search browser with tabs, project pages, and offline error pages.
 - **Browser extras** — Adds fake latency, an offline Snake game, and playful search actions.
 - **Code** — Provides a virtual editor with file explorer, syntax highlighting, and integrated terminals.
@@ -112,10 +112,10 @@ src/
     music/           track list, footer media player, queue sidebar, and compact sheet panel
     osd/             unified setting-change and Now Playing OSD
     session/         lock, logout, shutdown, auto-lock, session actions host (screens, actions components)
-    settings/        Collapsible Settings sidebar, Appearance page (theme previews, wallpapers, fit, slideshow, upload, delete), and Display & Sound page (brightness, Night Light, volume)
+    settings/        Collapsible Settings sidebar, Appearance page (theme previews, wallpapers, fit, slideshow, upload, delete), Display & Sound page (brightness, Night Light, volume), and Network page (Wi-Fi, Bluetooth, Airplane Mode)
     terminal/        lazy xterm.js easter egg
     theme/           night light, brightness
-    top-bar/         top bar with status and control-center components (quick settings, Wi-Fi panel)
+    top-bar/         top bar with status and control-center components (quick settings using the shared Wi-Fi panel)
     window-manager/  window layer, drag/resize/restore hooks; lib/resize-config
   hooks/             shared hooks (`use-mobile`, `use-xterm`, `use-theme`, `use-terminal-host`, `use-wallpaper-url`, `use-wallpaper-slideshow`, `use-night-light-schedule`, `use-countdown`)
   layouts/           desktop shell composition and lazy app content registry

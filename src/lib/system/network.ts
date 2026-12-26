@@ -92,3 +92,16 @@ export function canConnectWifi(
 ) {
   return !network.passwordHash || unlockedWifiIds.includes(network.id)
 }
+
+/** User-facing Wi-Fi connection summary shared by Settings and Control Center. */
+export function getWifiConnectionStatus({
+  wifi,
+  wifiNetworkId,
+}: {
+  wifi: boolean
+  wifiNetworkId: string | null
+}) {
+  if (!wifi) return "Wi-Fi is off"
+  const network = getWifiNetwork(wifiNetworkId)
+  return network ? `Connected to ${network.name}` : "Not connected"
+}

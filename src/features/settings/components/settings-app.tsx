@@ -3,6 +3,7 @@ import * as React from "react"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { AppearancePage } from "@/features/settings/components/appearance-page"
 import { DisplaySoundPage } from "@/features/settings/components/display-sound-page"
+import { NetworkPage } from "@/features/settings/components/network-page"
 import {
   SettingsRail,
   type SettingsTabId,
@@ -11,6 +12,7 @@ import {
 const SETTINGS_PAGES: Record<SettingsTabId, React.ComponentType> = {
   appearance: AppearancePage,
   "display-sound": DisplaySoundPage,
+  network: NetworkPage,
 }
 
 /** Settings window with a collapsible section sidebar and active page. */

@@ -83,16 +83,17 @@ describe("SettingsApp", () => {
     })
   })
 
-  it("switches between Appearance and Display & Sound tabs", async () => {
+  it("switches between Appearance, Display & Sound, and Network tabs", async () => {
     const user = userEvent.setup()
     renderSettings()
 
     const rail = screen.getByLabelText("Settings sections")
     const nav = within(rail).getByRole("navigation", { name: "Settings" })
     const tabs = within(nav).getAllByRole("button")
-    expect(tabs).toHaveLength(2)
+    expect(tabs).toHaveLength(3)
     expect(tabs[0]).toHaveAccessibleName("Appearance")
     expect(tabs[1]).toHaveAccessibleName("Display & Sound")
+    expect(tabs[2]).toHaveAccessibleName("Network")
     expect(tabs[0]).toHaveAttribute("aria-current", "page")
 
     await user.click(tabs[1])
@@ -102,6 +103,17 @@ describe("SettingsApp", () => {
     ).toBeInTheDocument()
     expect(
       screen.getByRole("heading", { name: "Brightness" })
+    ).toBeInTheDocument()
+
+    await user.click(tabs[2])
+    expect(tabs[2]).toHaveAttribute("aria-current", "page")
+    expect(screen.getByRole("heading", { name: "Network" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Wi-Fi" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Bluetooth" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Airplane Mode" })
     ).toBeInTheDocument()
 
     await user.click(tabs[0])

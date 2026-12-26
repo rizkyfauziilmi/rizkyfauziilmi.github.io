@@ -11,10 +11,10 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
+import { WifiNetworkPanel } from "@/components/network/wifi-network-panel"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Toggle } from "@/components/ui/toggle"
-import { WifiNetworkPanel } from "@/features/top-bar/components/control-center/wifi-network-panel"
 import { useTheme } from "@/hooks/use-theme"
 import { cn } from "@/lib/utils"
 import type { ToggleKey, ToggleState } from "@/store/settings"
