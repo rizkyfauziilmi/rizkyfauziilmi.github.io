@@ -240,12 +240,16 @@ describe("SpectrumTuiSession", () => {
 
   it("dispatches media controls and shows player state in the footer", () => {
     const harness = makeHarness({
-      music: makeTrackMusic({ playerVolume: 85, repeat: "all", shuffle: true }),
+      music: makeTrackMusic({
+        playerVolume: 85,
+        repeat: "full",
+        shuffle: true,
+      }),
       graph: graph(),
     })
     const { session, onControl } = harness
     session.start()
-    expect(harness.data()).toContain("vol 85% · repeat all · shuffle on")
+    expect(harness.data()).toContain("vol 85% · repeat full · shuffle on")
 
     const cases: Array<[string, string]> = [
       [" ", "toggle-play"],

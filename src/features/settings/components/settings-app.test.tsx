@@ -83,19 +83,92 @@ describe("SettingsApp", () => {
     })
   })
 
-  it("shows only the Appearance tab and switches between light and dark previews", async () => {
+  it("switches between Appearance, Display & Sound, Network, and Power & Session tabs", async () => {
     const user = userEvent.setup()
     renderSettings()
 
     const rail = screen.getByLabelText("Settings sections")
     const nav = within(rail).getByRole("navigation", { name: "Settings" })
     const tabs = within(nav).getAllByRole("button")
-    expect(tabs).toHaveLength(1)
+    expect(tabs).toHaveLength(4)
     expect(tabs[0]).toHaveAccessibleName("Appearance")
+    expect(tabs[1]).toHaveAccessibleName("Display & Sound")
+    expect(tabs[2]).toHaveAccessibleName("Network")
+    expect(tabs[3]).toHaveAccessibleName("Power & Session")
     expect(tabs[0]).toHaveAttribute("aria-current", "page")
+
+    await user.click(tabs[1])
+    expect(tabs[1]).toHaveAttribute("aria-current", "page")
+    expect(
+      screen.getByRole("heading", { name: "Display & Sound" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Brightness" })
+    ).toBeInTheDocument()
+
+    await user.click(tabs[2])
+    expect(tabs[2]).toHaveAttribute("aria-current", "page")
+    expect(screen.getByRole("heading", { name: "Network" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Wi-Fi" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Bluetooth" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Airplane Mode" })
+    ).toBeInTheDocument()
+
+    await user.click(tabs[3])
+    expect(tabs[3]).toHaveAttribute("aria-current", "page")
+    expect(
+      screen.getByRole("heading", { name: "Power & Session" })
+    ).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Battery" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Caffeine" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Auto-lock" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Unlock & security" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Account & session" })
+    ).toBeInTheDocument()
 
     await user.click(tabs[0])
     expect(tabs[0]).toHaveAttribute("aria-current", "page")
+  })
+
+  it("collapses the sidebar to icons and expands it again", async () => {
+    const user = userEvent.setup()
+    renderSettings()
+
+    const collapse = screen.getByRole("button", { name: "Collapse sidebar" })
+    const container = collapse.closest('[data-slot="sidebar-container"]')
+    const root = container?.parentElement
+    expect(root).toHaveAttribute("data-state", "expanded")
+
+    await user.click(collapse)
+    expect(root).toHaveAttribute("data-state", "collapsed")
+    expect(root).toHaveAttribute("data-collapsible", "icon")
+
+    const displaySound = screen.getByRole("button", {
+      name: "Display & Sound",
+    })
+    await user.click(displaySound)
+    expect(
+      screen.getByRole("heading", { name: "Display & Sound" })
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Expand sidebar" }))
+    expect(root).toHaveAttribute("data-state", "expanded")
+    expect(root).toHaveAttribute("data-collapsible", "")
+  })
+
+  it("switches between light and dark previews", async () => {
+    const user = userEvent.setup()
+    renderSettings()
 
     expect(
       screen.getByRole("heading", { name: "Appearance" })
@@ -354,6 +427,14 @@ describe("SettingsApp", () => {
       slideshow.compareDocumentPosition(systemCard) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
+
+    const fitCard = fit.closest('[aria-labelledby="wallpaper-fit-heading"]')
+    const slideshowCard = slideshow.closest(
+      '[aria-labelledby="slideshow-heading"]'
+    )
+    expect(fitCard?.parentElement).toBe(slideshowCard?.parentElement)
+    expect(fitCard?.parentElement).toHaveClass("grid")
+    expect(fitCard?.parentElement).not.toHaveClass("items-start")
   })
 
   it("switches wallpaper fit modes from the fit picker", async () => {
@@ -365,6 +446,11 @@ describe("SettingsApp", () => {
     const stretch = screen.getByRole("button", { name: "Stretch" })
     expect(cover).toHaveAttribute("aria-pressed", "true")
     expect(stretch).toHaveAttribute("aria-pressed", "false")
+
+    for (const name of ["Cover", "Contain", "Stretch", "Center", "Tile"]) {
+      const button = screen.getByRole("button", { name })
+      expect(button.querySelector("svg")).toHaveAttribute("aria-hidden", "true")
+    }
 
     await user.click(stretch)
     expect(useWallpapersStore.getState().fit).toBe("stretch")
@@ -390,7 +476,7 @@ describe("SettingsApp", () => {
     ).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "15s" })).toBeDisabled()
     expect(screen.getByRole("button", { name: "30s" })).toBeDisabled()
-    expect(screen.getByRole("timer")).toHaveTextContent("Off")
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument()
 
     await act(async () => {
       useWallpapersStore.setState({
@@ -403,7 +489,7 @@ describe("SettingsApp", () => {
       screen.getByText("Upload at least 2 wallpapers to enable slideshow.")
     ).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "1m" })).toBeDisabled()
-    expect(screen.getByRole("timer")).toHaveTextContent("Off")
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument()
 
     await act(async () => {
       useWallpapersStore.setState({
@@ -444,7 +530,7 @@ describe("SettingsApp", () => {
       slideshowEnabled: false,
       nextSlideAt: null,
     })
-    expect(screen.getByRole("timer")).toHaveTextContent("Off")
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument()
   })
 })
 
@@ -462,8 +548,14 @@ describe("SettingsRail", () => {
     )
 
     const appearance = screen.getByRole("button", { name: "Appearance" })
+    const displaySound = screen.getByRole("button", {
+      name: "Display & Sound",
+    })
     expect(appearance).not.toHaveAttribute("aria-current")
+    expect(displaySound).not.toHaveAttribute("aria-current")
     await user.click(appearance)
     expect(onSelectTab).toHaveBeenCalledWith("appearance")
+    await user.click(displaySound)
+    expect(onSelectTab).toHaveBeenCalledWith("display-sound")
   })
 })

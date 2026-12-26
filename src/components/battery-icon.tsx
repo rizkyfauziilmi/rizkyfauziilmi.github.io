@@ -6,7 +6,7 @@ import {
   BatteryMedium,
 } from "lucide-react"
 
-import type { BatteryState } from "@/features/top-bar/hooks/use-battery"
+import type { BatteryState } from "@/hooks/use-battery"
 
 /** Battery status icon chosen from charging state and level thresholds. */
 export function BatteryIcon({

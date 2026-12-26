@@ -1,5 +1,3 @@
-import { Check, Moon, Sun, type LucideIcon } from "lucide-react"
-
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getWallpaperFitStyle, type WallpaperFit } from "@/lib/wallpapers/fit"
@@ -8,7 +6,6 @@ import { cn } from "@/lib/utils"
 
 type ThemePreviewChrome = {
   label: string
-  icon: LucideIcon
   bar: string
   line: string
   dot: string
@@ -21,7 +18,6 @@ type ThemePreviewChrome = {
 const THEME_PREVIEWS: Record<ResolvedTheme, ThemePreviewChrome> = {
   light: {
     label: "Light",
-    icon: Sun,
     bar: "bg-white/80",
     line: "bg-neutral-900/20",
     dot: "bg-[#1f8a5d]",
@@ -32,7 +28,6 @@ const THEME_PREVIEWS: Record<ResolvedTheme, ThemePreviewChrome> = {
   },
   dark: {
     label: "Dark",
-    icon: Moon,
     bar: "bg-neutral-900/75",
     line: "bg-white/25",
     dot: "bg-[#a8e6c0]",
@@ -62,7 +57,6 @@ export function ThemePreviewCard({
   onSelect,
 }: ThemePreviewCardProps) {
   const preview = THEME_PREVIEWS[theme]
-  const Icon = preview.icon
 
   return (
     <Button
@@ -114,12 +108,8 @@ export function ThemePreviewCard({
           </div>
         </div>
       </div>
-      <div className="flex items-center gap-2 px-0.5 pb-0.5">
-        <span className="flex size-7 items-center justify-center rounded-md bg-tile text-foreground">
-          <Icon aria-hidden="true" className="size-3.5" />
-        </span>
+      <div className="flex items-center px-0.5 pb-0.5">
         <span className="flex-1 text-sm font-medium">{preview.label}</span>
-        {active && <Check aria-hidden="true" className="size-4 text-primary" />}
       </div>
     </Button>
   )

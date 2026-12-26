@@ -44,7 +44,7 @@ export function MusicStatus({ className }: { className?: string }) {
 
   const exitMusic = () => {
     setOpen(false)
-    useWindowStore.getState().resetWindows()
+    useWindowStore.getState().quitApp("music")
   }
 
   return (

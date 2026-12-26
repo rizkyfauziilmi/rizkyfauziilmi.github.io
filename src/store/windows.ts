@@ -508,8 +508,13 @@ export const useWindowStore = create<WindowStore>()(
           const remaining = Object.entries(state.windows).filter(
             ([, win]) => win.appId !== appId
           )
-          if (remaining.length === Object.keys(state.windows).length)
+          if (remaining.length === Object.keys(state.windows).length) {
+            // Music playback is global and may outlive its windows.
+            if (appId === "music") {
+              useMusicPlaybackStore.getState().stopAndReset()
+            }
             return state
+          }
           const removedIds = Object.entries(state.windows)
             .filter(([, win]) => win.appId === appId)
             .map(([id]) => id)

@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import type { AutoLockMinutes } from "@/lib/session/session"
 import { DEFAULT_WIFI_NETWORK_ID } from "@/lib/system/network"
 import { useSettingsStore } from "@/store/settings"
 
@@ -68,15 +70,103 @@ describe("useSettingsStore", () => {
     expect(useSettingsStore.getState().brightness).toBe(100)
   })
 
-  it("defaults fingerprint to disabled and persists it", () => {
-    expect(useSettingsStore.getInitialState().fingerprintEnabled).toBe(false)
+  it("defaults auto-lock and fingerprint, validates durations, and persists enrollment", () => {
+    expect(useSettingsStore.getInitialState()).toMatchObject({
+      autoLockMinutes: 15,
+      fingerprintEnabled: false,
+      fingerprintCredentialId: null,
+    })
 
-    useSettingsStore.getState().setFingerprintEnabled(true)
+    useSettingsStore.getState().setAutoLockMinutes(30)
+    useSettingsStore.getState().setAutoLockMinutes(10 as AutoLockMinutes)
+    expect(useSettingsStore.getState().autoLockMinutes).toBe(15)
+
+    useSettingsStore.getState().setAutoLockMinutes(60)
+    useSettingsStore.getState().setFingerprintEnrollment("cred-1")
+    expect(useSettingsStore.getState()).toMatchObject({
+      fingerprintEnabled: true,
+      fingerprintCredentialId: "cred-1",
+    })
 
     const partialize = useSettingsStore.persist.getOptions().partialize
 
     expect(partialize?.(useSettingsStore.getState())).toMatchObject({
+      autoLockMinutes: 60,
       fingerprintEnabled: true,
+      fingerprintCredentialId: "cred-1",
+    })
+
+    useSettingsStore.getState().setFingerprintEnrollment(null)
+    expect(useSettingsStore.getState()).toMatchObject({
+      fingerprintEnabled: false,
+      fingerprintCredentialId: null,
+    })
+  })
+
+  it("normalizes persisted auto-lock and fingerprint state on rehydration", async () => {
+    window.localStorage.setItem(
+      "settings",
+      JSON.stringify({
+        state: {
+          autoLockMinutes: 10,
+          fingerprintEnabled: true,
+          fingerprintCredentialId: null,
+        },
+        version: 0,
+      })
+    )
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState()).toMatchObject({
+      autoLockMinutes: 15,
+      fingerprintEnabled: false,
+      fingerprintCredentialId: null,
+    })
+
+    window.localStorage.setItem(
+      "settings",
+      JSON.stringify({
+        state: {
+          autoLockMinutes: 30,
+          fingerprintEnabled: false,
+          fingerprintCredentialId: "cred-9",
+        },
+        version: 0,
+      })
+    )
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState()).toMatchObject({
+      autoLockMinutes: 30,
+      fingerprintEnabled: true,
+      fingerprintCredentialId: "cred-9",
+    })
+
+    window.localStorage.setItem(
+      "settings",
+      JSON.stringify({
+        state: {
+          autoLockMinutes: 5,
+          fingerprintEnabled: true,
+          fingerprintCredentialId: "",
+        },
+        version: 0,
+      })
+    )
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState()).toMatchObject({
+      autoLockMinutes: 5,
+      fingerprintEnabled: false,
+      fingerprintCredentialId: null,
+    })
+
+    window.localStorage.setItem(
+      "settings",
+      JSON.stringify({ state: "corrupt", version: 0 })
+    )
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState()).toMatchObject({
+      autoLockMinutes: 15,
+      fingerprintEnabled: false,
+      fingerprintCredentialId: null,
     })
   })
 
@@ -214,8 +304,75 @@ describe("useSettingsStore", () => {
       nightLight: false,
       caffeine: false,
       volume: 66,
-      brightness: 62,
+      brightness: 100,
+      nightLightStrength: 80,
+      nightLightTemperature: 3500,
+      nightLightSchedule: "manual",
+      nightLightScheduleStart: "19:00",
+      nightLightScheduleEnd: "06:00",
+      nightLightLocation: null,
+      autoLockMinutes: 15,
       fingerprintEnabled: false,
+      fingerprintCredentialId: null,
     })
+  })
+
+  it("defaults brightness to full and supports night light settings", () => {
+    expect(useSettingsStore.getInitialState()).toMatchObject({
+      brightness: 100,
+      nightLight: false,
+      nightLightStrength: 80,
+      nightLightTemperature: 3500,
+      nightLightSchedule: "manual",
+      nightLightScheduleStart: "19:00",
+      nightLightScheduleEnd: "06:00",
+      nightLightLocation: null,
+    })
+
+    const store = useSettingsStore.getState()
+    store.setNightLight(true)
+    store.setNightLightStrength(140)
+    store.setNightLightTemperature(3640)
+    store.setNightLightSchedule("custom")
+    store.setNightLightScheduleStart("21:30")
+    store.setNightLightScheduleEnd("05:45")
+    store.setNightLightLocation({ latitude: 1.5, longitude: 2.5 })
+
+    expect(useSettingsStore.getState()).toMatchObject({
+      nightLight: true,
+      nightLightStrength: 100,
+      nightLightTemperature: 3600,
+      nightLightSchedule: "custom",
+      nightLightScheduleStart: "21:30",
+      nightLightScheduleEnd: "05:45",
+      nightLightLocation: { latitude: 1.5, longitude: 2.5 },
+    })
+
+    store.setNightLightStrength(-5)
+    store.setNightLightTemperature(1000)
+    expect(useSettingsStore.getState()).toMatchObject({
+      nightLightStrength: 0,
+      nightLightTemperature: 2000,
+    })
+
+    store.setNightLightStrength(Number.NaN)
+    store.setNightLightTemperature(Number.POSITIVE_INFINITY)
+    expect(useSettingsStore.getState()).toMatchObject({
+      nightLightStrength: 80,
+      nightLightTemperature: 3500,
+    })
+
+    store.setNightLightTemperature(9999)
+    expect(useSettingsStore.getState().nightLightTemperature).toBe(6500)
+
+    store.setNightLightScheduleStart("25:00")
+    store.setNightLightScheduleEnd("nope")
+    expect(useSettingsStore.getState()).toMatchObject({
+      nightLightScheduleStart: "21:30",
+      nightLightScheduleEnd: "05:45",
+    })
+
+    store.setNightLightLocation(null)
+    expect(useSettingsStore.getState().nightLightLocation).toBeNull()
   })
 })

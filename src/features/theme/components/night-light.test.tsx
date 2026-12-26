@@ -2,10 +2,10 @@
 import { render } from "@testing-library/react"
 
 import {
-  clampNightLightStrength,
   NightLight,
   NightLightOverlay,
 } from "@/features/theme/components/night-light"
+import { getNightLightColor } from "@/lib/system/night-light"
 import { useSettingsStore } from "@/store/settings"
 
 describe("NightLight", () => {
@@ -15,23 +15,21 @@ describe("NightLight", () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it("shows the overlay when night light is enabled", () => {
-    useSettingsStore.setState({ nightLight: true })
-    const { container } = render(<NightLight strength={40} />)
+  it("shows the overlay with persisted strength and temperature", () => {
+    useSettingsStore.setState({
+      nightLight: true,
+      nightLightStrength: 40,
+      nightLightTemperature: 2000,
+    })
+    const { container } = render(<NightLight />)
+    const overlay = container.querySelector('[data-slot="night-light"]')
 
-    expect(
-      container.querySelector('[data-slot="night-light"]')
-    ).toBeInTheDocument()
+    expect(overlay).toBeInTheDocument()
+    expect(overlay).toHaveStyle({ backgroundColor: getNightLightColor(2000) })
   })
 
-  it("clamps strength between 0 and 100 percent", () => {
-    expect(clampNightLightStrength(-10)).toBe(0)
-    expect(clampNightLightStrength(60)).toBe(60)
-    expect(clampNightLightStrength(140)).toBe(100)
-  })
-
-  it("renders a non-interactive warm overlay above the desktop", () => {
-    const { container } = render(<NightLightOverlay />)
+  it("renders a non-interactive multiply overlay with neutral white at 6500 K", () => {
+    const { container } = render(<NightLightOverlay temperature={6500} />)
     const overlay = container.querySelector('[data-slot="night-light"]')
 
     expect(overlay).not.toBeNull()
@@ -39,5 +37,6 @@ describe("NightLight", () => {
     expect(overlay).toHaveClass("pointer-events-none")
     expect(overlay).toHaveClass("mix-blend-multiply")
     expect(overlay).toHaveClass("z-[200]")
+    expect(overlay).toHaveStyle({ backgroundColor: "rgb(255 255 255)" })
   })
 })

@@ -14,7 +14,7 @@ export function getBrightnessDim(value: number) {
 
 /** Pure brightness dimming overlay; renders nothing at full brightness. */
 export function BrightnessOverlay({
-  brightness = 62,
+  brightness = 100,
 }: {
   brightness?: number
 }) {

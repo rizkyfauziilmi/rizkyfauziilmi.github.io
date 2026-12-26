@@ -1,5 +1,6 @@
 import { Power, Settings, Sun, Volume2, type LucideIcon } from "lucide-react"
 
+import { BatteryIcon } from "@/components/battery-icon"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -14,9 +15,8 @@ import {
 } from "@/components/ui/item"
 import { Separator } from "@/components/ui/separator"
 import { Slider } from "@/components/ui/slider"
-import { BatteryIcon } from "@/features/top-bar/components/status/battery-icon"
 import { QuickSettingsGrid } from "@/features/top-bar/components/control-center/quick-settings"
-import { useBattery } from "@/features/top-bar/hooks/use-battery"
+import { useBattery } from "@/hooks/use-battery"
 import { getInitials } from "@/lib/common/initials"
 import { USER } from "@/lib/session/profile"
 import type { ToggleKey, ToggleState } from "@/store/settings"
@@ -55,17 +55,17 @@ function SliderRow({
 
 function BatteryItem() {
   const battery = useBattery()
-  if (!battery) return null
+  if (battery.status !== "supported") return null
   return (
     <Item variant="muted" size="xs">
       <ItemMedia variant="icon">
-        <BatteryIcon battery={battery} />
+        <BatteryIcon battery={battery.battery} />
       </ItemMedia>
       <ItemContent>
         <ItemTitle>Battery</ItemTitle>
       </ItemContent>
       <ItemActions className="text-muted-foreground tabular-nums">
-        {Math.round(battery.level * 100)}%
+        {Math.round(battery.battery.level * 100)}%
       </ItemActions>
     </Item>
   )

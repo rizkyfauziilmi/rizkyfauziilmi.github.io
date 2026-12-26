@@ -9,6 +9,7 @@ import { Brightness } from "@/features/theme/components/brightness"
 import { NightLight } from "@/features/theme/components/night-light"
 import { TopBar } from "@/features/top-bar/components/top-bar"
 import { WindowLayer } from "@/features/window-manager/components/window-layer"
+import { useNightLightSchedule } from "@/hooks/use-night-light-schedule"
 import { useTheme } from "@/hooks/use-theme"
 import { useWallpaperSlideshow } from "@/hooks/use-wallpaper-slideshow"
 import { useWallpaperUrl } from "@/hooks/use-wallpaper-url"
@@ -37,6 +38,7 @@ export function DesktopLayout() {
   const { url: wallpaperUrl } = useWallpaperUrl(activeWallpaperId)
 
   useAutoLock()
+  useNightLightSchedule()
   useShutdownSite()
   useWallpaperSlideshow()
 

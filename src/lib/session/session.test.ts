@@ -1,20 +1,47 @@
 import {
-  AUTO_LOCK_MS,
+  AUTO_LOCK_MINUTES_OPTIONS,
+  DEFAULT_AUTO_LOCK_MINUTES,
+  autoLockTimeoutMs,
   isAutoLockExpired,
   isLockScreenPassword,
+  normalizeAutoLockMinutes,
   readLastActivity,
   resolveAutoLockStart,
   writeLastActivity,
 } from "@/lib/session/session"
 
 describe("session helpers", () => {
-  it("uses a 15 minute auto-lock timeout", () => {
-    expect(AUTO_LOCK_MS).toBe(15 * 60 * 1000)
+  it("exposes 5, 15, 30, and 60 minute auto-lock durations with a 15 minute default", () => {
+    expect(AUTO_LOCK_MINUTES_OPTIONS).toEqual([5, 15, 30, 60])
+    expect(DEFAULT_AUTO_LOCK_MINUTES).toBe(15)
+    expect(autoLockTimeoutMs(5)).toBe(5 * 60 * 1000)
+    expect(autoLockTimeoutMs(15)).toBe(15 * 60 * 1000)
+    expect(autoLockTimeoutMs(60)).toBe(60 * 60 * 1000)
+  })
+
+  it("normalizes persisted auto-lock durations to supported options", () => {
+    expect(normalizeAutoLockMinutes(5)).toBe(5)
+    expect(normalizeAutoLockMinutes(15)).toBe(15)
+    expect(normalizeAutoLockMinutes(30)).toBe(30)
+    expect(normalizeAutoLockMinutes(60)).toBe(60)
+    expect(normalizeAutoLockMinutes(10)).toBe(15)
+    expect(normalizeAutoLockMinutes("15")).toBe(15)
+    expect(normalizeAutoLockMinutes(null)).toBe(15)
+    expect(normalizeAutoLockMinutes(undefined)).toBe(15)
   })
 
   it("expires only at or after the timeout boundary", () => {
-    expect(isAutoLockExpired(1000, 1000 + AUTO_LOCK_MS - 1)).toBe(false)
-    expect(isAutoLockExpired(1000, 1000 + AUTO_LOCK_MS)).toBe(true)
+    const timeout = autoLockTimeoutMs(DEFAULT_AUTO_LOCK_MINUTES)
+    expect(isAutoLockExpired(1000, 1000 + timeout - 1)).toBe(false)
+    expect(isAutoLockExpired(1000, 1000 + timeout)).toBe(true)
+
+    const shortTimeout = autoLockTimeoutMs(5)
+    expect(isAutoLockExpired(1000, 1000 + shortTimeout - 1, shortTimeout)).toBe(
+      false
+    )
+    expect(isAutoLockExpired(1000, 1000 + shortTimeout, shortTimeout)).toBe(
+      true
+    )
   })
 
   it("resumes auto-lock from now after caffeine is disabled", () => {

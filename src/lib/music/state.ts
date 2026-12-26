@@ -1,6 +1,6 @@
 import {
-  isRepeatMode,
   normalizeQueue,
+  normalizeRepeatMode,
   type RepeatMode,
 } from "@/lib/music/queue"
 import { getTrack, TRACK_IDS } from "@/lib/music/tracks"
@@ -69,7 +69,7 @@ export function normalizeMusicState(value: unknown): MusicState {
         ? clampPosition(value.position, duration)
         : 0,
     shuffle: value.shuffle === true,
-    repeat: isRepeatMode(value.repeat) ? value.repeat : "off",
+    repeat: normalizeRepeatMode(value.repeat),
     playerVolume: sanitizeVolume(value.playerVolume, DEFAULT_PLAYER_VOLUME),
   }
 }

@@ -13,24 +13,24 @@ import {
   WifiOff,
 } from "lucide-react"
 
+import { BatteryIcon } from "@/components/battery-icon"
 import { Card } from "@/components/ui/card"
 import { getWifiNetwork, type WifiNetwork } from "@/lib/system/network"
-import { BatteryIcon } from "@/features/top-bar/components/status/battery-icon"
 import { CalendarMenu } from "@/features/top-bar/components/status/calendar-menu"
 import { MusicStatus } from "@/features/top-bar/components/status/music-status"
 import { ControlCenterMenu } from "@/features/top-bar/components/control-center/control-center-menu"
 import { WorkspaceSwitcher } from "@/features/top-bar/components/status/workspace-switcher"
-import { useBattery } from "@/features/top-bar/hooks/use-battery"
+import { useBattery } from "@/hooks/use-battery"
 import { useSettingsStore } from "@/store/settings"
 
 function BatteryStatusIcon() {
   const battery = useBattery()
-  if (!battery) return null
+  if (battery.status !== "supported") return null
   return (
     <span className="flex items-center gap-1">
-      <BatteryIcon battery={battery} className="size-3.5" />
+      <BatteryIcon battery={battery.battery} className="size-3.5" />
       <span className="text-xs tabular-nums">
-        {Math.round(battery.level * 100)}%
+        {Math.round(battery.battery.level * 100)}%
       </span>
     </span>
   )

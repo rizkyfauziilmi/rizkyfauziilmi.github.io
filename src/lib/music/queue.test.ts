@@ -4,6 +4,7 @@ import {
   getPreviousTrackId,
   isRepeatMode,
   normalizeQueue,
+  normalizeRepeatMode,
   restoreCatalogOrder,
   shuffleQueue,
   shuffleQueueForNextCycle,
@@ -12,16 +13,25 @@ import {
 import { TRACK_IDS } from "@/lib/music/tracks"
 
 describe("music queue helpers", () => {
-  it("validates and cycles repeat modes", () => {
+  it("validates, migrates, and cycles repeat modes", () => {
     expect(isRepeatMode("off")).toBe(true)
-    expect(isRepeatMode("all")).toBe(true)
-    expect(isRepeatMode("one")).toBe(true)
+    expect(isRepeatMode("once")).toBe(true)
+    expect(isRepeatMode("full")).toBe(true)
+    expect(isRepeatMode("all")).toBe(false)
+    expect(isRepeatMode("one")).toBe(false)
     expect(isRepeatMode("other")).toBe(false)
     expect(isRepeatMode(null)).toBe(false)
 
-    expect(cycleRepeatMode("off")).toBe("all")
-    expect(cycleRepeatMode("all")).toBe("one")
-    expect(cycleRepeatMode("one")).toBe("off")
+    expect(normalizeRepeatMode("off")).toBe("off")
+    expect(normalizeRepeatMode("once")).toBe("once")
+    expect(normalizeRepeatMode("full")).toBe("full")
+    expect(normalizeRepeatMode("one")).toBe("full")
+    expect(normalizeRepeatMode("all")).toBe("off")
+    expect(normalizeRepeatMode("other")).toBe("off")
+
+    expect(cycleRepeatMode("off")).toBe("once")
+    expect(cycleRepeatMode("once")).toBe("full")
+    expect(cycleRepeatMode("full")).toBe("off")
   })
 
   it("normalizes untrusted queues and falls back to the full catalog", () => {
@@ -109,22 +119,19 @@ describe("music queue helpers", () => {
     expect(restoreCatalogOrder(["missing"])).toEqual(TRACK_IDS)
   })
 
-  it("finds the next track with wrap and end-of-queue handling", () => {
+  it("finds the next track and wraps from the last track to the first", () => {
     const queue = ["bubbles", "shimmer"]
-    expect(getNextTrackId(queue, "bubbles", false)).toBe("shimmer")
-    expect(getNextTrackId(queue, "shimmer", false)).toBeNull()
-    expect(getNextTrackId(queue, "shimmer", true)).toBe("bubbles")
-    expect(getNextTrackId(queue, "unknown", false)).toBe("bubbles")
-    expect(getNextTrackId([], "bubbles", false)).toBeNull()
-    expect(getNextTrackId([], "bubbles", true)).toBeNull()
+    expect(getNextTrackId(queue, "bubbles")).toBe("shimmer")
+    expect(getNextTrackId(queue, "shimmer")).toBe("bubbles")
+    expect(getNextTrackId(queue, "unknown")).toBe("bubbles")
+    expect(getNextTrackId([], "bubbles")).toBeNull()
   })
 
-  it("finds the previous track, restarting at the first track without wrap", () => {
+  it("finds the previous track and wraps from the first track to the last", () => {
     const queue = ["bubbles", "shimmer"]
-    expect(getPreviousTrackId(queue, "shimmer", false)).toBe("bubbles")
-    expect(getPreviousTrackId(queue, "bubbles", false)).toBe("bubbles")
-    expect(getPreviousTrackId(queue, "bubbles", true)).toBe("shimmer")
-    expect(getPreviousTrackId(queue, "unknown", false)).toBe("shimmer")
-    expect(getPreviousTrackId([], "bubbles", false)).toBe("bubbles")
+    expect(getPreviousTrackId(queue, "shimmer")).toBe("bubbles")
+    expect(getPreviousTrackId(queue, "bubbles")).toBe("shimmer")
+    expect(getPreviousTrackId(queue, "unknown")).toBe("shimmer")
+    expect(getPreviousTrackId([], "bubbles")).toBe("bubbles")
   })
 })

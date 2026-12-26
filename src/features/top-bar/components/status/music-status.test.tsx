@@ -15,6 +15,11 @@ describe("MusicStatus", () => {
     const user = userEvent.setup()
     useMusicStore.setState({ active: true, currentId: track.id })
     useMusicPlaybackStore.setState({ status: "playing" })
+    useWindowStore.getState().openWindow("finder")
+    useWindowStore.getState().openOrFocusApp("music")
+    const finderWindow = Object.values(useWindowStore.getState().windows).find(
+      (win) => win.appId === "finder"
+    )!
 
     const { container } = render(<MusicStatus />)
     const button = screen.getByRole("button", {
@@ -66,7 +71,10 @@ describe("MusicStatus", () => {
     ).toBeInTheDocument()
     await user.click(exitButton)
     expect(useMusicStore.getState().active).toBe(false)
-    expect(useWindowStore.getState().windows).toEqual({})
+    expect(useWindowStore.getState().windows).toEqual({
+      [finderWindow.id]: finderWindow,
+    })
+    expect(useWindowStore.getState().focusedId).toBe(finderWindow.id)
     await waitFor(() =>
       expect(
         screen.queryByRole("button", { name: "Exit Music" })

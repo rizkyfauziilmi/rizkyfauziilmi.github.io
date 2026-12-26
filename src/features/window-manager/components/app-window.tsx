@@ -94,9 +94,7 @@ export function AppWindow({
       }}
       className={cn(
         "absolute top-0 left-0 flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground",
-        focused
-          ? "shadow-2xl outline-1 -outline-offset-1 outline-primary/40"
-          : "shadow-xl outline-1 -outline-offset-1 outline-foreground/10"
+        focused ? "shadow-2xl" : "shadow-xl"
       )}
     >
       <div
@@ -157,6 +155,15 @@ export function AppWindow({
       )}
 
       {!win.maximized && <WindowResizeHandles onResizeStart={startResize} />}
+
+      <span
+        aria-hidden="true"
+        data-slot="window-focus-ring"
+        className={cn(
+          "pointer-events-none absolute inset-0 z-50 rounded-xl ring-1 ring-inset",
+          focused ? "ring-primary/40" : "ring-foreground/10"
+        )}
+      />
     </motion.div>
   )
 }

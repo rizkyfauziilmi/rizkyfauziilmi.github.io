@@ -2,8 +2,8 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
+import { WifiNetworkPanel } from "@/components/network/wifi-network-panel"
 import { Collapsible } from "@/components/ui/collapsible"
-import { WifiNetworkPanel } from "@/features/top-bar/components/control-center/wifi-network-panel"
 import { isWifiPassword } from "@/lib/system/network"
 
 vi.mock("@/lib/system/network", async (importOriginal) => {
@@ -46,7 +46,7 @@ describe("WifiNetworkPanel", () => {
     const { rerender, props } = renderPanel()
     const description = () =>
       document.querySelector('[data-slot="card-description"]')
-    expect(description()).toHaveTextContent("KyraNet")
+    expect(description()).toHaveTextContent("Connected to KyraNet")
     const active = screen.getByLabelText("Connect to KyraNet")
     expect(active).toHaveAttribute("aria-pressed", "true")
     expect(active.querySelector(".lucide-check")).not.toBeNull()

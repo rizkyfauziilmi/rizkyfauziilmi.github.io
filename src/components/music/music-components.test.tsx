@@ -288,13 +288,23 @@ describe("MusicTransportControls", () => {
       "true"
     )
 
-    await user.click(screen.getByRole("button", { name: "Enable repeat" }))
-    expect(useMusicStore.getState().repeat).toBe("all")
-    await user.click(screen.getByRole("button", { name: "Repeat all" }))
-    expect(useMusicStore.getState().repeat).toBe("one")
-    expect(screen.getByRole("button", { name: "Repeat one" })).toHaveAttribute(
+    await user.click(screen.getByRole("button", { name: "Enable loop" }))
+    expect(useMusicStore.getState().repeat).toBe("once")
+    expect(screen.getByRole("button", { name: "Loop once" })).toHaveAttribute(
       "aria-pressed",
       "true"
+    )
+    await user.click(screen.getByRole("button", { name: "Loop once" }))
+    expect(useMusicStore.getState().repeat).toBe("full")
+    expect(screen.getByRole("button", { name: "Loop full" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
+    await user.click(screen.getByRole("button", { name: "Loop full" }))
+    expect(useMusicStore.getState().repeat).toBe("off")
+    expect(screen.getByRole("button", { name: "Enable loop" })).toHaveAttribute(
+      "aria-pressed",
+      "false"
     )
 
     await user.click(screen.getByRole("button", { name: "Next track" }))
@@ -331,7 +341,7 @@ describe("MusicTransportControls", () => {
       screen.queryByRole("button", { name: "Shuffle" })
     ).not.toBeInTheDocument()
     expect(
-      screen.queryByRole("button", { name: "Enable repeat" })
+      screen.queryByRole("button", { name: "Enable loop" })
     ).not.toBeInTheDocument()
 
     useMusicPlaybackStore.setState({ status: "loading" })

@@ -91,7 +91,8 @@ describe("QuickSettingsGrid", () => {
 
     expect(trigger).toHaveAttribute("aria-expanded", "true")
     expect(trigger.querySelector("svg")).toHaveClass("rotate-180")
-    expect(screen.getAllByText("KyraNet")).toHaveLength(2)
+    expect(screen.getByText("KyraNet")).toBeInTheDocument()
+    expect(screen.getByText("Connected to KyraNet")).toBeInTheDocument()
 
     const autoConnect = screen.getByRole("switch", {
       name: "Auto-connect when Wi-Fi turns on",

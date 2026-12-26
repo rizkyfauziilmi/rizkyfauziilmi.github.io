@@ -2,11 +2,27 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
 import {
+  DEFAULT_NIGHT_LIGHT_END,
+  DEFAULT_NIGHT_LIGHT_START,
+  DEFAULT_NIGHT_LIGHT_STRENGTH,
+  DEFAULT_NIGHT_LIGHT_TEMPERATURE,
+  clampNightLightStrength,
+  clampNightLightTemperature,
+  parseClockTime,
+  type NightLightLocation,
+  type NightLightSchedule,
+} from "@/lib/system/night-light"
+import {
   DEFAULT_WIFI_NETWORK_ID,
   WIFI_NETWORKS,
   canConnectWifi,
   getWifiNetwork,
 } from "@/lib/system/network"
+import {
+  DEFAULT_AUTO_LOCK_MINUTES,
+  normalizeAutoLockMinutes,
+  type AutoLockMinutes,
+} from "@/lib/session/session"
 import { createPersistStorage } from "@/store/storage"
 
 /** Toggle keys exposed by the control center and terminal shortcuts. */
@@ -23,7 +39,15 @@ export type SettingsData = ToggleState & {
   lastWifiNetworkId: string | null
   volume: number
   brightness: number
+  nightLightStrength: number
+  nightLightTemperature: number
+  nightLightSchedule: NightLightSchedule
+  nightLightScheduleStart: string
+  nightLightScheduleEnd: string
+  nightLightLocation: NightLightLocation | null
+  autoLockMinutes: AutoLockMinutes
   fingerprintEnabled: boolean
+  fingerprintCredentialId: string | null
 }
 
 type SettingsStore = SettingsData & {
@@ -33,7 +57,15 @@ type SettingsStore = SettingsData & {
   setWifiAutoConnect: (enabled: boolean) => void
   setVolume: (volume: number) => void
   setBrightness: (brightness: number) => void
-  setFingerprintEnabled: (enabled: boolean) => void
+  setNightLight: (enabled: boolean) => void
+  setNightLightStrength: (strength: number) => void
+  setNightLightTemperature: (temperature: number) => void
+  setNightLightSchedule: (schedule: NightLightSchedule) => void
+  setNightLightScheduleStart: (start: string) => void
+  setNightLightScheduleEnd: (end: string) => void
+  setNightLightLocation: (location: NightLightLocation | null) => void
+  setAutoLockMinutes: (minutes: AutoLockMinutes) => void
+  setFingerprintEnrollment: (credentialId: string | null) => void
 }
 
 function getAutoConnectNetworkId(
@@ -65,8 +97,16 @@ export const useSettingsStore = create<SettingsStore>()(
       wifiAutoConnect: false,
       lastWifiNetworkId: null,
       volume: 66,
-      brightness: 62,
+      brightness: 100,
+      nightLightStrength: DEFAULT_NIGHT_LIGHT_STRENGTH,
+      nightLightTemperature: DEFAULT_NIGHT_LIGHT_TEMPERATURE,
+      nightLightSchedule: "manual",
+      nightLightScheduleStart: DEFAULT_NIGHT_LIGHT_START,
+      nightLightScheduleEnd: DEFAULT_NIGHT_LIGHT_END,
+      nightLightLocation: null,
+      autoLockMinutes: DEFAULT_AUTO_LOCK_MINUTES,
       fingerprintEnabled: false,
+      fingerprintCredentialId: null,
       toggle: (key) =>
         set((state) => {
           const enabled = !state[key]
@@ -111,8 +151,39 @@ export const useSettingsStore = create<SettingsStore>()(
       setWifiAutoConnect: (wifiAutoConnect) => set({ wifiAutoConnect }),
       setVolume: (volume) => set({ volume }),
       setBrightness: (brightness) => set({ brightness }),
-      setFingerprintEnabled: (fingerprintEnabled) =>
-        set({ fingerprintEnabled }),
+      setNightLight: (nightLight) => set({ nightLight }),
+      setNightLightStrength: (strength) =>
+        set({ nightLightStrength: clampNightLightStrength(strength) }),
+      setNightLightTemperature: (temperature) =>
+        set({
+          nightLightTemperature: clampNightLightTemperature(temperature),
+        }),
+      setNightLightSchedule: (nightLightSchedule) =>
+        set({ nightLightSchedule }),
+      setNightLightScheduleStart: (start) => {
+        if (parseClockTime(start) === null) return
+        set({ nightLightScheduleStart: start })
+      },
+      setNightLightScheduleEnd: (end) => {
+        if (parseClockTime(end) === null) return
+        set({ nightLightScheduleEnd: end })
+      },
+      setNightLightLocation: (nightLightLocation) =>
+        set({ nightLightLocation }),
+      setAutoLockMinutes: (autoLockMinutes) =>
+        set({ autoLockMinutes: normalizeAutoLockMinutes(autoLockMinutes) }),
+      setFingerprintEnrollment: (credentialId) =>
+        set(
+          credentialId
+            ? {
+                fingerprintCredentialId: credentialId,
+                fingerprintEnabled: true,
+              }
+            : {
+                fingerprintCredentialId: null,
+                fingerprintEnabled: false,
+              }
+        ),
     }),
     {
       name: "settings",
@@ -129,7 +200,15 @@ export const useSettingsStore = create<SettingsStore>()(
         lastWifiNetworkId,
         volume,
         brightness,
+        nightLightStrength,
+        nightLightTemperature,
+        nightLightSchedule,
+        nightLightScheduleStart,
+        nightLightScheduleEnd,
+        nightLightLocation,
+        autoLockMinutes,
         fingerprintEnabled,
+        fingerprintCredentialId,
       }): SettingsData => ({
         wifi,
         bluetooth,
@@ -142,8 +221,34 @@ export const useSettingsStore = create<SettingsStore>()(
         lastWifiNetworkId,
         volume,
         brightness,
+        nightLightStrength,
+        nightLightTemperature,
+        nightLightSchedule,
+        nightLightScheduleStart,
+        nightLightScheduleEnd,
+        nightLightLocation,
+        autoLockMinutes,
         fingerprintEnabled,
+        fingerprintCredentialId,
       }),
+      merge: (persistedState, currentState): SettingsStore => {
+        const persisted =
+          typeof persistedState === "object" && persistedState !== null
+            ? (persistedState as Partial<SettingsData>)
+            : {}
+        const fingerprintCredentialId =
+          typeof persisted.fingerprintCredentialId === "string" &&
+          persisted.fingerprintCredentialId.length > 0
+            ? persisted.fingerprintCredentialId
+            : null
+        return {
+          ...currentState,
+          ...persisted,
+          autoLockMinutes: normalizeAutoLockMinutes(persisted.autoLockMinutes),
+          fingerprintCredentialId,
+          fingerprintEnabled: fingerprintCredentialId !== null,
+        }
+      },
     }
   )
 )
