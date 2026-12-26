@@ -16,9 +16,9 @@ import { useMusicPlaybackStore } from "@/store/music-playback"
 import { useMusicStore } from "@/store/music"
 
 const REPEAT_LABELS: Record<RepeatMode, string> = {
-  off: "Enable repeat",
-  all: "Repeat all",
-  one: "Repeat one",
+  off: "Enable loop",
+  once: "Loop once",
+  full: "Loop full",
 }
 
 type MusicTransportControlsProps = {
@@ -107,7 +107,7 @@ export function MusicTransportControls({
           aria-pressed={repeat !== "off"}
           onClick={cycleRepeat}
         >
-          {repeat === "one" ? <Repeat1 /> : <Repeat />}
+          {repeat === "once" ? <Repeat1 /> : <Repeat />}
         </Button>
       )}
     </div>

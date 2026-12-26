@@ -78,7 +78,7 @@ describe("music state normalization", () => {
       currentId: "shimmer",
       position: 999,
       shuffle: true,
-      repeat: "all",
+      repeat: "once",
       playerVolume: 150,
       equalizer: { preset: "warm" },
     })
@@ -88,9 +88,11 @@ describe("music state normalization", () => {
       currentId: "shimmer",
       position: 180.66,
       shuffle: true,
-      repeat: "all",
+      repeat: "once",
       playerVolume: 100,
     })
+    expect(normalizeMusicState({ repeat: "one" }).repeat).toBe("full")
+    expect(normalizeMusicState({ repeat: "all" }).repeat).toBe("off")
 
     const fallbackCurrent = normalizeMusicState({
       queue: ["bubbles", "shimmer"],

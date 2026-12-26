@@ -93,17 +93,22 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
    * fresh shuffled cycle so the order changes and the finished track does not
    * immediately repeat.
    */
-  const resolveNextTrack = (
-    music: MusicState,
-    wrap: boolean
-  ): string | null => {
+  const resolveNextTrack = (music: MusicState): string | null => {
     const index = music.queue.indexOf(music.currentId)
     const atEnd = index >= 0 && index === music.queue.length - 1
-    if (wrap && music.shuffle && atEnd) {
+    if (music.shuffle && atEnd) {
       useMusicStore.getState().reshuffleQueueForNextCycle()
       return useMusicStore.getState().queue[0] ?? null
     }
-    return getNextTrackId(music.queue, music.currentId, wrap)
+    return getNextTrackId(music.queue, music.currentId)
+  }
+
+  const replayCurrent = () => {
+    const music = useMusicStore.getState()
+    musicEngine.seekTo(0)
+    music.setPosition(0)
+    set({ currentTime: 0, error: null })
+    get().play()
   }
 
   return {
@@ -197,7 +202,7 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
 
     next: () => {
       const music = useMusicStore.getState()
-      const target = resolveNextTrack(music, music.repeat !== "off")
+      const target = resolveNextTrack(music)
       if (!target) {
         const status = get().status
         if (status === "playing" || status === "loading") stopAtEnd()
@@ -218,11 +223,7 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
         restartCurrent()
         return
       }
-      const target = getPreviousTrackId(
-        music.queue,
-        music.currentId,
-        music.repeat !== "off"
-      )
+      const target = getPreviousTrackId(music.queue, music.currentId)
       if (target === music.currentId) {
         restartCurrent()
         return
@@ -250,14 +251,16 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
 
     handleEnded: () => {
       const music = useMusicStore.getState()
-      if (music.repeat === "one") {
-        music.setPosition(0)
-        musicEngine.seekTo(0)
-        set({ currentTime: 0 })
-        get().play()
+      if (music.repeat === "full") {
+        replayCurrent()
         return
       }
-      const target = resolveNextTrack(music, music.repeat === "all")
+      if (music.repeat === "once" && !music.repeatOnceConsumed) {
+        music.markRepeatOnceConsumed()
+        replayCurrent()
+        return
+      }
+      const target = resolveNextTrack(music)
       if (!target) {
         stopAtEnd()
         return

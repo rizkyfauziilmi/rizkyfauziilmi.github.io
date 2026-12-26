@@ -86,7 +86,7 @@ describe("MusicPlaybackHost", () => {
       error: "Could not load this track.",
     })
 
-    useMusicStore.setState({ repeat: "all" })
+    useMusicStore.setState({ repeat: "full" })
     act(() => {
       listeners.onEnded?.()
     })
@@ -95,11 +95,11 @@ describe("MusicPlaybackHost", () => {
     unmount()
   })
 
-  it("wraps single-track queues on ended with repeat all", () => {
+  it("wraps single-track queues on ended by default", () => {
     useMusicStore.setState({
       queue: [track.id],
       currentId: track.id,
-      repeat: "all",
+      repeat: "off",
     })
     useMusicPlaybackStore.setState({ status: "playing" })
     render(<MusicPlaybackHost />)

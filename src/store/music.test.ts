@@ -128,13 +128,33 @@ describe("useMusicStore", () => {
     expect(useMusicStore.getState().queue).toEqual([first.id])
   })
 
-  it("cycles repeat modes", () => {
+  it("cycles repeat modes and clears the Loop 1 marker on changes", () => {
+    useMusicStore.setState({ repeatOnceConsumed: true })
     useMusicStore.getState().cycleRepeat()
-    expect(useMusicStore.getState().repeat).toBe("all")
+    expect(useMusicStore.getState()).toMatchObject({
+      repeat: "once",
+      repeatOnceConsumed: false,
+    })
+    useMusicStore.setState({ repeatOnceConsumed: true })
     useMusicStore.getState().cycleRepeat()
-    expect(useMusicStore.getState().repeat).toBe("one")
+    expect(useMusicStore.getState()).toMatchObject({
+      repeat: "full",
+      repeatOnceConsumed: false,
+    })
     useMusicStore.getState().cycleRepeat()
-    expect(useMusicStore.getState().repeat).toBe("off")
+    expect(useMusicStore.getState()).toMatchObject({
+      repeat: "off",
+      repeatOnceConsumed: false,
+    })
+
+    useMusicStore.getState().markRepeatOnceConsumed()
+    expect(useMusicStore.getState().repeatOnceConsumed).toBe(true)
+    const consumed = useMusicStore.getState()
+    useMusicStore.getState().markRepeatOnceConsumed()
+    expect(useMusicStore.getState()).toBe(consumed)
+
+    useMusicStore.getState().setCurrentTrack(second.id)
+    expect(useMusicStore.getState().repeatOnceConsumed).toBe(false)
   })
 
   it("sanitizes player volume updates and skips unchanged values", () => {
@@ -162,7 +182,8 @@ describe("useMusicStore", () => {
       currentId: third.id,
       position: 42,
       shuffle: true,
-      repeat: "all",
+      repeat: "full",
+      repeatOnceConsumed: true,
       playerVolume: 33,
       setCurrentTrack: state.setCurrentTrack,
     }))
@@ -174,6 +195,7 @@ describe("useMusicStore", () => {
       position: 0,
       shuffle: false,
       repeat: "off",
+      repeatOnceConsumed: false,
       playerVolume: 33,
     })
   })
@@ -188,7 +210,7 @@ describe("useMusicStore", () => {
           currentId: "shimmer",
           position: 999,
           shuffle: true,
-          repeat: "all",
+          repeat: "one",
           playerVolume: 200,
           equalizer: {
             enabled: true,
@@ -207,7 +229,8 @@ describe("useMusicStore", () => {
       currentId: "shimmer",
       position: TRACKS[9].duration,
       shuffle: true,
-      repeat: "all",
+      repeat: "full",
+      repeatOnceConsumed: false,
       playerVolume: 100,
     })
     expect(useMusicStore.getState()).not.toHaveProperty("equalizer")

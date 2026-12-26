@@ -1,17 +1,26 @@
 import { getTrack, TRACK_IDS } from "@/lib/music/tracks"
 
-/** Repeat behavior for automatic track endings and queue boundaries. */
-export type RepeatMode = "off" | "all" | "one"
+/** Repeat behavior for natural track endings. Queue navigation always wraps. */
+export type RepeatMode = "off" | "once" | "full"
 
 /** Order used when cycling the repeat control. */
-export const REPEAT_MODES: RepeatMode[] = ["off", "all", "one"]
+export const REPEAT_MODES: RepeatMode[] = ["off", "once", "full"]
 
 /** Returns whether a persisted value is a supported repeat mode. */
 export function isRepeatMode(value: unknown): value is RepeatMode {
-  return value === "off" || value === "all" || value === "one"
+  return value === "off" || value === "once" || value === "full"
 }
 
-/** Advances the repeat control `off -> all -> one -> off`. */
+/**
+ * Normalizes repeat modes, migrating the legacy `one` mode to `full` and
+ * treating legacy queue-repeat modes (`all`) as the default `off`.
+ */
+export function normalizeRepeatMode(value: unknown): RepeatMode {
+  if (value === "one") return "full"
+  return isRepeatMode(value) ? value : "off"
+}
+
+/** Advances the repeat control `off -> once -> full -> off`. */
 export function cycleRepeatMode(mode: RepeatMode): RepeatMode {
   return REPEAT_MODES[(REPEAT_MODES.indexOf(mode) + 1) % REPEAT_MODES.length]
 }
@@ -93,32 +102,23 @@ export function restoreCatalogOrder(queue: string[]): string[] {
   return ordered.length > 0 ? ordered : [...TRACK_IDS]
 }
 
-/** Returns the next queue track, or `null` at the end unless wrap is enabled. */
+/** Returns the next queue track, wrapping from the last track to the first. */
 export function getNextTrackId(
   queue: string[],
-  currentId: string,
-  wrap: boolean
+  currentId: string
 ): string | null {
   const index = queue.indexOf(currentId)
   if (index < 0) return queue[0] ?? null
   if (index + 1 < queue.length) return queue[index + 1]
-  return wrap ? (queue[0] ?? null) : null
+  return queue[0] ?? null
 }
 
 /**
- * Returns the previous queue track. At the first track this wraps when
- * `wrap` is true and otherwise restarts the current track.
+ * Returns the previous queue track, wrapping from the first track to the last.
  */
-export function getPreviousTrackId(
-  queue: string[],
-  currentId: string,
-  wrap: boolean
-): string {
+export function getPreviousTrackId(queue: string[], currentId: string): string {
   const index = queue.indexOf(currentId)
   if (index < 0) return queue[queue.length - 1] ?? currentId
-  if (index === 0) {
-    if (!wrap) return currentId
-    return queue[queue.length - 1] ?? currentId
-  }
+  if (index === 0) return queue[queue.length - 1] ?? currentId
   return queue[index - 1]
 }

@@ -526,7 +526,7 @@ describe("useXterm", () => {
     act(() => {
       terminal.dataHandler?.("r")
     })
-    expect(useMusicStore.getState().repeat).toBe("all")
+    expect(useMusicStore.getState().repeat).toBe("once")
     act(() => {
       terminal.dataHandler?.("s")
     })

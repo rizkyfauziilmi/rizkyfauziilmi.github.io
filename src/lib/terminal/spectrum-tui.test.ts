@@ -194,9 +194,9 @@ describe("spectrum TUI", () => {
 
   it("shows media indicators and responsive control hints", () => {
     const wide = renderSpectrumTui(
-      view({ volume: 85, repeat: "all", shuffle: true })
+      view({ volume: 85, repeat: "full", shuffle: true })
     )
-    expect(stripAnsi(wide[22])).toContain("vol 85% · repeat all · shuffle on")
+    expect(stripAnsi(wide[22])).toContain("vol 85% · repeat full · shuffle on")
     expect(stripAnsi(wide[23])).toContain(
       "Space play · n/p track · ←/→ seek · ↑/↓ vol · r repeat · s shuffle · q quit"
     )

@@ -89,7 +89,8 @@ describe("Music window and playback lifecycle", () => {
       currentId: second.id,
       position: 42,
       shuffle: true,
-      repeat: "all",
+      repeat: "full",
+      repeatOnceConsumed: true,
       playerVolume: 35,
     })
     useMusicPlaybackStore.setState({
@@ -118,6 +119,7 @@ describe("Music window and playback lifecycle", () => {
       position: 0,
       shuffle: false,
       repeat: "off",
+      repeatOnceConsumed: false,
       playerVolume: 35,
     })
   })
@@ -149,7 +151,8 @@ describe("Music window and playback lifecycle", () => {
       currentId: second.id,
       position: 42,
       shuffle: true,
-      repeat: "all",
+      repeat: "full",
+      repeatOnceConsumed: true,
       playerVolume: 35,
     })
     useMusicPlaybackStore.setState({
@@ -173,6 +176,7 @@ describe("Music window and playback lifecycle", () => {
       position: 0,
       shuffle: false,
       repeat: "off",
+      repeatOnceConsumed: false,
       playerVolume: 35,
     })
     expect(useWindowStore.getState().windows).toEqual({})
@@ -229,6 +233,8 @@ describe("Music window and playback lifecycle", () => {
       currentId: second.id,
       position: 15,
       shuffle: true,
+      repeat: "once",
+      repeatOnceConsumed: true,
     })
     useMusicPlaybackStore.setState({ status: "loading", currentTime: 15 })
     engineMock.pause.mockClear()
@@ -242,6 +248,7 @@ describe("Music window and playback lifecycle", () => {
       position: 0,
       shuffle: false,
       repeat: "off",
+      repeatOnceConsumed: false,
     })
     expect(useMusicPlaybackStore.getState().status).toBe("paused")
   })
