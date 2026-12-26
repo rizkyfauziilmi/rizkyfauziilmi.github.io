@@ -93,6 +93,9 @@ describe("Power & Session settings", () => {
       screen.getByRole("heading", { name: "Auto-lock" })
     ).toBeInTheDocument()
     expect(
+      screen.getByRole("heading", { name: "Password" })
+    ).toBeInTheDocument()
+    expect(
       screen.getByRole("heading", { name: "Unlock & security" })
     ).toBeInTheDocument()
     expect(

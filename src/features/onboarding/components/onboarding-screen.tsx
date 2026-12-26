@@ -1,0 +1,195 @@
+import * as React from "react"
+import { CircleAlert } from "lucide-react"
+
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { OnboardingPasswordStep } from "@/features/onboarding/components/onboarding-password-step"
+import { OnboardingThemeStep } from "@/features/onboarding/components/onboarding-theme-step"
+import { OnboardingWifiStep } from "@/features/onboarding/components/onboarding-wifi-step"
+import { useTheme } from "@/hooks/use-theme"
+import { useWallpaperUrl } from "@/hooks/use-wallpaper-url"
+import { resolveWallpaperId } from "@/lib/wallpapers/catalog"
+import { getWallpaperFitStyle } from "@/lib/wallpapers/fit"
+import { useAuthStore } from "@/store/auth"
+import { useSessionStore } from "@/store/session"
+import { useSettingsStore } from "@/store/settings"
+import { useWallpapersStore } from "@/store/wallpapers"
+
+type OnboardingStep = "password" | "theme" | "wifi"
+
+const STEP_CONTENT: Record<
+  OnboardingStep,
+  { title: string; description: string }
+> = {
+  password: {
+    title: "Create your password",
+    description: "Set a password to unlock this desktop.",
+  },
+  theme: {
+    title: "Choose your theme",
+    description: "Pick a light or dark look for your desktop.",
+  },
+  wifi: {
+    title: "Connect to Wi-Fi",
+    description: "Join a network now or skip to use the desktop offline.",
+  },
+}
+
+const STEP_ORDER: OnboardingStep[] = ["password", "theme", "wifi"]
+
+function errorMessage(caught: unknown) {
+  return caught instanceof Error && caught.message
+    ? caught.message
+    : "Could not finish setup. Try again."
+}
+
+/**
+ * First-visit onboarding over the active wallpaper: creates the password,
+ * selects a theme, optionally connects Wi-Fi, then unlocks the desktop.
+ */
+export function OnboardingScreen() {
+  const { resolvedTheme, setTheme } = useTheme()
+  const selectedId = useWallpapersStore((state) => state.selectedId)
+  const wallpapers = useWallpapersStore((state) => state.wallpapers)
+  const fit = useWallpapersStore((state) => state.fit)
+  const activeWallpaperId = resolveWallpaperId(
+    selectedId,
+    wallpapers,
+    resolvedTheme
+  )
+  const { url: wallpaperUrl } = useWallpaperUrl(activeWallpaperId)
+  const [step, setStep] = React.useState<OnboardingStep>("password")
+  const [password, setPassword] = React.useState("")
+  const [confirmPassword, setConfirmPassword] = React.useState("")
+  const [finishing, setFinishing] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
+  const mountedRef = React.useRef(true)
+  const pendingRef = React.useRef(false)
+
+  React.useEffect(() => {
+    mountedRef.current = true
+    // Start with no active connection so Wi-Fi comes only from this flow.
+    useSettingsStore.getState().turnOffWifi()
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  const selectTheme = React.useCallback(
+    (theme: "light" | "dark") => setTheme(theme),
+    [setTheme]
+  )
+
+  const finishSetup = async (skipWifi: boolean) => {
+    if (pendingRef.current) return
+    pendingRef.current = true
+    setFinishing(true)
+    setError(null)
+
+    try {
+      const settings = useSettingsStore.getState()
+      if (skipWifi || settings.wifiNetworkId === null) {
+        settings.turnOffWifi()
+      }
+      setTheme(resolvedTheme)
+
+      const auth = useAuthStore.getState()
+      if (auth.passwordHash === null) {
+        await auth.setInitialPassword(password)
+      }
+      await useSessionStore.getState().unlock({ method: "password", password })
+      useAuthStore.getState().completeOnboarding()
+    } catch (caught: unknown) {
+      pendingRef.current = false
+      if (!mountedRef.current) return
+      setFinishing(false)
+      setError(errorMessage(caught))
+    }
+  }
+
+  const content = STEP_CONTENT[step]
+  const stepIndex = STEP_ORDER.indexOf(step)
+
+  return (
+    <div
+      className="relative flex h-svh w-full items-center justify-center overflow-hidden bg-background bg-[image:var(--wallpaper)] p-4 text-foreground"
+      style={{
+        ...getWallpaperFitStyle(fit),
+        ...(wallpaperUrl ? { backgroundImage: `url("${wallpaperUrl}")` } : {}),
+      }}
+    >
+      <Card className="relative z-10 w-full max-w-md border border-border/60 bg-background/85 shadow-2xl backdrop-blur-xl">
+        <CardHeader className="gap-1">
+          <CardDescription>
+            Step {stepIndex + 1} of {STEP_ORDER.length}
+          </CardDescription>
+          <CardTitle>
+            <h1 className="cn-font-heading text-lg font-semibold">
+              {content.title}
+            </h1>
+          </CardTitle>
+          <CardDescription>{content.description}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {step === "password" ? (
+            <OnboardingPasswordStep
+              password={password}
+              confirmPassword={confirmPassword}
+              onPasswordChange={(value) => {
+                setPassword(value)
+                setError(null)
+              }}
+              onConfirmPasswordChange={(value) => {
+                setConfirmPassword(value)
+                setError(null)
+              }}
+              onNext={() => {
+                setError(null)
+                setStep("theme")
+              }}
+            />
+          ) : null}
+          {step === "theme" ? (
+            <OnboardingThemeStep
+              activeTheme={resolvedTheme}
+              onSelectTheme={selectTheme}
+              onBack={() => {
+                setError(null)
+                setStep("password")
+              }}
+              onNext={() => {
+                setError(null)
+                setStep("wifi")
+              }}
+            />
+          ) : null}
+          {step === "wifi" ? (
+            <OnboardingWifiStep
+              finishing={finishing}
+              onBack={() => {
+                setError(null)
+                setStep("theme")
+              }}
+              onSkip={() => void finishSetup(true)}
+              onFinish={() => void finishSetup(false)}
+            />
+          ) : null}
+
+          {error ? (
+            <Alert variant="destructive">
+              <CircleAlert aria-hidden="true" />
+              <AlertTitle>Setup failed</AlertTitle>
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          ) : null}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}

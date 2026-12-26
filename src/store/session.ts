@@ -1,8 +1,10 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
+import type { AuthProof } from "@/lib/session/auth"
 import { USER } from "@/lib/session/profile"
 import { writeLastActivity } from "@/lib/session/session"
+import { useAuthStore } from "@/store/auth"
 import { createPersistStorage } from "@/store/storage"
 import { useMusicPlaybackStore } from "@/store/music-playback"
 import { useWindowStore } from "@/store/windows"
@@ -18,7 +20,7 @@ type SessionStore = {
   logout: () => void
   chooseUser: () => void
   selectUser: (userId: string) => void
-  unlock: () => void
+  unlock: (proof: AuthProof, signal?: AbortSignal) => Promise<void>
   shutdown: () => void
   openSessionActions: () => void
   closeSessionActions: () => void
@@ -27,8 +29,10 @@ type SessionStore = {
 type PersistedSession = Pick<SessionStore, "screen" | "activeUserId">
 
 /**
- * Tracks the active screen and user. Logout and shutdown reset all desktop
- * windows; persisted `shutdown` is restored as `lock` so a reload starts locked.
+ * Tracks the active screen and user. Unlocking always verifies the supplied
+ * password or fingerprint proof before entering the desktop. Logout and
+ * shutdown reset all desktop windows; persisted `shutdown` is restored as
+ * `lock` so a reload starts locked.
  */
 export const useSessionStore = create<SessionStore>()(
   persist(
@@ -47,7 +51,9 @@ export const useSessionStore = create<SessionStore>()(
       chooseUser: () => set({ screen: "logout", sessionActionsOpen: false }),
       selectUser: (activeUserId) =>
         set({ screen: "lock", activeUserId, sessionActionsOpen: false }),
-      unlock: () => {
+      unlock: async (proof, signal) => {
+        await useAuthStore.getState().verifyProof(proof)
+        if (signal?.aborted) return
         writeLastActivity(Date.now())
         set({ screen: "desktop", sessionActionsOpen: false })
       },

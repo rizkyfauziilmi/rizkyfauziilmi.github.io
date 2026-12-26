@@ -4,8 +4,9 @@ import { AutoLockSettings } from "@/features/settings/components/auto-lock-setti
 import { BatterySettings } from "@/features/settings/components/battery-settings"
 import { CaffeineSettings } from "@/features/settings/components/caffeine-settings"
 import { FingerprintSettings } from "@/features/settings/components/fingerprint-settings"
+import { PasswordSettings } from "@/features/settings/components/password-settings"
 
-/** Power, auto-lock, fingerprint unlock, and account session settings. */
+/** Power, auto-lock, password, fingerprint unlock, and account session settings. */
 export function PowerSessionPage() {
   return (
     <ScrollArea className="h-full">
@@ -15,8 +16,8 @@ export function PowerSessionPage() {
             Power & Session
           </h1>
           <p className="text-sm text-muted-foreground">
-            Manage battery status, idle locking, fingerprint unlock, and the
-            current session.
+            Manage battery status, idle locking, password, fingerprint unlock,
+            and the current session.
           </p>
         </header>
 
@@ -24,6 +25,7 @@ export function PowerSessionPage() {
           <BatterySettings />
           <CaffeineSettings />
           <AutoLockSettings />
+          <PasswordSettings />
           <FingerprintSettings />
           <AccountSessionSettings />
         </div>

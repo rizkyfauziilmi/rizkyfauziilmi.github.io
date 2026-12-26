@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
-import { act, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { LockScreen } from "@/features/session/components/screens/lock-screen"
 import { getInitials } from "@/lib/common/initials"
 import { USER } from "@/lib/session/profile"
+import { useAuthStore } from "@/store/auth"
 import { useSessionStore } from "@/store/session"
 import { useSettingsStore } from "@/store/settings"
+
+const TEST_PASSWORD_HASH =
+  "bd5da0062bd03ed3d2b9a87daa05d2a034fc564314280c2feb7ce5dcd91574c0"
 
 const fingerprintMock = vi.hoisted(() => ({
   isFingerprintUnlockSupported: vi.fn<() => Promise<boolean>>(),
@@ -26,6 +30,10 @@ async function flushSupportCheck() {
 
 describe("LockScreen", () => {
   beforeEach(() => {
+    useAuthStore.setState({
+      passwordHash: TEST_PASSWORD_HASH,
+      onboarded: true,
+    })
     fingerprintMock.isFingerprintUnlockSupported
       .mockReset()
       .mockResolvedValue(true)
@@ -73,9 +81,7 @@ describe("LockScreen", () => {
     expect(
       screen.queryByText("Use fingerprint or enter your password")
     ).not.toBeInTheDocument()
-    expect(
-      screen.getByText(`Hint: ${USER.lockScreen.hint}`)
-    ).toBeInTheDocument()
+    expect(screen.queryByText(/Hint:/)).not.toBeInTheDocument()
     expect(screen.queryByText("Incorrect password")).not.toBeInTheDocument()
     expect(
       screen.queryByRole("button", { name: "Unlock" })
@@ -309,5 +315,42 @@ describe("LockScreen", () => {
 
     await user.type(screen.getByLabelText("Password"), "x")
     expect(screen.queryByText("Incorrect password")).not.toBeInTheDocument()
+  })
+
+  it("submits the password form and unlocks the desktop", async () => {
+    const user = userEvent.setup()
+    render(<LockScreen user={USER} />)
+
+    const input = screen.getByLabelText("Password")
+    await user.type(input, "rizky0806")
+    fireEvent.submit(input.closest("form")!)
+
+    await waitFor(() => {
+      expect(useSessionStore.getState().screen).toBe("desktop")
+    })
+  })
+
+  it("aborts a pending password unlock when unmounted", async () => {
+    const user = userEvent.setup()
+    let resolve!: () => void
+    const pending = new Promise<void>((next) => {
+      resolve = next
+    })
+    const verifyProof = vi.fn(() => pending)
+    const spy = vi
+      .spyOn(useAuthStore.getState(), "verifyProof")
+      .mockImplementation(verifyProof)
+    const { unmount } = render(<LockScreen user={USER} />)
+
+    await user.type(screen.getByLabelText("Password"), "rizky0806{Enter}")
+    await waitFor(() => expect(verifyProof).toHaveBeenCalledTimes(1))
+    unmount()
+    await act(async () => {
+      resolve()
+      await pending
+    })
+
+    expect(useSessionStore.getState().screen).toBe("lock")
+    spy.mockRestore()
   })
 })

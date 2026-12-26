@@ -5,8 +5,13 @@ import {
   SITE_RESET_ERROR_MESSAGE,
   useSiteReset,
 } from "@/features/settings/hooks/use-site-reset"
+import { useAuthStore } from "@/store/auth"
 import { resumePersistence } from "@/store/storage"
 import { useMusicStore } from "@/store/music"
+
+const TEST_PASSWORD_HASH =
+  "bd5da0062bd03ed3d2b9a87daa05d2a034fc564314280c2feb7ce5dcd91574c0"
+const PASSWORD_PROOF = { method: "password", password: "rizky0806" } as const
 
 const siteDataMock = vi.hoisted(() => ({
   clearSiteData: vi.fn<() => Promise<void>>(),
@@ -36,6 +41,10 @@ function deferred<T>() {
 describe("useSiteReset", () => {
   beforeEach(() => {
     resumePersistence()
+    useAuthStore.setState({
+      passwordHash: TEST_PASSWORD_HASH,
+      onboarded: true,
+    })
     window.localStorage.clear()
     window.sessionStorage.clear()
     siteDataMock.clearSiteData.mockReset().mockResolvedValue(undefined)
@@ -69,7 +78,7 @@ describe("useSiteReset", () => {
     const { result } = renderHook(() => useSiteReset())
 
     await act(async () => {
-      await result.current.resetSite()
+      await result.current.resetSite(PASSWORD_PROOF)
     })
 
     expect(order).toEqual(["suspend", "wait", "clear", "reload"])
@@ -86,7 +95,7 @@ describe("useSiteReset", () => {
     const { result } = renderHook(() => useSiteReset())
 
     await act(async () => {
-      await result.current.resetSite()
+      await result.current.resetSite(PASSWORD_PROOF)
     })
 
     expect(result.current.error).toBe(SITE_RESET_ERROR_MESSAGE)
@@ -104,7 +113,7 @@ describe("useSiteReset", () => {
 
     siteDataMock.clearSiteData.mockResolvedValueOnce(undefined)
     await act(async () => {
-      await result.current.resetSite()
+      await result.current.resetSite(PASSWORD_PROOF)
     })
     expect(siteDataMock.reloadPage).toHaveBeenCalledTimes(1)
     consoleError.mockRestore()
@@ -118,8 +127,8 @@ describe("useSiteReset", () => {
     let first!: Promise<void>
     let second!: Promise<void>
     act(() => {
-      first = result.current.resetSite()
-      second = result.current.resetSite()
+      first = result.current.resetSite(PASSWORD_PROOF)
+      second = result.current.resetSite(PASSWORD_PROOF)
     })
     await waitFor(() =>
       expect(siteDataMock.clearSiteData).toHaveBeenCalledTimes(1)
@@ -141,8 +150,11 @@ describe("useSiteReset", () => {
 
     let resetPromise!: Promise<void>
     act(() => {
-      resetPromise = result.current.resetSite()
+      resetPromise = result.current.resetSite(PASSWORD_PROOF)
     })
+    await waitFor(() =>
+      expect(siteDataMock.clearSiteData).toHaveBeenCalledTimes(1)
+    )
     unmount()
     await act(async () => {
       pending.reject(new Error("failed"))
@@ -152,6 +164,91 @@ describe("useSiteReset", () => {
     expect(wallpaperOpsMock.resumeWallpaperOperations).toHaveBeenCalledTimes(1)
     expect(consoleError).toHaveBeenCalled()
     consoleError.mockRestore()
+  })
+
+  it("rejects an invalid proof without suspending or clearing site data", async () => {
+    const { result } = renderHook(() => useSiteReset())
+
+    await act(async () => {
+      await expect(
+        result.current.resetSite({ method: "password", password: "wrong" })
+      ).rejects.toThrow("Incorrect password")
+    })
+
+    expect(result.current.error).toBeNull()
+    expect(result.current.resetting).toBe(false)
+    expect(wallpaperOpsMock.suspendWallpaperOperations).not.toHaveBeenCalled()
+    expect(siteDataMock.clearSiteData).not.toHaveBeenCalled()
+    expect(siteDataMock.reloadPage).not.toHaveBeenCalled()
+  })
+
+  it("ignores verification failures that settle after unmount", async () => {
+    const pending = deferred<void>()
+    const spy = vi
+      .spyOn(useAuthStore.getState(), "verifyProof")
+      .mockReturnValue(pending.promise)
+    const { result, unmount } = renderHook(() => useSiteReset())
+
+    let resetPromise!: Promise<void>
+    act(() => {
+      resetPromise = result.current.resetSite(PASSWORD_PROOF)
+    })
+    unmount()
+    await act(async () => {
+      pending.reject(new Error("late"))
+      await resetPromise.catch(() => undefined)
+    })
+
+    expect(wallpaperOpsMock.suspendWallpaperOperations).not.toHaveBeenCalled()
+    expect(siteDataMock.clearSiteData).not.toHaveBeenCalled()
+    spy.mockRestore()
+  })
+
+  it("finishes resetting when aborted after verification has completed", async () => {
+    const controller = new AbortController()
+    const pending = deferred<void>()
+    siteDataMock.clearSiteData.mockReturnValue(pending.promise)
+    const { result } = renderHook(() => useSiteReset())
+
+    let resetPromise!: Promise<void>
+    act(() => {
+      resetPromise = result.current.resetSite(PASSWORD_PROOF, controller.signal)
+    })
+    await waitFor(() =>
+      expect(siteDataMock.clearSiteData).toHaveBeenCalledTimes(1)
+    )
+    controller.abort()
+    await act(async () => {
+      pending.resolve()
+      await resetPromise
+    })
+
+    expect(siteDataMock.reloadPage).toHaveBeenCalledTimes(1)
+    expect(result.current.resetting).toBe(true)
+  })
+
+  it("skips resetting when the attempt is aborted during verification", async () => {
+    const controller = new AbortController()
+    const pending = deferred<void>()
+    const spy = vi
+      .spyOn(useAuthStore.getState(), "verifyProof")
+      .mockReturnValue(pending.promise)
+    const { result } = renderHook(() => useSiteReset())
+
+    let resetPromise!: Promise<void>
+    act(() => {
+      resetPromise = result.current.resetSite(PASSWORD_PROOF, controller.signal)
+    })
+    controller.abort()
+    await act(async () => {
+      pending.resolve()
+      await resetPromise
+    })
+
+    expect(result.current.resetting).toBe(false)
+    expect(wallpaperOpsMock.suspendWallpaperOperations).not.toHaveBeenCalled()
+    expect(siteDataMock.clearSiteData).not.toHaveBeenCalled()
+    spy.mockRestore()
   })
 })
 

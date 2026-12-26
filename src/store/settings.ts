@@ -17,6 +17,7 @@ import {
   WIFI_NETWORKS,
   canConnectWifi,
   getWifiNetwork,
+  isWifiPassword,
 } from "@/lib/system/network"
 import {
   DEFAULT_AUTO_LOCK_MINUTES,
@@ -52,8 +53,9 @@ export type SettingsData = ToggleState & {
 
 type SettingsStore = SettingsData & {
   toggle: (key: ToggleKey) => void
-  connectWifi: (id: string) => void
+  connectWifi: (id: string, password?: string) => Promise<boolean>
   disconnectWifi: () => void
+  turnOffWifi: () => void
   setWifiAutoConnect: (enabled: boolean) => void
   setVolume: (volume: number) => void
   setBrightness: (brightness: number) => void
@@ -86,7 +88,7 @@ function getAutoConnectNetworkId(
  */
 export const useSettingsStore = create<SettingsStore>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       wifi: true,
       bluetooth: false,
       airplane: false,
@@ -132,22 +134,32 @@ export const useSettingsStore = create<SettingsStore>()(
           if (key === "bluetooth") return { bluetooth: enabled }
           return { [key]: enabled }
         }),
-      connectWifi: (id) =>
-        set((state) => {
-          const network = getWifiNetwork(id)
-          if (!network) return state
+      connectWifi: async (id, password) => {
+        const network = getWifiNetwork(id)
+        if (!network) return false
+        const state = get()
+        const alreadyUnlocked = state.unlockedWifiIds.includes(id)
+        if (network.passwordHash && !alreadyUnlocked) {
+          if (password === undefined) return false
+          const valid = await isWifiPassword(network, password)
+          if (!valid) return false
+        }
+        set((current) => {
           const unlockedWifiIds =
-            network.passwordHash && !state.unlockedWifiIds.includes(id)
-              ? [...state.unlockedWifiIds, id]
-              : state.unlockedWifiIds
+            network.passwordHash && !current.unlockedWifiIds.includes(id)
+              ? [...current.unlockedWifiIds, id]
+              : current.unlockedWifiIds
           return {
             wifi: true,
             wifiNetworkId: id,
             lastWifiNetworkId: id,
             unlockedWifiIds,
           }
-        }),
+        })
+        return true
+      },
       disconnectWifi: () => set({ wifiNetworkId: null }),
+      turnOffWifi: () => set({ wifi: false, wifiNetworkId: null }),
       setWifiAutoConnect: (wifiAutoConnect) => set({ wifiAutoConnect }),
       setVolume: (volume) => set({ volume }),
       setBrightness: (brightness) => set({ brightness }),

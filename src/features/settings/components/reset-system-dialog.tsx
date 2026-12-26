@@ -34,12 +34,8 @@ import {
 } from "@/components/ui/input-group"
 import { useSiteReset } from "@/features/settings/hooks/use-site-reset"
 import { useFingerprintSupport } from "@/hooks/use-fingerprint-support"
-import {
-  FINGERPRINT_VERIFY_ERROR_MESSAGE,
-  verifyFingerprintCredential,
-} from "@/lib/session/fingerprint"
-import { USER } from "@/lib/session/profile"
-import { isLockScreenPassword } from "@/lib/session/session"
+import { INCORRECT_PASSWORD_MESSAGE } from "@/lib/session/auth"
+import { FINGERPRINT_VERIFY_ERROR_MESSAGE } from "@/lib/session/fingerprint"
 import { useSettingsStore } from "@/store/settings"
 
 type ResetSystemDialogProps = {
@@ -49,7 +45,14 @@ type ResetSystemDialogProps = {
 
 type VerificationMethod = "password" | "fingerprint" | null
 
-/** Password/fingerprint-confirmed dialog that clears all site data and reloads. */
+function errorMessage(caught: unknown, fallback: string) {
+  return caught instanceof Error && caught.message ? caught.message : fallback
+}
+
+/**
+ * Password/fingerprint-confirmed dialog that clears all site data and reloads.
+ * Identity verification runs inside `resetSite` rather than in this component.
+ */
 export function ResetSystemDialog({
   open,
   onOpenChange,
@@ -64,12 +67,13 @@ export function ResetSystemDialog({
   const { resetSite, resetting, error, clearError } = useSiteReset()
   const [password, setPassword] = React.useState("")
   const [showPassword, setShowPassword] = React.useState(false)
-  const [passwordError, setPasswordError] = React.useState(false)
+  const [passwordError, setPasswordError] = React.useState<string | null>(null)
   const [fingerprintError, setFingerprintError] = React.useState<string | null>(
     null
   )
   const [verifying, setVerifying] = React.useState<VerificationMethod>(null)
   const mountedRef = React.useRef(true)
+  const attemptRef = React.useRef<AbortController | null>(null)
 
   const fingerprintCredential =
     fingerprintEnabled && support === "supported"
@@ -81,14 +85,20 @@ export function ResetSystemDialog({
     mountedRef.current = true
     return () => {
       mountedRef.current = false
+      attemptRef.current?.abort()
     }
   }, [])
+
+  const startAttempt = () => {
+    attemptRef.current = new AbortController()
+    return attemptRef.current.signal
+  }
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (busy) return
     setPassword("")
     setShowPassword(false)
-    setPasswordError(false)
+    setPasswordError(null)
     setFingerprintError(null)
     setVerifying(null)
     clearError()
@@ -97,49 +107,38 @@ export function ResetSystemDialog({
 
   const handlePasswordReset = async () => {
     if (busy || password.length === 0) return
-    setPasswordError(false)
+    setPasswordError(null)
     setFingerprintError(null)
     clearError()
     setVerifying("password")
 
-    const valid = await isLockScreenPassword(
-      password,
-      USER.lockScreen.passwordHash
-    )
-    if (!mountedRef.current) return
-    if (!valid) {
-      setVerifying(null)
-      setPasswordError(true)
-      return
+    try {
+      await resetSite({ method: "password", password }, startAttempt())
+    } catch (caught: unknown) {
+      if (!mountedRef.current) return
+      setPasswordError(errorMessage(caught, INCORRECT_PASSWORD_MESSAGE))
+    } finally {
+      if (mountedRef.current) setVerifying(null)
     }
-
-    await resetSite()
-    if (mountedRef.current) setVerifying(null)
   }
 
-  const handleFingerprintReset = async (credentialId: string) => {
-    if (busy) return
-    setPasswordError(false)
+  const handleFingerprintReset = async () => {
+    if (busy || fingerprintCredential === null) return
+    setPasswordError(null)
     setFingerprintError(null)
     clearError()
     setVerifying("fingerprint")
 
     try {
-      await verifyFingerprintCredential(credentialId)
+      await resetSite({ method: "fingerprint" }, startAttempt())
     } catch (caught: unknown) {
       if (!mountedRef.current) return
-      setVerifying(null)
       setFingerprintError(
-        caught instanceof Error && caught.message
-          ? caught.message
-          : FINGERPRINT_VERIFY_ERROR_MESSAGE
+        errorMessage(caught, FINGERPRINT_VERIFY_ERROR_MESSAGE)
       )
-      return
+    } finally {
+      if (mountedRef.current) setVerifying(null)
     }
-
-    if (!mountedRef.current) return
-    await resetSite()
-    if (mountedRef.current) setVerifying(null)
   }
 
   return (
@@ -153,7 +152,7 @@ export function ResetSystemDialog({
           <AlertDialogDescription>
             This permanently erases all data stored by this site, including
             settings, uploaded wallpapers, app data, windows, and session state,
-            then reloads to the first-visit lock screen.
+            then reloads to first-visit onboarding.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
@@ -165,7 +164,7 @@ export function ResetSystemDialog({
           }}
           className="flex flex-col gap-4"
         >
-          <Field data-invalid={passwordError || undefined}>
+          <Field data-invalid={passwordError !== null || undefined}>
             <FieldLabel htmlFor="reset-password">Password</FieldLabel>
             <InputGroup>
               <InputGroupInput
@@ -175,7 +174,7 @@ export function ResetSystemDialog({
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value)
-                  setPasswordError(false)
+                  setPasswordError(null)
                   setFingerprintError(null)
                   clearError()
                 }}
@@ -183,7 +182,7 @@ export function ResetSystemDialog({
                 autoComplete="current-password"
                 autoFocus
                 disabled={busy}
-                aria-invalid={passwordError || undefined}
+                aria-invalid={passwordError !== null || undefined}
                 aria-describedby={
                   passwordError ? "reset-password-error" : undefined
                 }
@@ -201,9 +200,7 @@ export function ResetSystemDialog({
               </InputGroupAddon>
             </InputGroup>
             {passwordError ? (
-              <FieldError id="reset-password-error">
-                Incorrect password
-              </FieldError>
+              <FieldError id="reset-password-error">{passwordError}</FieldError>
             ) : null}
           </Field>
 
@@ -215,9 +212,7 @@ export function ResetSystemDialog({
                 variant="outline"
                 disabled={busy}
                 aria-busy={verifying === "fingerprint" || undefined}
-                onClick={() =>
-                  void handleFingerprintReset(fingerprintCredential)
-                }
+                onClick={() => void handleFingerprintReset()}
               >
                 <Fingerprint aria-hidden="true" />
                 {verifying === "fingerprint"

@@ -5,25 +5,30 @@ import userEvent from "@testing-library/user-event"
 
 import { ResetSystemDialog } from "@/features/settings/components/reset-system-dialog"
 import { SITE_RESET_ERROR_MESSAGE } from "@/features/settings/hooks/use-site-reset"
+import type { AuthCredentials, AuthProof } from "@/lib/session/auth"
 import { FINGERPRINT_VERIFY_ERROR_MESSAGE } from "@/lib/session/fingerprint"
+import { useAuthStore } from "@/store/auth"
 import { resumePersistence } from "@/store/storage"
 import { useSettingsStore } from "@/store/settings"
 
+const TEST_PASSWORD_HASH =
+  "bd5da0062bd03ed3d2b9a87daa05d2a034fc564314280c2feb7ce5dcd91574c0"
+
 type FingerprintSupport = "checking" | "supported" | "unsupported"
 
-const sessionMock = vi.hoisted(() => ({
-  isLockScreenPassword:
-    vi.fn<(value: string, passwordHash?: string) => Promise<boolean>>(),
+const authMock = vi.hoisted(() => ({
+  verifyAuthProof:
+    vi.fn<(proof: AuthProof, credentials: AuthCredentials) => Promise<void>>(),
   original: null as
-    ((value: string, passwordHash?: string) => Promise<boolean>) | null,
+    ((proof: AuthProof, credentials: AuthCredentials) => Promise<void>) | null,
 }))
 
-vi.mock("@/lib/session/session", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/session/session")>()
-  sessionMock.original = actual.isLockScreenPassword
+vi.mock("@/lib/session/auth", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/session/auth")>()
+  authMock.original = actual.verifyAuthProof
   return {
     ...actual,
-    isLockScreenPassword: sessionMock.isLockScreenPassword,
+    verifyAuthProof: authMock.verifyAuthProof,
   }
 })
 
@@ -107,12 +112,18 @@ function getPasswordInput() {
 describe("ResetSystemDialog", () => {
   beforeEach(() => {
     resumePersistence()
+    useAuthStore.setState({
+      passwordHash: TEST_PASSWORD_HASH,
+      onboarded: true,
+    })
     window.localStorage.clear()
     window.sessionStorage.clear()
     supportMock.useFingerprintSupport.mockReset().mockReturnValue("supported")
-    sessionMock.isLockScreenPassword
+    authMock.verifyAuthProof
       .mockReset()
-      .mockImplementation((value, hash) => sessionMock.original!(value, hash))
+      .mockImplementation((proof, credentials) =>
+        authMock.original!(proof, credentials)
+      )
     fingerprintMock.verifyFingerprintCredential
       .mockReset()
       .mockResolvedValue(undefined)
@@ -176,7 +187,7 @@ describe("ResetSystemDialog", () => {
 
     expect(input).toHaveAttribute("type", "password")
     fireEvent.submit(form!)
-    expect(sessionMock.isLockScreenPassword).not.toHaveBeenCalled()
+    expect(authMock.verifyAuthProof).not.toHaveBeenCalled()
 
     await user.click(screen.getByRole("button", { name: "Show password" }))
     expect(input).toHaveAttribute("type", "text")
@@ -199,10 +210,8 @@ describe("ResetSystemDialog", () => {
 
   it("shows verifying and resetting states, blocking close and duplicate submits", async () => {
     const user = userEvent.setup()
-    const pendingPassword = deferred<boolean>()
-    sessionMock.isLockScreenPassword.mockReturnValueOnce(
-      pendingPassword.promise
-    )
+    const pendingPassword = deferred<void>()
+    authMock.verifyAuthProof.mockReturnValueOnce(pendingPassword.promise)
     const pendingClear = deferred<void>()
     siteDataMock.clearSiteData.mockReturnValueOnce(pendingClear.promise)
     const onOpenChange = vi.fn()
@@ -218,13 +227,13 @@ describe("ResetSystemDialog", () => {
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled()
 
     fireEvent.submit(form)
-    expect(sessionMock.isLockScreenPassword).toHaveBeenCalledTimes(1)
+    expect(authMock.verifyAuthProof).toHaveBeenCalledTimes(1)
     await user.keyboard("{Escape}")
     expect(screen.getByText("Reset all data?")).toBeInTheDocument()
     expect(onOpenChange).not.toHaveBeenCalled()
 
     await act(async () => {
-      pendingPassword.resolve(true)
+      pendingPassword.resolve()
     })
     await waitFor(() =>
       expect(siteDataMock.clearSiteData).toHaveBeenCalledTimes(1)
@@ -391,19 +400,19 @@ describe("ResetSystemDialog", () => {
 
   it("ignores password verification results after unmount", async () => {
     const user = userEvent.setup()
-    const pending = deferred<boolean>()
-    sessionMock.isLockScreenPassword.mockReturnValueOnce(pending.promise)
+    const pending = deferred<void>()
+    authMock.verifyAuthProof.mockReturnValueOnce(pending.promise)
     const { unmount } = render(<DialogHarness />)
     const input = getPasswordInput()
     await user.type(input, "rizky0806")
     fireEvent.submit(input.closest("form")!)
     await waitFor(() =>
-      expect(sessionMock.isLockScreenPassword).toHaveBeenCalledTimes(1)
+      expect(authMock.verifyAuthProof).toHaveBeenCalledTimes(1)
     )
 
     unmount()
     await act(async () => {
-      pending.resolve(true)
+      pending.resolve()
     })
     expect(siteDataMock.clearSiteData).not.toHaveBeenCalled()
     expect(siteDataMock.reloadPage).not.toHaveBeenCalled()
@@ -442,6 +451,38 @@ describe("ResetSystemDialog", () => {
     await act(async () => {
       pendingReject.reject(new Error("late rejection"))
       await Promise.resolve()
+    })
+    expect(siteDataMock.clearSiteData).not.toHaveBeenCalled()
+  })
+
+  it("falls back to the incorrect-password message for non-Error rejections", async () => {
+    const user = userEvent.setup()
+    authMock.verifyAuthProof.mockRejectedValueOnce("raw failure")
+    render(<DialogHarness />)
+
+    await user.type(getPasswordInput(), "rizky0806")
+    await user.click(screen.getByRole("button", { name: "Reset everything" }))
+
+    expect(await screen.findByText("Incorrect password")).toBeInTheDocument()
+    expect(siteDataMock.clearSiteData).not.toHaveBeenCalled()
+  })
+
+  it("ignores password verification failures after unmount", async () => {
+    const user = userEvent.setup()
+    const pending = deferred<void>()
+    authMock.verifyAuthProof.mockReturnValueOnce(pending.promise)
+    const { unmount } = render(<DialogHarness />)
+    const input = getPasswordInput()
+    await user.type(input, "rizky0806")
+    fireEvent.submit(input.closest("form")!)
+    await waitFor(() =>
+      expect(authMock.verifyAuthProof).toHaveBeenCalledTimes(1)
+    )
+
+    unmount()
+    await act(async () => {
+      pending.reject(new Error("late failure"))
+      await pending.promise.catch(() => undefined)
     })
     expect(siteDataMock.clearSiteData).not.toHaveBeenCalled()
   })

@@ -1,11 +1,13 @@
 import * as React from "react"
 
+import type { AuthProof } from "@/lib/session/auth"
 import { clearSiteData, reloadPage } from "@/lib/system/site-data"
 import {
   resumeWallpaperOperations,
   suspendWallpaperOperations,
   waitForPendingWallpaperOperations,
 } from "@/lib/wallpapers/opfs"
+import { useAuthStore } from "@/store/auth"
 import { resumePersistence, suspendPersistence } from "@/store/storage"
 
 /** User-facing error when resetting site data fails. */
@@ -25,7 +27,10 @@ async function resetSiteToFirstVisit() {
   }
 }
 
-/** Clears all site storage and reloads, returning the app to its first-visit state. */
+/**
+ * Verifies the supplied password/fingerprint proof, then clears all site
+ * storage and reloads to the first-visit onboarding state.
+ */
 export function useSiteReset() {
   const [resetting, setResetting] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -41,22 +46,38 @@ export function useSiteReset() {
 
   const clearError = React.useCallback(() => setError(null), [])
 
-  const resetSite = React.useCallback(async () => {
-    if (pendingRef.current) return
-    pendingRef.current = true
-    setError(null)
-    setResetting(true)
+  const resetSite = React.useCallback(
+    async (proof: AuthProof, signal?: AbortSignal) => {
+      if (pendingRef.current) return
+      pendingRef.current = true
+      setError(null)
 
-    try {
-      await resetSiteToFirstVisit()
-    } catch (caught) {
-      console.error("[settings] site reset failed", caught)
-      pendingRef.current = false
-      if (!mountedRef.current) return
-      setResetting(false)
-      setError(SITE_RESET_ERROR_MESSAGE)
-    }
-  }, [])
+      try {
+        await useAuthStore.getState().verifyProof(proof)
+      } catch (caught) {
+        pendingRef.current = false
+        if (mountedRef.current) setResetting(false)
+        throw caught
+      }
+
+      if (signal?.aborted) {
+        pendingRef.current = false
+        return
+      }
+
+      setResetting(true)
+      try {
+        await resetSiteToFirstVisit()
+      } catch (caught) {
+        console.error("[settings] site reset failed", caught)
+        pendingRef.current = false
+        if (!mountedRef.current) return
+        setResetting(false)
+        setError(SITE_RESET_ERROR_MESSAGE)
+      }
+    },
+    []
+  )
 
   return {
     resetSite,

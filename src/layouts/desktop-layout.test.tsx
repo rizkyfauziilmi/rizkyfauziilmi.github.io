@@ -4,8 +4,12 @@ import { act, render, screen, waitFor } from "@testing-library/react"
 import { ThemeProvider } from "@/components/theme-provider"
 import { DesktopLayout } from "@/layouts/desktop-layout"
 import type { UserWallpaper } from "@/lib/wallpapers/catalog"
+import { useAuthStore } from "@/store/auth"
 import { useSessionStore } from "@/store/session"
 import { useWallpapersStore } from "@/store/wallpapers"
+
+const TEST_PASSWORD_HASH =
+  "bd5da0062bd03ed3d2b9a87daa05d2a034fc564314280c2feb7ce5dcd91574c0"
 
 const opfsMock = vi.hoisted(() => ({
   readWallpaperFile: vi.fn<(filename: string) => Promise<Blob>>(),
@@ -39,6 +43,10 @@ function getShell(container: HTMLElement) {
 
 describe("DesktopLayout", () => {
   beforeEach(() => {
+    useAuthStore.setState({
+      passwordHash: TEST_PASSWORD_HASH,
+      onboarded: true,
+    })
     window.localStorage.clear()
     document.documentElement.className = ""
     opfsMock.readWallpaperFile.mockReset()
@@ -46,6 +54,19 @@ describe("DesktopLayout", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  it("shows onboarding instead of the desktop until setup is complete", async () => {
+    useAuthStore.setState({ passwordHash: null, onboarded: false })
+    renderShell()
+
+    expect(screen.getByText("Step 1 of 3")).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Create your password" })
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("banner")).not.toBeInTheDocument()
+    expect(screen.queryByRole("list", { name: "Dock" })).not.toBeInTheDocument()
+    await act(async () => {})
   })
 
   it("renders the shell and marks it inert unless the desktop is active", () => {

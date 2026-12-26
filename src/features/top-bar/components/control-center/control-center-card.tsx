@@ -93,7 +93,7 @@ export function ControlCenterCard({
   unlockedWifiIds: string[]
   wifiAutoConnect: boolean
   onToggle: (key: ToggleKey) => void
-  onConnectWifi: (id: string) => void
+  onConnectWifi: (id: string, password?: string) => Promise<boolean>
   onDisconnectWifi: () => void
   onWifiAutoConnectChange: (enabled: boolean) => void
   volume: number

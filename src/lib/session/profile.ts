@@ -95,7 +95,7 @@ function detectMachine() {
   }
 }
 
-/** Primary portfolio profile and lock screen credentials. */
+/** Primary portfolio profile shown on the lock screen and in Settings. */
 export const USER = {
   id: "rizky-fauzi-ilmi",
   username: "rizkyfauziilmi",
@@ -103,11 +103,6 @@ export const USER = {
   displayName: "Rizky",
   role: "Software Engineer",
   avatarUrl: "https://avatars.githubusercontent.com/u/104153142?v=4",
-  lockScreen: {
-    passwordHash:
-      "bd5da0062bd03ed3d2b9a87daa05d2a034fc564314280c2feb7ce5dcd91574c0",
-    hint: "Type 'rizky' followed by 0806 (June 8)",
-  },
 } as const
 
 /** Selectable users shown on the logout screen. */
