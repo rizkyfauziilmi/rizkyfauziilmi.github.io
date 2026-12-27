@@ -18,6 +18,47 @@ export type DockItemReorderActions = {
   onResetOrder: () => void
 }
 
+/** Context-menu actions for the fixed Applications dock button. */
+export type ApplicationsMenuActions = {
+  canCloseAllWindows: boolean
+  canResetOrder: boolean
+  onCloseAllWindows: () => void
+  onResetOrder: () => void
+}
+
+/** Context menu for the fixed Applications button with global dock actions. */
+export function ApplicationsContextMenu({
+  children,
+  triggerClassName = "flex items-end justify-center",
+  actions,
+}: {
+  children: ReactNode
+  triggerClassName?: string
+  actions: ApplicationsMenuActions
+}) {
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger className={triggerClassName}>
+        {children}
+      </ContextMenuTrigger>
+      <ContextMenuContent positionerClassName="z-[250]">
+        <ContextMenuItem
+          disabled={!actions.canCloseAllWindows}
+          onClick={actions.onCloseAllWindows}
+        >
+          Close All Windows
+        </ContextMenuItem>
+        <ContextMenuItem
+          disabled={!actions.canResetOrder}
+          onClick={actions.onResetOrder}
+        >
+          Reset Dock Order
+        </ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
+  )
+}
+
 /**
  * Shared app context menu for dock items and the app drawer. Quit is only
  * rendered while the app has open windows.

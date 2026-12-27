@@ -58,6 +58,7 @@ type WindowStore = {
   openWindow: (appId: AppId) => void
   openOrFocusApp: (appId: AppId) => void
   closeWindow: (id: string) => void
+  closeAllWindows: () => void
   minimizeWindow: (id: string) => void
   toggleMinimize: (id: string) => void
   toggleMaximize: (id: string, restoreRect?: Rect) => void
@@ -222,6 +223,23 @@ export const useWindowStore = create<WindowStore>()(
               state.focusedId === id ? nextVisibleId(windows) : state.focusedId,
           }
         }),
+
+      closeAllWindows: () => {
+        const state = get()
+        const ids = Object.keys(state.windows)
+        if (ids.length === 0) return
+        useTerminalStore.getState().removeSessions(ids)
+        useBrowserStore.getState().removeSessions(ids)
+        useEditorStore.getState().removeSessions(ids)
+        useLibraryStore.getState().removeSessions(ids)
+        set({
+          windows: {},
+          focusedId: null,
+          topZ: 0,
+          interaction: null,
+          snapPreview: null,
+        })
+      },
 
       minimizeWindow: (id) =>
         set((state) => {

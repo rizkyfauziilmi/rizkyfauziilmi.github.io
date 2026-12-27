@@ -227,6 +227,13 @@ export function Dock() {
                 label="Applications"
                 icon={LayoutGrid}
                 mouseX={mouseX}
+                applicationsMenu={{
+                  canCloseAllWindows: Object.keys(windows).length > 0,
+                  canResetOrder: canReset,
+                  onCloseAllWindows: () =>
+                    useWindowStore.getState().closeAllWindows(),
+                  onResetOrder: resetOrder,
+                }}
                 onSelect={() => setDrawerOpen(true)}
               />
             </li>

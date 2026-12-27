@@ -631,6 +631,29 @@ describe("window store", () => {
       snapPreview: null,
     })
   })
+
+  it("closes all windows with session and transient cleanup", () => {
+    const initial = useWindowStore.getState()
+    initial.closeAllWindows()
+    expect(useWindowStore.getState()).toBe(initial)
+
+    const code = open("code")
+    open("library")
+    useWindowStore.getState().beginInteraction(code.id, "grabbing")
+    useWindowStore.getState().setSnapPreview({ id: code.id, zone: "left" })
+
+    useWindowStore.getState().closeAllWindows()
+
+    expect(useWindowStore.getState()).toMatchObject({
+      windows: {},
+      focusedId: null,
+      topZ: 0,
+      interaction: null,
+      snapPreview: null,
+    })
+    expect(useEditorStore.getState().sessions).toEqual({})
+    expect(useLibraryStore.getState().sessions).toEqual({})
+  })
 })
 
 describe("window store guards", () => {

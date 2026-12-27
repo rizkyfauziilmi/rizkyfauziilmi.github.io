@@ -5,7 +5,10 @@ import { Compass, Trash2 } from "lucide-react"
 import { useMotionValue } from "motion/react"
 
 import { DockItem } from "@/features/dock/components/dock-item"
-import type { DockItemReorderActions } from "@/features/dock/components/dock-item"
+import type {
+  ApplicationsMenuActions,
+  DockItemReorderActions,
+} from "@/features/dock/components/dock-item"
 import { TooltipProvider } from "@/components/ui/tooltip"
 
 function Harness({
@@ -15,6 +18,7 @@ function Harness({
   dangerous = false,
   pinned = false,
   reorder,
+  applicationsMenu,
   onSelect,
   onNewWindow,
   onTogglePin,
@@ -26,6 +30,7 @@ function Harness({
   dangerous?: boolean
   pinned?: boolean
   reorder?: DockItemReorderActions
+  applicationsMenu?: ApplicationsMenuActions
   onSelect?: () => void
   onNewWindow?: () => void
   onTogglePin?: () => void
@@ -49,6 +54,7 @@ function Harness({
           dangerous={dangerous}
           pinned={pinned}
           reorder={reorder}
+          applicationsMenu={applicationsMenu}
           onSelect={onSelect}
           onNewWindow={onNewWindow}
           onTogglePin={onTogglePin}
@@ -251,6 +257,62 @@ describe("DockItem", () => {
     await user.click(await screen.findByRole("menuitem", { name: "Move Left" }))
     expect(onMoveLeft).toHaveBeenCalledTimes(1)
 
+    fireEvent.contextMenu(button)
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Reset Dock Order" })
+    )
+    expect(onResetOrder).toHaveBeenCalledTimes(1)
+  })
+
+  it("shows only close all windows and reset dock order for the Applications menu", async () => {
+    const user = userEvent.setup()
+    const onCloseAllWindows = vi.fn()
+    const onResetOrder = vi.fn()
+    const applicationsMenu: ApplicationsMenuActions = {
+      canCloseAllWindows: false,
+      canResetOrder: false,
+      onCloseAllWindows,
+      onResetOrder,
+    }
+    const { rerender } = render(
+      <Harness label="Applications" applicationsMenu={applicationsMenu} />
+    )
+    const button = screen.getByRole("button", { name: "Applications" })
+
+    fireEvent.contextMenu(button)
+    const items = await screen.findAllByRole("menuitem")
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Close All Windows",
+      "Reset Dock Order",
+    ])
+    expect(
+      screen.getByRole("menuitem", { name: "Close All Windows" })
+    ).toHaveAttribute("aria-disabled", "true")
+    expect(
+      screen.getByRole("menuitem", { name: "Reset Dock Order" })
+    ).toHaveAttribute("aria-disabled", "true")
+    await user.click(
+      screen.getByRole("menuitem", { name: "Close All Windows" })
+    )
+    await user.click(screen.getByRole("menuitem", { name: "Reset Dock Order" }))
+    expect(onCloseAllWindows).not.toHaveBeenCalled()
+    expect(onResetOrder).not.toHaveBeenCalled()
+
+    rerender(
+      <Harness
+        label="Applications"
+        applicationsMenu={{
+          ...applicationsMenu,
+          canCloseAllWindows: true,
+          canResetOrder: true,
+        }}
+      />
+    )
+    fireEvent.contextMenu(button)
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Close All Windows" })
+    )
+    expect(onCloseAllWindows).toHaveBeenCalledTimes(1)
     fireEvent.contextMenu(button)
     await user.click(
       await screen.findByRole("menuitem", { name: "Reset Dock Order" })

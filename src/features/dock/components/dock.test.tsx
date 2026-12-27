@@ -291,6 +291,39 @@ describe("Dock", () => {
     expect(screen.getByRole("button", { name: "Settings" })).toBeInTheDocument()
   })
 
+  it("offers only close all windows and reset dock order on the Applications button", async () => {
+    const user = userEvent.setup()
+    render(<Dock />)
+    const apps = screen.getByRole("button", { name: "Applications" })
+    act(() => {
+      useWindowStore.getState().openWindow("finder")
+      useWindowStore.getState().openWindow("music")
+      useDockStore.getState().moveApp("browser", 2)
+    })
+
+    fireEvent.contextMenu(apps)
+    const items = await screen.findAllByRole("menuitem")
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Close All Windows",
+      "Reset Dock Order",
+    ])
+
+    await user.click(
+      screen.getByRole("menuitem", { name: "Close All Windows" })
+    )
+    expect(windows()).toEqual([])
+    expect(
+      screen.queryByRole("dialog", { name: "Applications" })
+    ).not.toBeInTheDocument()
+
+    fireEvent.contextMenu(apps)
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Reset Dock Order" })
+    )
+    expect(useDockStore.getState().order).toEqual(DEFAULT_DOCK_ORDER)
+    expect(screen.getByRole("status")).toHaveTextContent("Dock order reset")
+  })
+
   it("opens the applications drawer, pins from it, and launches apps", async () => {
     const user = userEvent.setup()
     render(<Dock />)

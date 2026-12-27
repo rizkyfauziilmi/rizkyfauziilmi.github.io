@@ -9,13 +9,15 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import {
+  ApplicationsContextMenu,
   AppContextMenu,
+  type ApplicationsMenuActions,
   type DockItemReorderActions,
 } from "@/features/dock/components/app-context-menu"
 import type { DockInstance } from "@/features/dock/lib/dock"
 import { cn } from "@/lib/utils"
 
-export type { DockItemReorderActions }
+export type { ApplicationsMenuActions, DockItemReorderActions }
 
 const BASE_ITEM_WIDTH = 44
 const MAX_ITEM_WIDTH = 68
@@ -35,6 +37,7 @@ export function DockItem({
   dangerous = false,
   pinned = false,
   reorder,
+  applicationsMenu,
   onSelect,
   onNewWindow,
   onTogglePin,
@@ -47,6 +50,7 @@ export function DockItem({
   dangerous?: boolean
   pinned?: boolean
   reorder?: DockItemReorderActions
+  applicationsMenu?: ApplicationsMenuActions
   onSelect?: () => void
   onNewWindow?: () => void
   onTogglePin?: () => void
@@ -112,7 +116,7 @@ export function DockItem({
     </motion.div>
   )
 
-  const hasContextMenu = Boolean(
+  const hasAppContextMenu = Boolean(
     onNewWindow || onTogglePin || reorder || (active && onQuit)
   )
 
@@ -122,7 +126,11 @@ export function DockItem({
       style={{ width }}
       className="relative flex h-11 shrink-0 items-end justify-center focus-within:z-10 hover:z-10"
     >
-      {hasContextMenu ? (
+      {applicationsMenu ? (
+        <ApplicationsContextMenu actions={applicationsMenu}>
+          {icon}
+        </ApplicationsContextMenu>
+      ) : hasAppContextMenu ? (
         <AppContextMenu
           hasInstances={active}
           pinned={pinned}

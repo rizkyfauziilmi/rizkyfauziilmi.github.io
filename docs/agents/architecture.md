@@ -13,7 +13,7 @@ Read this before changing stores, persistence, window/session lifecycle, auth ve
 ## Per-Window State
 
 - Every app window receives `windowId` from `renderAppContent` / `AppWindow`. Persisted per-window view state lives in the owning store as `sessions: Record<windowId, Session>`.
-- Store actions for per-window state take `windowId` as their first argument. `windows.ts` creates sessions with `ensureSession(windowId)` on open and removes them with `removeSessions(windowIds)` on `closeWindow`, `quitApp`, and `resetWindows`. Apps must ensure their session idempotently on mount so restored windows and first renders work.
+- Store actions for per-window state take `windowId` as their first argument. `windows.ts` creates sessions with `ensureSession(windowId)` on open and removes them with `removeSessions(windowIds)` on `closeWindow`, `closeAllWindows`, `quitApp`, and `resetWindows`. Apps must ensure their session idempotently on mount so restored windows and first renders work.
 - Use component-local state for ephemeral per-window UI that need not survive unmount (for example Mail folder, query, selection, and compact pane). Use shared persisted stores only for deliberately cross-window data (Mail read/starred/trashed IDs, Wallpapers, global Music state).
 - Browser, Code, Terminal, and Library persist per-window sessions. Multi-window independence and session cleanup must be covered by tests.
 
