@@ -8,10 +8,10 @@ import {
   DEFAULT_NIGHT_LIGHT_TEMPERATURE,
   clampNightLightStrength,
   clampNightLightTemperature,
-  parseClockTime,
-  type NightLightLocation,
   type NightLightSchedule,
 } from "@/lib/system/night-light"
+import { parseClockTime } from "@/lib/system/schedule"
+import type { SolarCoordinates } from "@/lib/system/solar"
 import {
   DEFAULT_WIFI_NETWORK_ID,
   WIFI_NETWORKS,
@@ -45,7 +45,7 @@ export type SettingsData = ToggleState & {
   nightLightSchedule: NightLightSchedule
   nightLightScheduleStart: string
   nightLightScheduleEnd: string
-  nightLightLocation: NightLightLocation | null
+  solarLocation: SolarCoordinates | null
   autoLockMinutes: AutoLockMinutes
   fingerprintEnabled: boolean
   fingerprintCredentialId: string | null
@@ -65,9 +65,25 @@ type SettingsStore = SettingsData & {
   setNightLightSchedule: (schedule: NightLightSchedule) => void
   setNightLightScheduleStart: (start: string) => void
   setNightLightScheduleEnd: (end: string) => void
-  setNightLightLocation: (location: NightLightLocation | null) => void
+  setSolarLocation: (location: SolarCoordinates | null) => void
   setAutoLockMinutes: (minutes: AutoLockMinutes) => void
   setFingerprintEnrollment: (credentialId: string | null) => void
+}
+
+type LegacySettingsData = Partial<SettingsData> & {
+  nightLightLocation?: SolarCoordinates | null
+}
+
+function migrateSettings(persistedState: unknown): SettingsData {
+  if (typeof persistedState !== "object" || persistedState === null) {
+    return {} as SettingsData
+  }
+  const { nightLightLocation, ...rest } = persistedState as LegacySettingsData &
+    Record<string, unknown>
+  if (nightLightLocation !== undefined && rest.solarLocation === undefined) {
+    rest.solarLocation = nightLightLocation
+  }
+  return rest as SettingsData
 }
 
 function getAutoConnectNetworkId(
@@ -105,7 +121,7 @@ export const useSettingsStore = create<SettingsStore>()(
       nightLightSchedule: "manual",
       nightLightScheduleStart: DEFAULT_NIGHT_LIGHT_START,
       nightLightScheduleEnd: DEFAULT_NIGHT_LIGHT_END,
-      nightLightLocation: null,
+      solarLocation: null,
       autoLockMinutes: DEFAULT_AUTO_LOCK_MINUTES,
       fingerprintEnabled: false,
       fingerprintCredentialId: null,
@@ -180,8 +196,7 @@ export const useSettingsStore = create<SettingsStore>()(
         if (parseClockTime(end) === null) return
         set({ nightLightScheduleEnd: end })
       },
-      setNightLightLocation: (nightLightLocation) =>
-        set({ nightLightLocation }),
+      setSolarLocation: (solarLocation) => set({ solarLocation }),
       setAutoLockMinutes: (autoLockMinutes) =>
         set({ autoLockMinutes: normalizeAutoLockMinutes(autoLockMinutes) }),
       setFingerprintEnrollment: (credentialId) =>
@@ -199,7 +214,9 @@ export const useSettingsStore = create<SettingsStore>()(
     }),
     {
       name: "settings",
+      version: 1,
       storage: createPersistStorage<SettingsData>(),
+      migrate: (persistedState) => migrateSettings(persistedState),
       partialize: ({
         wifi,
         bluetooth,
@@ -217,7 +234,7 @@ export const useSettingsStore = create<SettingsStore>()(
         nightLightSchedule,
         nightLightScheduleStart,
         nightLightScheduleEnd,
-        nightLightLocation,
+        solarLocation,
         autoLockMinutes,
         fingerprintEnabled,
         fingerprintCredentialId,
@@ -238,7 +255,7 @@ export const useSettingsStore = create<SettingsStore>()(
         nightLightSchedule,
         nightLightScheduleStart,
         nightLightScheduleEnd,
-        nightLightLocation,
+        solarLocation,
         autoLockMinutes,
         fingerprintEnabled,
         fingerprintCredentialId,

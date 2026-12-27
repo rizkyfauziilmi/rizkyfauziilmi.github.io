@@ -38,7 +38,7 @@ const BASE: SettingsData = {
   nightLightSchedule: "manual",
   nightLightScheduleStart: "19:00",
   nightLightScheduleEnd: "06:00",
-  nightLightLocation: null,
+  solarLocation: null,
   autoLockMinutes: 15,
   fingerprintEnabled: false,
   fingerprintCredentialId: null,

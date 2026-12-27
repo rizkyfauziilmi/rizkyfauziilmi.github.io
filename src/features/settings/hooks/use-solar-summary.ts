@@ -1,8 +1,11 @@
 import * as React from "react"
 
 import { useShowSeconds, useTimeFormat } from "@/hooks/use-clock"
-import type { NightLightLocation } from "@/lib/system/night-light"
-import { formatSolarSummary, getSolarTimes } from "@/lib/system/solar"
+import {
+  formatSolarSummary,
+  getSolarTimes,
+  type SolarCoordinates,
+} from "@/lib/system/solar"
 import { getClockNow, useClockStore } from "@/store/clock"
 
 const SOLAR_SUMMARY_REFRESH_MS = 60_000
@@ -10,7 +13,7 @@ const UNAVAILABLE_SUMMARY =
   "Sunrise and sunset are unavailable today at this location."
 
 type SolarSummaryState = {
-  location: NightLightLocation
+  location: SolarCoordinates
   summary: string
 }
 
@@ -18,7 +21,7 @@ type SolarSummaryState = {
  * Resolves today's local sunrise/sunset summary for the given coordinates,
  * refreshing once a minute so it rolls over at midnight while mounted.
  */
-export function useSolarSummary(location: NightLightLocation | null) {
+export function useSolarSummary(location: SolarCoordinates | null) {
   const timeFormat = useTimeFormat()
   const showSeconds = useShowSeconds()
   const clockMode = useClockStore((state) => state.clockMode)

@@ -18,6 +18,7 @@ describe("theme helpers", () => {
     expect(isTheme("dark")).toBe(true)
     expect(isTheme("light")).toBe(true)
     expect(isTheme("system")).toBe(true)
+    expect(isTheme("sunrise-to-sunset")).toBe(true)
   })
 
   it("resolves the system color scheme from matchMedia", () => {

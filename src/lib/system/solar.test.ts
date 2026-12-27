@@ -1,6 +1,7 @@
 import {
   formatLocalClock,
   formatSolarSummary,
+  getSolarPhase,
   getSolarTimes,
 } from "@/lib/system/solar"
 
@@ -46,6 +47,63 @@ describe("solar helpers", () => {
   it("returns null during polar day and polar night", () => {
     expect(getSolarTimes(new Date(2026, 5, 21, 12), 80, 0)).toBeNull()
     expect(getSolarTimes(new Date(2026, 11, 21, 12), 80, 0)).toBeNull()
+  })
+
+  it("resolves day and night phases around sunrise and sunset", () => {
+    const day = new Date(2026, 2, 20, 12)
+    const longitude = -day.getTimezoneOffset() / 4
+    const location = { latitude: 0, longitude }
+    const solar = getSolarTimes(day, location.latitude, longitude)!
+    const beforeSunrise = new Date(solar.sunrise.getTime() - 60_000)
+    const atSunrise = new Date(solar.sunrise)
+    const midday = new Date(
+      (solar.sunrise.getTime() + solar.sunset.getTime()) / 2
+    )
+    const atSunset = new Date(solar.sunset)
+    const afterSunset = new Date(solar.sunset.getTime() + 60_000)
+    const tomorrow = getSolarTimes(
+      new Date(2026, 2, 21, 12),
+      location.latitude,
+      longitude
+    )!
+
+    expect(getSolarPhase(beforeSunrise, location)).toEqual({
+      phase: "night",
+      nextTransition: solar.sunrise,
+    })
+    expect(getSolarPhase(atSunrise, location)).toEqual({
+      phase: "day",
+      nextTransition: solar.sunset,
+    })
+    expect(getSolarPhase(midday, location)).toEqual({
+      phase: "day",
+      nextTransition: solar.sunset,
+    })
+    expect(getSolarPhase(atSunset, location)).toEqual({
+      phase: "night",
+      nextTransition: tomorrow.sunrise,
+    })
+    expect(getSolarPhase(afterSunset, location)).toEqual({
+      phase: "night",
+      nextTransition: tomorrow.sunrise,
+    })
+
+    expect(getSolarPhase(day, { latitude: 90, longitude })).toBeNull()
+
+    const transitionDay = new Date(2026, 5, 11, 12)
+    const transitionLongitude = -transitionDay.getTimezoneOffset() / 4
+    const transitionLocation = { latitude: 66, longitude: transitionLongitude }
+    const transitionTimes = getSolarTimes(
+      transitionDay,
+      transitionLocation.latitude,
+      transitionLocation.longitude
+    )!
+    expect(
+      getSolarPhase(
+        new Date(transitionTimes.sunset.getTime() + 60_000),
+        transitionLocation
+      )
+    ).toBeNull()
   })
 
   it("formats local clock times and solar summaries", () => {

@@ -138,14 +138,14 @@ describe("useNightLightSchedule", () => {
     useSettingsStore.setState({
       nightLight: false,
       nightLightSchedule: "sunset-to-sunrise",
-      nightLightLocation: null,
+      solarLocation: null,
     })
     const withoutLocation = render(<ScheduleHost />)
     expect(useSettingsStore.getState().nightLight).toBe(false)
     withoutLocation.unmount()
 
     act(() => {
-      useSettingsStore.getState().setNightLightLocation({
+      useSettingsStore.getState().setSolarLocation({
         latitude: 0,
         longitude: 0,
       })

@@ -1,5 +1,4 @@
-import * as React from "react"
-import { CircleAlert, Info } from "lucide-react"
+import { CircleAlert } from "lucide-react"
 
 import { TimeField } from "@/components/time-field"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -8,19 +7,16 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { NightLightPreview } from "@/features/settings/components/night-light-preview"
 import { SettingSlider } from "@/features/settings/components/setting-slider"
 import { SettingsSection } from "@/features/settings/components/settings-section"
-import { useSolarSummary } from "@/features/settings/hooks/use-solar-summary"
+import { SolarLocationStatus } from "@/features/settings/components/solar-location-status"
+import { useSolarLocationRequest } from "@/features/settings/hooks/use-solar-location-request"
 import { useTimeFormat } from "@/hooks/use-clock"
-import {
-  LOCATION_PERMISSION_MESSAGE,
-  requestCurrentLocation,
-} from "@/lib/system/geolocation"
 import {
   MAX_NIGHT_LIGHT_TEMPERATURE,
   MIN_NIGHT_LIGHT_TEMPERATURE,
   NIGHT_LIGHT_TEMPERATURE_STEP,
-  isCustomScheduleValid,
   type NightLightSchedule,
 } from "@/lib/system/night-light"
+import { isCustomScheduleValid } from "@/lib/system/schedule"
 import { useSettingsStore } from "@/store/settings"
 
 const SCHEDULE_OPTIONS: Array<{
@@ -58,47 +54,21 @@ export function NightLightSettings() {
   const setScheduleEnd = useSettingsStore(
     (state) => state.setNightLightScheduleEnd
   )
-  const location = useSettingsStore((state) => state.nightLightLocation)
-  const setLocation = useSettingsStore((state) => state.setNightLightLocation)
-
-  const [locating, setLocating] = React.useState(false)
-  const [locationError, setLocationError] = React.useState<string | null>(null)
-  const requestIdRef = React.useRef(0)
+  const location = useSettingsStore((state) => state.solarLocation)
+  const { locating, error, clearError, requestLocation } =
+    useSolarLocationRequest()
   const timeFormat = useTimeFormat()
-  const solarSummary = useSolarSummary(location)
   const customScheduleValid = isCustomScheduleValid(scheduleStart, scheduleEnd)
 
-  React.useEffect(
-    () => () => {
-      requestIdRef.current += 1
-    },
-    []
-  )
-
-  const handleScheduleChange = (mode: NightLightSchedule) => {
-    setLocationError(null)
+  const handleScheduleChange = async (mode: NightLightSchedule) => {
+    clearError()
     if (mode !== "sunset-to-sunrise" || location) {
       setSchedule(mode)
       return
     }
 
-    const requestId = ++requestIdRef.current
-    setLocating(true)
-    void requestCurrentLocation()
-      .then((nextLocation) => {
-        if (requestId !== requestIdRef.current) return
-        setLocation(nextLocation)
-        setSchedule("sunset-to-sunrise")
-      })
-      .catch((error: unknown) => {
-        if (requestId !== requestIdRef.current) return
-        setLocationError(
-          error instanceof Error ? error.message : LOCATION_PERMISSION_MESSAGE
-        )
-      })
-      .finally(() => {
-        if (requestId === requestIdRef.current) setLocating(false)
-      })
+    const nextLocation = await requestLocation()
+    if (nextLocation) setSchedule("sunset-to-sunrise")
   }
 
   return (
@@ -148,7 +118,7 @@ export function NightLightSettings() {
           value={[schedule]}
           onValueChange={(values) => {
             const next = values[0] as NightLightSchedule | undefined
-            if (next && next !== schedule) handleScheduleChange(next)
+            if (next && next !== schedule) void handleScheduleChange(next)
           }}
           disabled={locating}
           className="flex-wrap gap-1.5"
@@ -167,33 +137,11 @@ export function NightLightSettings() {
           ))}
         </ToggleGroup>
 
-        {locating ? (
-          <p role="status" className="text-xs text-muted-foreground">
-            Requesting location…
-          </p>
-        ) : null}
-
-        {locationError ? (
-          <Alert variant="destructive">
-            <CircleAlert aria-hidden="true" />
-            <AlertTitle>Location unavailable</AlertTitle>
-            <AlertDescription>{locationError}</AlertDescription>
-          </Alert>
-        ) : null}
-
-        {schedule === "sunset-to-sunrise" && !location && !locationError ? (
-          <Alert>
-            <Info aria-hidden="true" />
-            <AlertTitle>Location required</AlertTitle>
-            <AlertDescription>{LOCATION_PERMISSION_MESSAGE}</AlertDescription>
-          </Alert>
-        ) : null}
-
-        {schedule === "sunset-to-sunrise" && location && solarSummary ? (
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {solarSummary}
-          </p>
-        ) : null}
+        <SolarLocationStatus
+          active={schedule === "sunset-to-sunrise"}
+          locating={locating}
+          error={error}
+        />
 
         {schedule === "custom" ? (
           <div className="flex flex-col gap-2">

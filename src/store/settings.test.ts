@@ -170,6 +170,37 @@ describe("useSettingsStore", () => {
     })
   })
 
+  it("migrates the night-light location to the shared solar location", async () => {
+    window.localStorage.setItem(
+      "settings",
+      JSON.stringify({
+        state: {
+          nightLightSchedule: "sunset-to-sunrise",
+          nightLightLocation: { latitude: 1.5, longitude: 2.5 },
+        },
+        version: 0,
+      })
+    )
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState()).toMatchObject({
+      nightLightSchedule: "sunset-to-sunrise",
+      solarLocation: { latitude: 1.5, longitude: 2.5 },
+    })
+
+    window.localStorage.setItem(
+      "settings",
+      JSON.stringify({
+        state: { solarLocation: { latitude: 3, longitude: 4 } },
+        version: 1,
+      })
+    )
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState().solarLocation).toEqual({
+      latitude: 3,
+      longitude: 4,
+    })
+  })
+
   it("connects, switches, and disconnects Wi-Fi networks", async () => {
     await expect(
       useSettingsStore.getState().connectWifi(DEFAULT_WIFI_NETWORK_ID)
@@ -355,7 +386,7 @@ describe("useSettingsStore", () => {
       nightLightSchedule: "manual",
       nightLightScheduleStart: "19:00",
       nightLightScheduleEnd: "06:00",
-      nightLightLocation: null,
+      solarLocation: null,
       autoLockMinutes: 15,
       fingerprintEnabled: false,
       fingerprintCredentialId: null,
@@ -371,7 +402,7 @@ describe("useSettingsStore", () => {
       nightLightSchedule: "manual",
       nightLightScheduleStart: "19:00",
       nightLightScheduleEnd: "06:00",
-      nightLightLocation: null,
+      solarLocation: null,
     })
 
     const store = useSettingsStore.getState()
@@ -381,7 +412,7 @@ describe("useSettingsStore", () => {
     store.setNightLightSchedule("custom")
     store.setNightLightScheduleStart("21:30")
     store.setNightLightScheduleEnd("05:45")
-    store.setNightLightLocation({ latitude: 1.5, longitude: 2.5 })
+    store.setSolarLocation({ latitude: 1.5, longitude: 2.5 })
 
     expect(useSettingsStore.getState()).toMatchObject({
       nightLight: true,
@@ -390,7 +421,7 @@ describe("useSettingsStore", () => {
       nightLightSchedule: "custom",
       nightLightScheduleStart: "21:30",
       nightLightScheduleEnd: "05:45",
-      nightLightLocation: { latitude: 1.5, longitude: 2.5 },
+      solarLocation: { latitude: 1.5, longitude: 2.5 },
     })
 
     store.setNightLightStrength(-5)
@@ -417,7 +448,7 @@ describe("useSettingsStore", () => {
       nightLightScheduleEnd: "05:45",
     })
 
-    store.setNightLightLocation(null)
-    expect(useSettingsStore.getState().nightLightLocation).toBeNull()
+    store.setSolarLocation(null)
+    expect(useSettingsStore.getState().solarLocation).toBeNull()
   })
 })

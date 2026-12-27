@@ -21,7 +21,7 @@ import { getWifiSignalIcon } from "@/components/wifi-signal-icon"
 import { NowPlayingOsd } from "@/features/osd/components/now-playing-osd"
 import { useTheme } from "@/hooks/use-theme"
 import { getWifiNetwork, type WifiStrength } from "@/lib/system/network"
-import { getSystemTheme, type Theme } from "@/lib/system/theme"
+
 import { useMusicPlaybackStore } from "@/store/music-playback"
 import { useMusicStore } from "@/store/music"
 import { useSettingsStore, type SettingsData } from "@/store/settings"
@@ -188,12 +188,6 @@ export function getSettingOsdContent(event: SettingOsdEvent): {
   }
 }
 
-function isDarkTheme(theme: Theme) {
-  if (theme === "dark") return true
-  if (theme === "light") return false
-  return getSystemTheme() === "dark"
-}
-
 type ActiveOsd =
   | { kind: "setting"; event: SettingOsdEvent; nonce: number }
   | { kind: "media"; nonce: number }
@@ -207,7 +201,7 @@ type ActiveOsd =
  * untouched. Each event replaces the current card and restarts the timer.
  */
 export function SettingOsd() {
-  const { theme } = useTheme()
+  const { theme, resolvedTheme } = useTheme()
   const [active, setActive] = React.useState<ActiveOsd | null>(null)
   const [pointerInside, setPointerInside] = React.useState(false)
   const [focusInside, setFocusInside] = React.useState(false)
@@ -278,8 +272,8 @@ export function SettingOsd() {
   React.useEffect(() => {
     if (previousThemeRef.current === theme) return
     previousThemeRef.current = theme
-    showSetting({ type: "theme", enabled: isDarkTheme(theme) })
-  }, [theme, showSetting])
+    showSetting({ type: "theme", enabled: resolvedTheme === "dark" })
+  }, [theme, resolvedTheme, showSetting])
 
   React.useEffect(() => {
     if (!active) return
