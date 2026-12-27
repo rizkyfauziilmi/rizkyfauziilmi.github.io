@@ -101,6 +101,28 @@ describe("useNightLightSchedule", () => {
     unmount()
   })
 
+  it("keeps a manual override while an active schedule re-evaluates", () => {
+    vi.setSystemTime(new Date(2026, 0, 1, 20, 0))
+    useSettingsStore.setState({
+      nightLight: false,
+      nightLightSchedule: "custom",
+      nightLightScheduleStart: "19:00",
+      nightLightScheduleEnd: "06:00",
+    })
+
+    const { unmount } = render(<ScheduleHost />)
+    expect(useSettingsStore.getState().nightLight).toBe(true)
+
+    act(() => {
+      useSettingsStore.getState().setNightLight(false)
+    })
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"))
+    })
+    expect(useSettingsStore.getState().nightLight).toBe(false)
+    unmount()
+  })
+
   it("follows manual OS clock offsets and re-evaluates immediately", () => {
     vi.setSystemTime(new Date(2026, 0, 1, 12, 0))
     useSettingsStore.setState({

@@ -10,13 +10,14 @@ import { useSettingsStore } from "@/store/settings"
 export type SolarLocationRequest = {
   locating: boolean
   error: string | null
-  clearError: () => void
+  cancel: () => void
   requestLocation: () => Promise<SolarCoordinates | null>
 }
 
 /**
  * Ensures the shared solar coordinates are available, requesting browser
- * geolocation once when missing and cancelling stale results on unmount.
+ * geolocation once when missing and ignoring stale results after cancellation
+ * or unmount.
  */
 export function useSolarLocationRequest(): SolarLocationRequest {
   const location = useSettingsStore((state) => state.solarLocation)
@@ -32,7 +33,11 @@ export function useSolarLocationRequest(): SolarLocationRequest {
     []
   )
 
-  const clearError = React.useCallback(() => setError(null), [])
+  const cancel = React.useCallback(() => {
+    requestIdRef.current += 1
+    setLocating(false)
+    setError(null)
+  }, [])
 
   const requestLocation = React.useCallback(async () => {
     setError(null)
@@ -58,5 +63,5 @@ export function useSolarLocationRequest(): SolarLocationRequest {
     }
   }, [location, setLocation])
 
-  return { locating, error, clearError, requestLocation }
+  return { locating, error, cancel, requestLocation }
 }

@@ -60,6 +60,45 @@ describe("wallpaper persisted state normalization", () => {
     ).toEqual(INITIAL_WALLPAPERS_DATA)
   })
 
+  it("drops malformed, built-in, and duplicate wallpaper entries", () => {
+    const normalized = normalizeWallpapersData({
+      selectedId: "wp-2",
+      wallpapers: [
+        null,
+        "not-an-object",
+        { ...wallpaper, id: "" },
+        { ...wallpaper, id: "default-light" },
+        { ...wallpaper, name: "" },
+        { ...wallpaper, mime: "" },
+        { ...wallpaper, filename: "" },
+        { ...wallpaper, size: "4" },
+        { ...wallpaper, size: Number.NaN },
+        { ...wallpaper, size: -1 },
+        { ...wallpaper, createdAt: "1" },
+        { ...wallpaper, createdAt: Number.POSITIVE_INFINITY },
+        { ...wallpaper, createdAt: -1 },
+        wallpaper,
+        { ...wallpaper },
+        secondWallpaper,
+      ],
+    })
+
+    expect(normalized).toMatchObject({
+      selectedId: "wp-2",
+      wallpapers: [wallpaper, secondWallpaper],
+    })
+
+    expect(
+      normalizeWallpapersData({
+        selectedId: "wp-1",
+        wallpapers: [null],
+      })
+    ).toMatchObject({
+      selectedId: "default-system",
+      wallpapers: [],
+    })
+  })
+
   it("keeps valid settings and disables slideshow below two user wallpapers", () => {
     expect(
       normalizeWallpapersData({

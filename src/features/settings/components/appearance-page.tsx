@@ -32,7 +32,7 @@ export function AppearancePage() {
   const {
     locating,
     error: locationError,
-    clearError: clearLocationError,
+    cancel: cancelLocationRequest,
     requestLocation,
   } = useSolarLocationRequest()
   const autoTheme = theme === "sunrise-to-sunset"
@@ -65,15 +65,15 @@ export function AppearancePage() {
 
   const handleSelectTheme = React.useCallback(
     (theme: ResolvedTheme) => {
-      clearLocationError()
+      cancelLocationRequest()
       setTheme(theme)
     },
-    [clearLocationError, setTheme]
+    [cancelLocationRequest, setTheme]
   )
 
   const handleAutoThemeChange = React.useCallback(
     async (enabled: boolean) => {
-      clearLocationError()
+      cancelLocationRequest()
       if (!enabled) {
         setTheme(resolvedTheme)
         return
@@ -81,7 +81,7 @@ export function AppearancePage() {
       const nextLocation = await requestLocation()
       if (nextLocation) setTheme("sunrise-to-sunset")
     },
-    [clearLocationError, requestLocation, resolvedTheme, setTheme]
+    [cancelLocationRequest, requestLocation, resolvedTheme, setTheme]
   )
 
   const handleSelectWallpaper = React.useCallback(

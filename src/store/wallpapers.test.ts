@@ -107,6 +107,22 @@ describe("useWallpapersStore", () => {
     expect(useWallpapersStore.getState().nextSlideAt).toBe(34_000)
   })
 
+  it("normalizes malformed persisted metadata on rehydration merge", () => {
+    const options = useWallpapersStore.persist.getOptions()
+    const merged = options.merge?.(
+      {
+        selectedId: "wp-1",
+        wallpapers: [null, existing, { ...existing }],
+      },
+      useWallpapersStore.getState()
+    )
+
+    expect(merged).toMatchObject({
+      selectedId: "wp-1",
+      wallpapers: [existing],
+    })
+  })
+
   it("updates and normalizes the wallpaper fit mode", () => {
     useWallpapersStore.getState().setFit("contain")
     expect(useWallpapersStore.getState().fit).toBe("contain")

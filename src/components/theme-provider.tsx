@@ -75,7 +75,7 @@ export function ThemeProvider({
     },
     [solarLocation]
   )
-  const { active: daytime } = useScheduleState(
+  const daytime = useScheduleState(
     theme === "sunrise-to-sunset",
     resolveSolarTheme
   )
