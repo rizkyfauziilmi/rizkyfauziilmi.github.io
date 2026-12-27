@@ -30,7 +30,7 @@ export function MailApp() {
   const starredIds = useMailStore((state) => state.starredIds)
   const trashedIds = useMailStore((state) => state.trashedIds)
   const markRead = useMailStore((state) => state.markRead)
-  const markUnread = useMailStore((state) => state.markUnread)
+  const toggleRead = useMailStore((state) => state.toggleRead)
   const toggleStar = useMailStore((state) => state.toggleStar)
   const trashMessage = useMailStore((state) => state.trashMessage)
   const restoreMessage = useMailStore((state) => state.restoreMessage)
@@ -45,7 +45,7 @@ export function MailApp() {
   const [folder, setFolder] = React.useState<MailFolder>("inbox")
   const [query, setQuery] = React.useState("")
   const [compactPane, setCompactPane] = React.useState<CompactPane>("list")
-  const [selectedId, setSelectedId] = React.useState<string | null>(() =>
+  const [selectedIdState, setSelectedId] = React.useState<string | null>(() =>
     firstVisibleId("inbox", useMailStore.getState())
   )
 
@@ -53,6 +53,19 @@ export function MailApp() {
     () => filterMailMessages(MAIL_MESSAGES, mailState, folder, query),
     [mailState, folder, query]
   )
+  // Keep selection aligned with the visible list when search, filters, or
+  // mailbox state hide the previously selected message.
+  const selectedId = React.useMemo(() => {
+    if (folder === "contact") return null
+    if (
+      selectedIdState &&
+      visibleMessages.some((message) => message.id === selectedIdState)
+    ) {
+      return selectedIdState
+    }
+    return visibleMessages[0]?.id ?? null
+  }, [folder, selectedIdState, visibleMessages])
+
   const unreadCount = React.useMemo(
     () => countUnreadMessages(MAIL_MESSAGES, mailState),
     [mailState]
@@ -62,7 +75,8 @@ export function MailApp() {
     [mailState]
   )
   const selectedMessage = React.useMemo(() => {
-    const candidate = folder === "contact" ? null : getMailMessage(selectedId)
+    if (!selectedId) return null
+    const candidate = getMailMessage(selectedId)
     if (!candidate) return null
     const trashed = mailState.trashedIds.includes(candidate.id)
     return folder === "trash"
@@ -72,7 +86,7 @@ export function MailApp() {
       : trashed
         ? null
         : candidate
-  }, [folder, mailState, selectedId])
+  }, [folder, mailState.trashedIds, selectedId])
 
   const selectFolder = (next: MailFolder) => {
     setFolder(next)
@@ -84,16 +98,15 @@ export function MailApp() {
   const updateQuery = (value: string) => {
     setQuery(value)
     if (folder === "contact") return
-
     const nextMessages = filterMailMessages(
       MAIL_MESSAGES,
       mailState,
       folder,
       value
     )
-    setSelectedId((current) =>
-      current && nextMessages.some((message) => message.id === current)
-        ? current
+    setSelectedId(
+      selectedId && nextMessages.some((message) => message.id === selectedId)
+        ? selectedId
         : (nextMessages[0]?.id ?? null)
     )
   }
@@ -127,14 +140,6 @@ export function MailApp() {
   const handleRestore = (id: string) => {
     restoreMessage(id)
     selectNextAfterRemoval()
-  }
-
-  const toggleRead = (id: string) => {
-    if (mailState.readIds.includes(id)) {
-      markUnread(id)
-    } else {
-      markRead(id)
-    }
   }
 
   return (

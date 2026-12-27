@@ -426,14 +426,16 @@ describe("MailApp interactions", () => {
     expect(screen.getByText("Select a message")).toBeInTheDocument()
   })
 
-  it("hides a selected message that becomes trashed and restores trash selection", async () => {
+  it("advances selection when a selected message is trashed and keeps trash selection aligned", async () => {
     const user = userEvent.setup()
     const { unmount } = render(<MailApp />)
 
     act(() => {
       useMailStore.getState().trashMessage("github-welcome")
     })
-    expect(screen.getByText("Select a message")).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Welcome to LinkedIn, Rizky" })
+    ).toBeInTheDocument()
     unmount()
 
     useMailStore.getState().restoreMessage("github-welcome")
