@@ -1,5 +1,3 @@
-import { AudioMotionAnalyzer } from "audiomotion-analyzer"
-
 import type { MusicAudioGraph } from "@/lib/music/engine"
 import { formatMusicTime } from "@/lib/music/format"
 import type { RepeatMode } from "@/lib/music/queue"
@@ -10,6 +8,7 @@ import {
   SPECTRUM_MIN_DECIBELS,
   SPECTRUM_MIN_FREQ,
 } from "@/lib/music/spectrum"
+import { SpectrumAnalyzer } from "@/lib/music/spectrum-analyzer"
 import {
   advanceSpectrumMeter,
   baselineSpectrumLevels,
@@ -82,14 +81,14 @@ function sameGraph(a: MusicAudioGraph, b: MusicAudioGraph): boolean {
 
 /**
  * Owns one terminal TUI instance: routes keys, renders spectrum frames with
- * xterm write backpressure, attaches audioMotion to the shared Music graph,
- * and tears everything down on exit or unmount.
+ * xterm write backpressure, attaches a headless spectrum analyzer to the
+ * shared Music graph, and tears everything down on exit or unmount.
  */
 export class SpectrumTuiSession {
   private readonly options: SpectrumTuiSessionOptions
   private active = false
   private reduced = false
-  private analyzer: AudioMotionAnalyzer | null = null
+  private analyzer: SpectrumAnalyzer | null = null
   private attachedGraph: MusicAudioGraph | null = null
   private failedGraph: MusicAudioGraph | null = null
   private unsubscribe: (() => void) | null = null
@@ -228,24 +227,17 @@ export class SpectrumTuiSession {
     if (this.failedGraph && sameGraph(this.failedGraph, graph)) return
 
     try {
-      this.analyzer = new AudioMotionAnalyzer({
-        audioCtx: graph.context,
+      this.analyzer = new SpectrumAnalyzer({
+        context: graph.context,
         source: graph.source,
-        connectSpeakers: false,
-        start: true,
-        useCanvas: false,
-        mode: 4,
-        frequencyScale: "log",
-        minFreq: SPECTRUM_MIN_FREQ,
-        maxFreq: SPECTRUM_MAX_FREQ,
-        smoothing: 0.6,
         fftSize: 2048,
+        smoothing: 0.6,
         minDecibels: SPECTRUM_MIN_DECIBELS,
         maxDecibels: SPECTRUM_MAX_DECIBELS,
+        minFreq: SPECTRUM_MIN_FREQ,
+        maxFreq: SPECTRUM_MAX_FREQ,
         maxFPS: 30,
-        width: 64,
-        height: 64,
-        onCanvasDraw: (instance) => {
+        onFrame: (instance) => {
           this.drawFrame(instance)
         },
       })
@@ -258,7 +250,7 @@ export class SpectrumTuiSession {
     }
   }
 
-  private drawFrame(instance: AudioMotionAnalyzer): void {
+  private drawFrame(instance: SpectrumAnalyzer): void {
     if (!this.active || instance !== this.analyzer) return
     const count = this.barCount
     const raw = resampleSpectrumBars(instance.getBars(), count)

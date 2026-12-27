@@ -29,14 +29,14 @@ const engineMock = vi.hoisted(() => ({
 
 vi.mock("@/lib/music/engine", () => ({ musicEngine: engineMock }))
 
-const audioMotionMock = vi.hoisted(() => {
+const analyzerMock = vi.hoisted(() => {
   const instances: Array<{
-    options: { onCanvasDraw?: (instance: unknown) => void }
+    options: { onFrame?: (instance: unknown) => void }
     getBars: () => Array<{ freq: number; value: [number] }>
     destroy: ReturnType<typeof vi.fn>
   }> = []
-  const AudioMotionAnalyzer = vi.fn(function (options: {
-    onCanvasDraw?: (instance: unknown) => void
+  const SpectrumAnalyzer = vi.fn(function (options: {
+    onFrame?: (instance: unknown) => void
   }) {
     const instance = {
       options,
@@ -46,11 +46,11 @@ const audioMotionMock = vi.hoisted(() => {
     instances.push(instance)
     return instance
   })
-  return { AudioMotionAnalyzer, instances }
+  return { SpectrumAnalyzer, instances }
 })
 
-vi.mock("audiomotion-analyzer", () => ({
-  AudioMotionAnalyzer: audioMotionMock.AudioMotionAnalyzer,
+vi.mock("@/lib/music/spectrum-analyzer", () => ({
+  SpectrumAnalyzer: analyzerMock.SpectrumAnalyzer,
 }))
 
 const xtermMock = vi.hoisted(() => {
@@ -160,8 +160,8 @@ describe("useXterm", () => {
     xtermMock.onDataDisposers.length = 0
     xtermMock.onResizeDisposers.length = 0
     xtermMock.fit.mockReset()
-    audioMotionMock.instances.length = 0
-    audioMotionMock.AudioMotionAnalyzer.mockClear()
+    analyzerMock.instances.length = 0
+    analyzerMock.SpectrumAnalyzer.mockClear()
     engineMock.getAudioGraph.mockReset()
     engineMock.getAudioGraph.mockReturnValue(null)
     engineMock.getGain.mockReset()
@@ -725,13 +725,13 @@ describe("useXterm", () => {
       .map((call) => call[0] as string)
       .join("")
     expect(engineMock.getAudioGraph).toHaveBeenCalled()
-    expect(audioMotionMock.AudioMotionAnalyzer).toHaveBeenCalledTimes(1)
+    expect(analyzerMock.SpectrumAnalyzer).toHaveBeenCalledTimes(1)
     expect(output).toContain("PLAYING")
     expect(output).toContain(track.title)
 
-    const instance = audioMotionMock.instances[0]
+    const instance = analyzerMock.instances[0]
     act(() => {
-      instance?.options.onCanvasDraw?.(instance)
+      instance?.options.onFrame?.(instance)
     })
     expect(engineMock.getGain).toHaveBeenCalled()
 

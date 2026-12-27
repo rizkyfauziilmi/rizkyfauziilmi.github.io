@@ -1,6 +1,7 @@
 import {
   BatteryCharging,
   Cog,
+  Info,
   MonitorCog,
   Palette,
   PanelBottom,
@@ -33,6 +34,7 @@ export type SettingsTabId =
   | "network"
   | "power-session"
   | "system"
+  | "about"
 
 /** Settings sections available in the left rail. */
 export const SETTINGS_TABS: Array<{
@@ -46,6 +48,7 @@ export const SETTINGS_TABS: Array<{
   { id: "network", label: "Network", icon: Wifi },
   { id: "power-session", label: "Power & Session", icon: BatteryCharging },
   { id: "system", label: "System", icon: Cog },
+  { id: "about", label: "About", icon: Info },
 ]
 
 type SettingsRailProps = {

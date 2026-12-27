@@ -44,6 +44,7 @@ Ask first:
 - New behavior has tests, and bug fixes include regression tests; intentional behavior changes update existing assertions instead of leaving stale ones.
 - `pnpm check` passes. Never weaken the gate: do not skip or exclude tests/source, lower coverage thresholds, or delete assertions to make it pass.
 - Update docs in the same change set when behavior, structure, scripts, or dependencies change: agent rules here and in `docs/agents/`, and `README.md` for user-facing or setup changes.
+- When dependencies or bundled resources change, update the license/credit catalog in `src/lib/licenses/catalog.ts` (tests enforce direct runtime/development dependency sync) so Settings → About stays accurate; keep dependencies compatible with the MIT project license and avoid AGPL packages.
 - Bump `version` in `package.json` once per logical change set (see `docs/agents/workflow.md`). Do not create tags or publish.
 - Report changed files and verification results; leave changes uncommitted unless asked.
 
@@ -52,7 +53,7 @@ Ask first:
 Read only the docs relevant to the task:
 
 - [docs/agents/architecture.md](docs/agents/architecture.md) — read before changing stores, persistence, window/session lifecycle, auth verification, Wi-Fi/offline gating, crash isolation, or cross-app data flow.
-- [docs/agents/domain-rules.md](docs/agents/domain-rules.md) — read before changing app-specific behavior: Music playback/queue, Browser, Mail/Library, Code/Terminal, Settings/wallpapers, onboarding/lock.
+- [docs/agents/domain-rules.md](docs/agents/domain-rules.md) — read before changing app-specific behavior: Music playback/queue, Browser, Mail/Library, Code/Terminal, Settings/wallpapers/license catalog, onboarding/lock.
 - [docs/agents/ui.md](docs/agents/ui.md) — read before React/UI work: shadcn/Base UI primitives, styling, component structure, hooks, rendering/performance rules, and JSDoc expectations.
 - [docs/agents/testing.md](docs/agents/testing.md) — read before writing or fixing tests: Vitest environments, jsdom helpers, mocks/fakes, Zustand isolation, and coverage.
 - [docs/agents/workflow.md](docs/agents/workflow.md) — read before finalizing changes or preparing commits/PRs: version bumps, Conventional Commits, docs sync, and CI/deploy details.
