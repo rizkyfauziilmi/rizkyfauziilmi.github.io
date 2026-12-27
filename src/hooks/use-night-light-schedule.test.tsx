@@ -3,6 +3,7 @@ import { act, render } from "@testing-library/react"
 
 import { useNightLightSchedule } from "@/hooks/use-night-light-schedule"
 import { getSolarTimes } from "@/lib/system/solar"
+import { useClockStore } from "@/store/clock"
 import { useSettingsStore } from "@/store/settings"
 
 function ScheduleHost() {
@@ -95,6 +96,35 @@ describe("useNightLightSchedule", () => {
     })
     act(() => {
       document.dispatchEvent(new Event("visibilitychange"))
+    })
+    expect(useSettingsStore.getState().nightLight).toBe(false)
+    unmount()
+  })
+
+  it("follows manual OS clock offsets and re-evaluates immediately", () => {
+    vi.setSystemTime(new Date(2026, 0, 1, 12, 0))
+    useSettingsStore.setState({
+      nightLight: false,
+      nightLightSchedule: "custom",
+      nightLightScheduleStart: "19:00",
+      nightLightScheduleEnd: "06:00",
+    })
+
+    const { unmount } = render(<ScheduleHost />)
+    expect(useSettingsStore.getState().nightLight).toBe(false)
+
+    act(() => {
+      useClockStore.getState().setManualTime(new Date(2026, 0, 1, 20, 0))
+    })
+    expect(useSettingsStore.getState().nightLight).toBe(true)
+
+    act(() => {
+      useClockStore.getState().setManualTime(new Date(2026, 0, 2, 7, 0))
+    })
+    expect(useSettingsStore.getState().nightLight).toBe(false)
+
+    act(() => {
+      useClockStore.getState().setAutomaticTime()
     })
     expect(useSettingsStore.getState().nightLight).toBe(false)
     unmount()

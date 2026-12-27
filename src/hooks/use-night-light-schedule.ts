@@ -1,6 +1,7 @@
 import * as React from "react"
 
 import { getNightLightScheduleState } from "@/lib/system/night-light"
+import { getClockNow, useClockStore } from "@/store/clock"
 import { useSettingsStore } from "@/store/settings"
 
 /**
@@ -13,6 +14,8 @@ export function useNightLightSchedule() {
   const start = useSettingsStore((state) => state.nightLightScheduleStart)
   const end = useSettingsStore((state) => state.nightLightScheduleEnd)
   const location = useSettingsStore((state) => state.nightLightLocation)
+  const clockMode = useClockStore((state) => state.clockMode)
+  const manualOffsetMs = useClockStore((state) => state.manualOffsetMs)
 
   React.useEffect(() => {
     if (schedule === "manual") return undefined
@@ -27,7 +30,7 @@ export function useNightLightSchedule() {
 
     const evaluate = () => {
       clearTimer()
-      const now = new Date()
+      const now = new Date(getClockNow())
       const state = getNightLightScheduleState(
         now,
         schedule,
@@ -56,5 +59,5 @@ export function useNightLightSchedule() {
       clearTimer()
       document.removeEventListener("visibilitychange", handleVisibilityChange)
     }
-  }, [schedule, start, end, location])
+  }, [schedule, start, end, location, clockMode, manualOffsetMs])
 }

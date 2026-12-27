@@ -2,6 +2,7 @@ import type { Ref } from "react"
 
 import { MusicArtwork } from "@/components/music/music-artwork"
 import { MusicEqualizerBars } from "@/components/music/music-equalizer-bars"
+import { Button } from "@/components/ui/button"
 import {
   Item,
   ItemActions,
@@ -34,15 +35,17 @@ export function MusicTrackRow({
     <Item
       variant="interactive"
       render={
-        <button
+        <Button
           ref={rowRef}
           type="button"
+          variant="ghost"
+          size="auto"
           aria-current={active ? "true" : undefined}
           onClick={onSelect}
         />
       }
       className={cn(
-        "gap-3 p-2",
+        "gap-3 p-2 text-left font-normal whitespace-normal",
         active && "bg-primary/5 ring-1 ring-primary/20"
       )}
     >

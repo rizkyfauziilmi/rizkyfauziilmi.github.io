@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react"
+import { act, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { ReleaseNotesSection } from "@/features/settings/components/release-notes-section"
@@ -8,6 +8,7 @@ import {
   GITHUB_RELEASES_PAGE_URL,
   type GithubRelease,
 } from "@/lib/github/releases"
+import { useClockStore } from "@/store/clock"
 
 const mocks = vi.hoisted(() => ({ useGithubReleases: vi.fn() }))
 
@@ -76,6 +77,10 @@ describe("ReleaseNotesSection", () => {
     expect(screen.getByText("Pre-release")).toBeInTheDocument()
     expect(screen.getByText("Preview build")).toBeInTheDocument()
     expect(screen.getByText("27 Dec 2026")).toBeInTheDocument()
+    act(() => {
+      useClockStore.getState().setDateFormat("yyyy-MM-dd")
+    })
+    expect(screen.getByText("2026-12-27")).toBeInTheDocument()
     expect(
       await screen.findByRole("heading", { name: "Highlights" })
     ).toBeInTheDocument()

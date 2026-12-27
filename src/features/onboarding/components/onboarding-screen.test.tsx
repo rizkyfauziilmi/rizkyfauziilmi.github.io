@@ -1,5 +1,12 @@
 // @vitest-environment jsdom
-import { act, render, screen, waitFor } from "@testing-library/react"
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { ThemeProvider } from "@/components/theme-provider"
@@ -12,6 +19,7 @@ import {
 } from "@/lib/session/password"
 import type { UserWallpaper } from "@/lib/wallpapers/catalog"
 import { useAuthStore } from "@/store/auth"
+import { getClockNow, useClockStore } from "@/store/clock"
 import { useSessionStore } from "@/store/session"
 import { useSettingsStore } from "@/store/settings"
 import { useWallpapersStore } from "@/store/wallpapers"
@@ -78,6 +86,7 @@ async function advanceToWifi(
 ) {
   await fillPasswordStep(user, password)
   await user.click(screen.getByRole("button", { name: "Next" }))
+  await user.click(screen.getByRole("button", { name: "Next" }))
 }
 
 describe("OnboardingScreen", () => {
@@ -98,7 +107,7 @@ describe("OnboardingScreen", () => {
   it("renders the onboarding card over the wallpaper and turns Wi-Fi off on mount", async () => {
     renderOnboarding()
 
-    expect(screen.getByText("Step 1 of 3")).toBeInTheDocument()
+    expect(screen.getByText("Step 1 of 4")).toBeInTheDocument()
     expect(
       screen.getByRole("heading", { name: "Create your password" })
     ).toBeInTheDocument()
@@ -169,7 +178,7 @@ describe("OnboardingScreen", () => {
     await user.type(screen.getByLabelText("Confirm password"), "rizky0806")
     await user.click(screen.getByRole("button", { name: "Next" }))
 
-    expect(screen.getByText("Step 2 of 3")).toBeInTheDocument()
+    expect(screen.getByText("Step 2 of 4")).toBeInTheDocument()
     expect(
       screen.getByRole("heading", { name: "Choose your theme" })
     ).toBeInTheDocument()
@@ -199,7 +208,12 @@ describe("OnboardingScreen", () => {
     expect(document.documentElement).toHaveClass("dark")
 
     await user.click(screen.getByRole("button", { name: "Next" }))
-    expect(screen.getByText("Step 3 of 3")).toBeInTheDocument()
+    expect(screen.getByText("Step 3 of 4")).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Date & time" })
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Next" }))
+    expect(screen.getByText("Step 4 of 4")).toBeInTheDocument()
     expect(
       screen.getByRole("heading", { name: "Connect to Wi-Fi" })
     ).toBeInTheDocument()
@@ -219,6 +233,132 @@ describe("OnboardingScreen", () => {
       wifiNetworkId: null,
     })
     expect(window.localStorage.getItem("theme")).toBe("dark")
+  })
+
+  it("keeps date and time choices as a draft until Next and commits them atomically", async () => {
+    const user = userEvent.setup()
+    renderOnboarding()
+
+    await fillPasswordStep(user)
+    await user.click(screen.getByRole("button", { name: "Next" }))
+
+    expect(screen.getByText("Step 3 of 4")).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Date & time" })
+    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "24-hour" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
+    expect(screen.getByRole("button", { name: "Automatic" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
+    expect(useClockStore.getState()).toMatchObject({
+      timeFormat: "24h",
+      showSeconds: false,
+      dateFormat: "dd MMM yyyy",
+      clockMode: "automatic",
+      manualOffsetMs: 0,
+    })
+    expect(screen.getByLabelText("Custom format")).toHaveValue("dd MMM yyyy")
+    expect(
+      screen.getByRole("switch", { name: "Show seconds" })
+    ).toHaveAttribute("aria-checked", "false")
+
+    await user.click(screen.getByRole("button", { name: "12-hour" }))
+    await user.click(screen.getByRole("switch", { name: "Show seconds" }))
+    await user.click(screen.getByRole("button", { name: "Manual" }))
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Time" })).getByRole("button")
+    )
+    const hourList = await screen.findByRole("listbox", { name: "Hour" })
+    fireEvent.click(within(hourList).getByRole("option", { name: "08" }))
+    fireEvent.click(
+      within(screen.getByRole("listbox", { name: "Minute" })).getByRole(
+        "option",
+        { name: "45" }
+      )
+    )
+    fireEvent.click(
+      within(screen.getByRole("listbox", { name: "AM/PM" })).getByRole(
+        "option",
+        { name: "PM" }
+      )
+    )
+    fireEvent.click(screen.getByRole("button", { name: "OK" }))
+    fireEvent.change(screen.getByLabelText("Custom format"), {
+      target: { value: "yyyy-MM-dd" },
+    })
+
+    expect(
+      screen.getByText(/\d{4}-\d{2}-\d{2}, 8:45:00 PM/)
+    ).toBeInTheDocument()
+    expect(useClockStore.getState()).toMatchObject({
+      timeFormat: "24h",
+      showSeconds: false,
+      dateFormat: "dd MMM yyyy",
+      clockMode: "automatic",
+      manualOffsetMs: 0,
+    })
+
+    await user.click(screen.getByRole("button", { name: "Back" }))
+    expect(
+      screen.getByRole("heading", { name: "Choose your theme" })
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Next" }))
+
+    expect(screen.getByRole("button", { name: "12-hour" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
+    expect(
+      screen.getByRole("switch", { name: "Show seconds" })
+    ).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByRole("button", { name: "Manual" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
+    expect(
+      within(screen.getByRole("group", { name: "Time" })).getByRole("button")
+    ).toHaveTextContent("8:45 PM")
+    expect(screen.getByLabelText("Custom format")).toHaveValue("yyyy-MM-dd")
+    expect(useClockStore.getState()).toMatchObject({
+      dateFormat: "dd MMM yyyy",
+      clockMode: "automatic",
+    })
+
+    await user.click(screen.getByRole("button", { name: "Next" }))
+
+    expect(screen.getByText("Step 4 of 4")).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Connect to Wi-Fi" })
+    ).toBeInTheDocument()
+    expect(useClockStore.getState()).toMatchObject({
+      timeFormat: "12h",
+      showSeconds: true,
+      dateFormat: "yyyy-MM-dd",
+      clockMode: "manual",
+    })
+    const committed = new Date(getClockNow())
+    expect(committed.getHours()).toBe(20)
+    expect(committed.getMinutes()).toBe(45)
+
+    await user.click(screen.getByRole("button", { name: "Back" }))
+    expect(screen.getByText("Step 3 of 4")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Automatic" }))
+    await user.click(screen.getByRole("button", { name: "Next" }))
+
+    expect(useClockStore.getState()).toMatchObject({
+      timeFormat: "12h",
+      showSeconds: true,
+      dateFormat: "yyyy-MM-dd",
+      clockMode: "automatic",
+      manualOffsetMs: 0,
+    })
+    expect(
+      screen.getByRole("heading", { name: "Connect to Wi-Fi" })
+    ).toBeInTheDocument()
   })
 
   it("connects Wi-Fi and keeps it when finishing setup", async () => {
@@ -280,7 +420,9 @@ describe("OnboardingScreen", () => {
 
     await user.click(screen.getByRole("button", { name: "Back" }))
     await user.click(screen.getByRole("button", { name: "Back" }))
+    await user.click(screen.getByRole("button", { name: "Back" }))
     await fillPasswordStep(user, "rizky0806")
+    await user.click(screen.getByRole("button", { name: "Next" }))
     await user.click(screen.getByRole("button", { name: "Next" }))
     await user.click(screen.getByRole("button", { name: "Finish setup" }))
 
@@ -350,7 +492,7 @@ describe("OnboardingScreen", () => {
     const first = renderOnboarding()
     const user = userEvent.setup()
     await fillPasswordStep(user, "rizky0806")
-    expect(screen.getByText("Step 2 of 3")).toBeInTheDocument()
+    expect(screen.getByText("Step 2 of 4")).toBeInTheDocument()
     expect(
       first.container.querySelector('[data-slot="skeleton"]')
     ).not.toBeNull()
@@ -375,7 +517,7 @@ describe("OnboardingScreen", () => {
         callsBefore
       )
     )
-    expect(screen.getByText("Step 2 of 3")).toBeInTheDocument()
+    expect(screen.getByText("Step 2 of 4")).toBeInTheDocument()
     second.unmount()
   })
 })

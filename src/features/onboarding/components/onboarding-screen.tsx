@@ -9,19 +9,23 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { OnboardingDateTimeStep } from "@/features/onboarding/components/onboarding-date-time-step"
 import { OnboardingPasswordStep } from "@/features/onboarding/components/onboarding-password-step"
 import { OnboardingThemeStep } from "@/features/onboarding/components/onboarding-theme-step"
 import { OnboardingWifiStep } from "@/features/onboarding/components/onboarding-wifi-step"
 import { useTheme } from "@/hooks/use-theme"
 import { useWallpaperUrl } from "@/hooks/use-wallpaper-url"
+import { formatClockTime } from "@/lib/common/date"
+import type { ClockMode, TimeFormat } from "@/lib/system/os-clock"
 import { resolveWallpaperId } from "@/lib/wallpapers/catalog"
 import { getWallpaperFitStyle } from "@/lib/wallpapers/fit"
 import { useAuthStore } from "@/store/auth"
+import { getClockNow, useClockStore } from "@/store/clock"
 import { useSessionStore } from "@/store/session"
 import { useSettingsStore } from "@/store/settings"
 import { useWallpapersStore } from "@/store/wallpapers"
 
-type OnboardingStep = "password" | "theme" | "wifi"
+type OnboardingStep = "password" | "theme" | "date-time" | "wifi"
 
 const STEP_CONTENT: Record<
   OnboardingStep,
@@ -35,13 +39,17 @@ const STEP_CONTENT: Record<
     title: "Choose your theme",
     description: "Pick a light or dark look for your desktop.",
   },
+  "date-time": {
+    title: "Date & time",
+    description: "Choose date and time formats and how the desktop keeps time.",
+  },
   wifi: {
     title: "Connect to Wi-Fi",
     description: "Join a network now or skip to use the desktop offline.",
   },
 }
 
-const STEP_ORDER: OnboardingStep[] = ["password", "theme", "wifi"]
+const STEP_ORDER: OnboardingStep[] = ["password", "theme", "date-time", "wifi"]
 
 function errorMessage(caught: unknown) {
   return caught instanceof Error && caught.message
@@ -51,7 +59,8 @@ function errorMessage(caught: unknown) {
 
 /**
  * First-visit onboarding over the active wallpaper: creates the password,
- * selects a theme, optionally connects Wi-Fi, then unlocks the desktop.
+ * selects a theme, configures date and time, optionally connects Wi-Fi, then
+ * unlocks the desktop.
  */
 export function OnboardingScreen() {
   const { resolvedTheme, setTheme } = useTheme()
@@ -67,6 +76,24 @@ export function OnboardingScreen() {
   const [step, setStep] = React.useState<OnboardingStep>("password")
   const [password, setPassword] = React.useState("")
   const [confirmPassword, setConfirmPassword] = React.useState("")
+  const [timeFormat, setTimeFormat] = React.useState<TimeFormat>(
+    () => useClockStore.getState().timeFormat
+  )
+  const [showSeconds, setShowSeconds] = React.useState(
+    () => useClockStore.getState().showSeconds
+  )
+  const [dateFormat, setDateFormat] = React.useState(
+    () => useClockStore.getState().dateFormat
+  )
+  const [timeSource, setTimeSource] = React.useState<ClockMode>(
+    () => useClockStore.getState().clockMode
+  )
+  const [manualDate, setManualDate] = React.useState(
+    () => new Date(getClockNow())
+  )
+  const [manualTime, setManualTime] = React.useState(() =>
+    formatClockTime(new Date(getClockNow()), "24h")
+  )
   const [finishing, setFinishing] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const mountedRef = React.useRef(true)
@@ -85,6 +112,20 @@ export function OnboardingScreen() {
     (theme: "light" | "dark") => setTheme(theme),
     [setTheme]
   )
+
+  const applyDateTimeDraft = (manualTarget: Date | null) => {
+    const applied = useClockStore.getState().applyClockPreferences({
+      timeFormat,
+      showSeconds,
+      dateFormat,
+      clockMode: timeSource,
+      manualTarget: manualTarget ?? undefined,
+    })
+    if (!applied) return false
+    setError(null)
+    setStep("wifi")
+    return true
+  }
 
   const finishSetup = async (skipWifi: boolean) => {
     if (pendingRef.current) return
@@ -165,8 +206,29 @@ export function OnboardingScreen() {
               }}
               onNext={() => {
                 setError(null)
-                setStep("wifi")
+                setStep("date-time")
               }}
+            />
+          ) : null}
+          {step === "date-time" ? (
+            <OnboardingDateTimeStep
+              timeFormat={timeFormat}
+              showSeconds={showSeconds}
+              dateFormat={dateFormat}
+              source={timeSource}
+              date={manualDate}
+              time={manualTime}
+              onTimeFormatChange={setTimeFormat}
+              onShowSecondsChange={setShowSeconds}
+              onDateFormatChange={setDateFormat}
+              onSourceChange={setTimeSource}
+              onDateChange={setManualDate}
+              onTimeChange={setManualTime}
+              onBack={() => {
+                setError(null)
+                setStep("theme")
+              }}
+              onNext={applyDateTimeDraft}
             />
           ) : null}
           {step === "wifi" ? (
@@ -174,7 +236,7 @@ export function OnboardingScreen() {
               finishing={finishing}
               onBack={() => {
                 setError(null)
-                setStep("theme")
+                setStep("date-time")
               }}
               onSkip={() => void finishSetup(true)}
               onFinish={() => void finishSetup(false)}

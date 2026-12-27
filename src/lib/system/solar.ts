@@ -1,5 +1,8 @@
 import { getTimes } from "suncalc"
 
+import { formatClockTime } from "@/lib/common/date"
+import type { TimeFormat } from "@/lib/system/os-clock"
+
 /** Geographic coordinates used for local sunrise/sunset calculations. */
 export type SolarCoordinates = {
   latitude: number
@@ -37,14 +40,20 @@ export function getSolarTimes(
   return { sunrise: times.sunrise, sunset: times.sunset }
 }
 
-/** Formats a local clock time as 24-hour `HH:mm`. */
-export function formatLocalClock(date: Date) {
-  const hours = String(date.getHours()).padStart(2, "0")
-  const minutes = String(date.getMinutes()).padStart(2, "0")
-  return `${hours}:${minutes}`
+/** Formats a local clock time in the selected display format. */
+export function formatLocalClock(
+  date: Date,
+  timeFormat: TimeFormat = "24h",
+  showSeconds = false
+) {
+  return formatClockTime(date, timeFormat, { seconds: showSeconds })
 }
 
 /** Formats a daily solar window for display in Settings. */
-export function formatSolarSummary(times: SolarTimes) {
-  return `Sunset ${formatLocalClock(times.sunset)} · Sunrise ${formatLocalClock(times.sunrise)}`
+export function formatSolarSummary(
+  times: SolarTimes,
+  timeFormat: TimeFormat = "24h",
+  showSeconds = false
+) {
+  return `Sunset ${formatLocalClock(times.sunset, timeFormat, showSeconds)} · Sunrise ${formatLocalClock(times.sunrise, timeFormat, showSeconds)}`
 }

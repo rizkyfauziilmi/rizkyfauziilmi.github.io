@@ -1,5 +1,5 @@
 import { Switch } from "@/components/ui/switch"
-import { Toggle } from "@/components/ui/toggle"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { SettingsSection } from "@/features/settings/components/settings-section"
 import { useCountdown } from "@/hooks/use-countdown"
 import {
@@ -53,26 +53,31 @@ export function WallpaperSlideshowControls({
       }
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div
-          role="group"
+        <ToggleGroup
           aria-label="Slideshow interval"
-          className="flex flex-wrap gap-1.5"
+          value={[String(intervalMs)]}
+          onValueChange={(values) => {
+            const next = Number(values[0])
+            if (Number.isFinite(next) && next !== intervalMs) {
+              onIntervalChange(next)
+            }
+          }}
+          disabled={!canEnable}
+          className="flex-wrap gap-1.5"
         >
           {SLIDESHOW_INTERVAL_OPTIONS.map((option) => (
-            <Toggle
+            <ToggleGroupItem
               key={option.ms}
+              value={String(option.ms)}
               variant="outline"
               size="sm"
-              pressed={intervalMs === option.ms}
-              disabled={!canEnable}
-              onPressedChange={() => onIntervalChange(option.ms)}
               aria-label={option.label}
               className="aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
             >
               {option.label}
-            </Toggle>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
         {active && (
           <span
             role="timer"

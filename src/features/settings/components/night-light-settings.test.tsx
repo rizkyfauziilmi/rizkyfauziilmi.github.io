@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { NightLightSettings } from "@/features/settings/components/night-light-settings"
 import type { NightLightLocation } from "@/lib/system/night-light"
+import { useClockStore } from "@/store/clock"
 import { useSettingsStore } from "@/store/settings"
 
 const geoMock = vi.hoisted(() => ({
@@ -43,6 +44,24 @@ function getSliderInput(groupName: string) {
     throw new Error(`Missing range input for ${groupName}`)
   }
   return input
+}
+
+function getTimeTrigger(label: string) {
+  return within(screen.getByRole("group", { name: label })).getByRole("button")
+}
+
+async function openTimePicker(label: string) {
+  fireEvent.click(getTimeTrigger(label))
+  await screen.findByRole("listbox", { name: "Hour" })
+}
+
+function pickTime(column: string, option: string) {
+  const listbox = screen.getByRole("listbox", { name: column })
+  fireEvent.click(within(listbox).getByRole("option", { name: option }))
+}
+
+function closeTimePicker() {
+  fireEvent.click(screen.getByRole("button", { name: "OK" }))
 }
 
 function createDeferred<T>(): Deferred<T> {
@@ -120,16 +139,25 @@ describe("NightLightSettings", () => {
       screen.getByRole("button", { name: "Custom schedule" })
     ).toHaveAttribute("aria-pressed", "true")
 
-    const start = screen.getByLabelText("Start")
-    const end = screen.getByLabelText("End")
-    expect(start).toHaveValue("19:00")
-    expect(end).toHaveValue("06:00")
+    expect(getTimeTrigger("Start")).toHaveTextContent("19:00")
+    expect(getTimeTrigger("End")).toHaveTextContent("06:00")
     expect(
       screen.getByText("Times that pass midnight are supported.")
     ).toBeInTheDocument()
 
-    fireEvent.change(start, { target: { value: "20:30" } })
-    fireEvent.change(end, { target: { value: "20:30" } })
+    await openTimePicker("Start")
+    pickTime("Hour", "20")
+    pickTime("Minute", "30")
+    closeTimePicker()
+    expect(useSettingsStore.getState()).toMatchObject({
+      nightLightScheduleStart: "20:30",
+      nightLightScheduleEnd: "06:00",
+    })
+
+    await openTimePicker("End")
+    pickTime("Hour", "20")
+    pickTime("Minute", "30")
+    closeTimePicker()
 
     expect(useSettingsStore.getState()).toMatchObject({
       nightLightScheduleStart: "20:30",
@@ -140,7 +168,11 @@ describe("NightLightSettings", () => {
       screen.getByText("Start and end times must be different.")
     ).toBeInTheDocument()
 
-    fireEvent.change(end, { target: { value: "07:15" } })
+    await openTimePicker("End")
+    pickTime("Hour", "07")
+    pickTime("Minute", "15")
+    closeTimePicker()
+    expect(useSettingsStore.getState().nightLightScheduleEnd).toBe("07:15")
     expect(screen.queryByText("Invalid schedule")).not.toBeInTheDocument()
     expect(
       screen.getByText("Times that pass midnight are supported.")
@@ -149,6 +181,27 @@ describe("NightLightSettings", () => {
     await user.click(screen.getByRole("button", { name: "Manual" }))
     expect(useSettingsStore.getState().nightLightSchedule).toBe("manual")
     expect(geoMock.requestCurrentLocation).not.toHaveBeenCalled()
+  })
+
+  it("edits custom schedule times in the selected clock format", async () => {
+    const user = userEvent.setup()
+    useClockStore.setState({ timeFormat: "12h" })
+    render(<NightLightSettings />)
+
+    await user.click(screen.getByRole("button", { name: "Custom schedule" }))
+
+    expect(getTimeTrigger("Start")).toHaveTextContent("7:00 PM")
+    expect(getTimeTrigger("End")).toHaveTextContent("6:00 AM")
+
+    await openTimePicker("Start")
+    pickTime("Hour", "08")
+    pickTime("AM/PM", "AM")
+    expect(useSettingsStore.getState().nightLightScheduleStart).toBe("08:00")
+    pickTime("AM/PM", "PM")
+    closeTimePicker()
+    expect(useSettingsStore.getState().nightLightScheduleStart).toBe("20:00")
+    expect(getTimeTrigger("Start")).toHaveTextContent("8:00 PM")
+    expect(screen.queryByText("Invalid schedule")).not.toBeInTheDocument()
   })
 
   it("requests location for sunset scheduling and shows the solar summary", async () => {
@@ -180,6 +233,13 @@ describe("NightLightSettings", () => {
     expect(screen.getByText("Sunset 18:45 · Sunrise 05:07")).toBeInTheDocument()
     expect(screen.queryByRole("status")).not.toBeInTheDocument()
     expect(screen.queryByText("Location required")).not.toBeInTheDocument()
+
+    act(() => {
+      useClockStore.getState().setShowSeconds(true)
+    })
+    expect(
+      screen.getByText("Sunset 18:45:00 · Sunrise 05:07:00")
+    ).toBeInTheDocument()
   })
 
   it("skips geolocation when a location is already stored", async () => {

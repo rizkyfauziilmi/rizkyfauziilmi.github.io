@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 
 import { CalendarMenu } from "@/features/top-bar/components/status/calendar-menu"
+import { useClockStore } from "@/store/clock"
 
 describe("CalendarMenu", () => {
   beforeEach(() => {
@@ -19,17 +20,23 @@ describe("CalendarMenu", () => {
     const { unmount } = render(<CalendarMenu />)
     const trigger = screen.getByRole("button", { name: "Open calendar" })
 
-    expect(trigger).toHaveTextContent("24 Dec, 09:05")
+    expect(trigger).toHaveTextContent("24 Dec 2026, 09:05")
 
     fireEvent.click(trigger)
     await act(async () => {
       vi.advanceTimersByTime(100)
     })
 
-    expect(screen.getByText("09:05:07")).toBeInTheDocument()
-    expect(screen.getByText("Thursday 24 December 2026")).toBeInTheDocument()
+    expect(screen.getByText("09:05")).toBeInTheDocument()
+    expect(screen.getByText("24 Dec 2026")).toBeInTheDocument()
     expect(screen.getByText("No events")).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Events" })).toBeInTheDocument()
+
+    act(() => {
+      useClockStore.getState().setShowSeconds(true)
+    })
+    expect(trigger).toHaveTextContent("24 Dec 2026, 09:05:07")
+    expect(screen.getByText("09:05:07")).toBeInTheDocument()
 
     act(() => {
       vi.advanceTimersByTime(1000)
@@ -39,6 +46,42 @@ describe("CalendarMenu", () => {
 
     unmount()
     expect(clearInterval).toHaveBeenCalled()
+  })
+
+  it("follows format and manual clock changes immediately", async () => {
+    render(<CalendarMenu />)
+    const trigger = screen.getByRole("button", { name: "Open calendar" })
+
+    expect(trigger).toHaveTextContent("24 Dec 2026, 09:05")
+
+    act(() => {
+      useClockStore.getState().setTimeFormat("12h")
+    })
+    expect(trigger).toHaveTextContent("24 Dec 2026, 9:05 AM")
+
+    act(() => {
+      useClockStore.getState().setDateFormat("yyyy-MM-dd")
+    })
+    expect(trigger).toHaveTextContent("2026-12-24, 9:05 AM")
+
+    act(() => {
+      useClockStore.getState().setManualTime(new Date(2026, 11, 25, 14, 30, 0))
+    })
+    expect(trigger).toHaveTextContent("2026-12-25, 2:30 PM")
+
+    fireEvent.click(trigger)
+    await act(async () => {
+      vi.advanceTimersByTime(100)
+    })
+
+    expect(screen.getByText("2:30 PM")).toBeInTheDocument()
+    expect(screen.getByText("2026-12-25")).toBeInTheDocument()
+
+    act(() => {
+      useClockStore.getState().setShowSeconds(true)
+    })
+    expect(trigger).toHaveTextContent("2026-12-25, 2:30:00 PM")
+    expect(screen.getByText("2:30:00 PM")).toBeInTheDocument()
   })
 
   it("clears the selected date when the active day is clicked", async () => {

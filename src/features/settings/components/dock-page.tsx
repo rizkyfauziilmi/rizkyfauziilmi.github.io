@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Switch } from "@/components/ui/switch"
-import { Toggle } from "@/components/ui/toggle"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { SettingsSection } from "@/features/settings/components/settings-section"
 import {
   DOCK_ICON_SIZES,
@@ -71,25 +71,28 @@ function DockIconSizeSettings() {
       title="Icon size"
       description="Choose the base size of dock icons."
     >
-      <div
-        role="group"
+      <ToggleGroup
         aria-labelledby="dock-icon-size-heading"
-        className="flex flex-wrap gap-1.5"
+        value={[iconSize]}
+        onValueChange={(values) => {
+          const next = values[0] as DockIconSize | undefined
+          if (next && next !== iconSize) setIconSize(next)
+        }}
+        className="flex-wrap gap-1.5"
       >
         {DOCK_ICON_SIZES.map((size) => (
-          <Toggle
+          <ToggleGroupItem
             key={size}
+            value={size}
             variant="outline"
             size="sm"
-            pressed={iconSize === size}
-            onPressedChange={() => setIconSize(size)}
             aria-label={ICON_SIZE_LABELS[size]}
             className="aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
           >
             {ICON_SIZE_LABELS[size]}
-          </Toggle>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
     </SettingsSection>
   )
 }

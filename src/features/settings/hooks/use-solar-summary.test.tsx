@@ -4,6 +4,7 @@ import { act, render, screen } from "@testing-library/react"
 import { useSolarSummary } from "@/features/settings/hooks/use-solar-summary"
 import type { NightLightLocation } from "@/lib/system/night-light"
 import { getSolarTimes } from "@/lib/system/solar"
+import { useClockStore } from "@/store/clock"
 
 vi.mock("@/lib/system/solar", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/system/solar")>()
@@ -56,6 +57,44 @@ describe("useSolarSummary", () => {
 
     rerender(<SummaryHost location={{ latitude: 10, longitude: 20 }} />)
     expect(getSolarTimesMock).toHaveBeenLastCalledWith(expect.any(Date), 10, 20)
+  })
+
+  it("reformats and re-evaluates when time format or manual date changes", () => {
+    getSolarTimesMock.mockImplementation((date) => ({
+      sunrise: new Date(
+        date.getFullYear(),
+        date.getMonth(),
+        date.getDate(),
+        5,
+        7
+      ),
+      sunset: new Date(
+        date.getFullYear(),
+        date.getMonth(),
+        date.getDate(),
+        18,
+        45
+      ),
+    }))
+
+    render(<SummaryHost location={{ latitude: 0, longitude: 0 }} />)
+    expect(screen.getByText("Sunset 18:45 · Sunrise 05:07")).toBeInTheDocument()
+
+    act(() => {
+      useClockStore.getState().setTimeFormat("12h")
+    })
+    expect(
+      screen.getByText("Sunset 6:45 PM · Sunrise 5:07 AM")
+    ).toBeInTheDocument()
+
+    act(() => {
+      useClockStore.getState().setManualTime(new Date(2026, 0, 2, 12, 0))
+    })
+    expect(getSolarTimesMock).toHaveBeenLastCalledWith(
+      new Date(2026, 0, 2, 12, 0),
+      0,
+      0
+    )
   })
 
   it("shows an unavailable message when the sun does not rise or set", () => {
