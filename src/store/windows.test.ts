@@ -698,6 +698,166 @@ describe("window store", () => {
   })
 })
 
+describe("window store persistence normalization", () => {
+  const windowBase = {
+    appId: "finder",
+    title: "Finder",
+    x: 100,
+    y: 80,
+    width: 720,
+    height: 480,
+    restore: { x: 10, y: 20, width: 500, height: 300 },
+    minimized: false,
+    maximized: false,
+    snapped: null,
+    zIndex: 4,
+  }
+
+  it("normalizes persisted windows and repairs focus and z-order", () => {
+    const options = useWindowStore.persist.getOptions()
+    const migrated = options.migrate?.(
+      {
+        bounds: { left: 10, top: 20, width: 1280, height: 720 },
+        focusedId: "window-2",
+        topZ: 99,
+        windows: {
+          "window-1": {
+            ...windowBase,
+            id: "window-1",
+            snapped: "left",
+          },
+          "window-2": {
+            ...windowBase,
+            id: "window-2",
+            minimized: true,
+            restore: null,
+            snapped: "bogus",
+            zIndex: 3,
+          },
+          "window-3": { ...windowBase, id: "other" },
+          "window-4": { ...windowBase, id: "window-4", appId: "missing" },
+          "window-5": {
+            ...windowBase,
+            id: "window-5",
+            x: Number.NaN,
+          },
+          "window-6": {
+            ...windowBase,
+            id: "window-6",
+            appId: "settings",
+            title: 42,
+            maximized: true,
+            snapped: "left",
+            zIndex: "high",
+            restore: { x: 0, y: 0, width: -1, height: 100 },
+          },
+          "window-7": null,
+          "window-8": {
+            id: "window-8",
+            appId: "mail",
+            x: 0,
+            y: 0,
+            width: 320,
+            height: 200,
+            zIndex: -1,
+            restore: "bad",
+          },
+        },
+      },
+      0
+    )
+
+    expect(migrated).toEqual({
+      bounds: { left: 10, top: 20, width: 1280, height: 720 },
+      focusedId: "window-1",
+      topZ: 4,
+      windows: {
+        "window-1": {
+          ...windowBase,
+          id: "window-1",
+          snapped: "left",
+          x: 4,
+          y: 4,
+          width: 632,
+          height: 712,
+        },
+        "window-2": {
+          ...windowBase,
+          id: "window-2",
+          minimized: true,
+          restore: null,
+          snapped: null,
+          zIndex: 3,
+        },
+        "window-6": {
+          ...windowBase,
+          id: "window-6",
+          appId: "settings",
+          title: "Settings",
+          maximized: true,
+          snapped: null,
+          zIndex: 0,
+          x: 0,
+          y: 0,
+          width: 1280,
+          height: 720,
+          restore: null,
+        },
+        "window-8": {
+          id: "window-8",
+          appId: "mail",
+          title: "Mail",
+          x: 0,
+          y: 0,
+          width: 320,
+          height: 200,
+          restore: null,
+          minimized: false,
+          maximized: false,
+          snapped: null,
+          zIndex: 0,
+        },
+      },
+    })
+  })
+
+  it("falls back to default bounds and empty windows for corrupt state", () => {
+    const options = useWindowStore.persist.getOptions()
+    expect(options.migrate?.(null, 0)).toEqual({
+      windows: {},
+      focusedId: null,
+      topZ: 0,
+      bounds: { left: 0, top: 0, width: 1280, height: 720 },
+    })
+    expect(
+      options.migrate?.(
+        {
+          windows: null,
+          bounds: { left: 0, top: 0, width: 0, height: 720 },
+          focusedId: 42,
+        },
+        0
+      )
+    ).toEqual({
+      windows: {},
+      focusedId: null,
+      topZ: 0,
+      bounds: { left: 0, top: 0, width: 1280, height: 720 },
+    })
+
+    const merged = options.merge?.(
+      { windows: null, bounds: null },
+      useWindowStore.getState()
+    )
+    expect(merged).toMatchObject({
+      windows: {},
+      focusedId: null,
+      topZ: 0,
+      bounds: { left: 0, top: 0, width: 1280, height: 720 },
+    })
+  })
+})
+
 describe("window store guards", () => {
   it("ignores unknown windows and unavailable apps", () => {
     useWindowStore.getState().openWindow("missing" as AppId)
