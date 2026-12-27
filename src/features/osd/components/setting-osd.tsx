@@ -202,7 +202,9 @@ type ActiveOsd =
  * Unified top-center OSD host for setting changes and Now Playing. Setting
  * events show for 1.8s and take priority over media; entering `playing` on a
  * different track shows a 4.5s media card that stays visible while hovered or
- * focused. Each event replaces the current card and restarts the timer.
+ * focused. Entering `loading` dismisses an active media card so switching
+ * tracks never shows the next card before playback starts; setting cards are
+ * untouched. Each event replaces the current card and restarts the timer.
  */
 export function SettingOsd() {
   const { theme } = useTheme()
@@ -233,6 +235,15 @@ export function SettingOsd() {
     setActive({ kind: "media", nonce: nonceRef.current })
   }, [])
 
+  const dismissMedia = React.useCallback(() => {
+    if (activeKindRef.current !== "media") return
+    activeKindRef.current = null
+    nonceRef.current += 1
+    setPointerInside(false)
+    setFocusInside(false)
+    setActive(null)
+  }, [])
+
   React.useEffect(() => {
     const unsubscribeSettings = useSettingsStore.subscribe(
       (state, previousState) => {
@@ -242,6 +253,10 @@ export function SettingOsd() {
     )
     const unsubscribePlayback = useMusicPlaybackStore.subscribe(
       (state, previousState) => {
+        if (state.status === "loading") {
+          if (previousState.status !== "loading") dismissMedia()
+          return
+        }
         if (state.status !== "playing" || previousState.status === "playing") {
           return
         }
@@ -258,7 +273,7 @@ export function SettingOsd() {
       unsubscribeSettings()
       unsubscribePlayback()
     }
-  }, [showMedia, showSetting])
+  }, [dismissMedia, showMedia, showSetting])
 
   React.useEffect(() => {
     if (previousThemeRef.current === theme) return
