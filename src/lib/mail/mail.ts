@@ -44,6 +44,33 @@ export function createInitialMailState(): MailState {
   }
 }
 
+const MAIL_MESSAGE_IDS = new Set(MAIL_MESSAGES.map((message) => message.id))
+
+function normalizeMailIds(value: unknown, fallback: string[]) {
+  if (!Array.isArray(value)) return fallback
+  return [
+    ...new Set(
+      value.filter(
+        (id): id is string => typeof id === "string" && MAIL_MESSAGE_IDS.has(id)
+      )
+    ),
+  ]
+}
+
+/** Normalizes persisted mailbox ids, dropping invalid, unknown, and duplicate entries. */
+export function normalizeMailState(input: unknown): MailState {
+  const raw =
+    typeof input === "object" && input !== null
+      ? (input as Partial<Record<keyof MailState, unknown>>)
+      : {}
+  const initial = createInitialMailState()
+  return {
+    readIds: normalizeMailIds(raw.readIds, initial.readIds),
+    starredIds: normalizeMailIds(raw.starredIds, initial.starredIds),
+    trashedIds: normalizeMailIds(raw.trashedIds, initial.trashedIds),
+  }
+}
+
 function messageMatchesQuery(message: MailMessage, tokens: string[]) {
   if (tokens.length === 0) return true
 

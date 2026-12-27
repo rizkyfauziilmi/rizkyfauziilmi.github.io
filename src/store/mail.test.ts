@@ -60,6 +60,34 @@ describe("useMailStore", () => {
     expect(useMailStore.getState()).toMatchObject(createInitialMailState())
   })
 
+  it("normalizes malformed persisted mail ids on migration and merge", () => {
+    const options = useMailStore.persist.getOptions()
+    const migrated = options.migrate?.(
+      {
+        readIds: null,
+        starredIds: ["github-welcome", "github-welcome", 42, "missing"],
+        trashedIds: ["linkedin-welcome"],
+      },
+      0
+    )
+
+    expect(migrated).toEqual({
+      readIds: createInitialMailState().readIds,
+      starredIds: ["github-welcome"],
+      trashedIds: ["linkedin-welcome"],
+    })
+
+    const merged = options.merge?.(
+      {
+        readIds: {},
+        starredIds: "x",
+        trashedIds: null,
+      },
+      useMailStore.getState()
+    )
+    expect(merged).toMatchObject(createInitialMailState())
+  })
+
   it("persists only read, starred, and trashed ids", () => {
     useMailStore.getState().trashMessage("instagram-profile")
     const partialize = useMailStore.persist.getOptions().partialize

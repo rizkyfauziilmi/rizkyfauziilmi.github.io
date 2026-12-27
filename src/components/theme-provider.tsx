@@ -1,5 +1,7 @@
 import * as React from "react"
 
+import { useScheduleState } from "@/hooks/use-schedule-state"
+import { getSolarPhase } from "@/lib/system/solar"
 import {
   COLOR_SCHEME_QUERY,
   disableTransitionsTemporarily,
@@ -8,6 +10,7 @@ import {
   type ResolvedTheme,
   type Theme,
 } from "@/lib/system/theme"
+import { useSettingsStore } from "@/store/settings"
 
 /** Theme preference, resolved theme, and setter shared by the provider and consumers. */
 export type ThemeProviderState = {
@@ -31,7 +34,10 @@ type ThemeProviderProps = {
 /**
  * Provides theme state, persists the preference to localStorage, applies the
  * resolved `.light`/`.dark` class, and follows OS scheme changes in `system`
- * mode. Also syncs preferences changed in other tabs via the storage event.
+ * mode. The `sunrise-to-sunset` preference resolves Light during the day and
+ * Dark at night from the shared location and OS clock, falling back to
+ * `system` when solar times are unavailable. Also syncs preferences changed
+ * in other tabs via the storage event.
  */
 export function ThemeProvider({
   children,
@@ -55,6 +61,24 @@ export function ThemeProvider({
   const [systemTheme, setSystemTheme] = React.useState<ResolvedTheme>(() =>
     typeof window === "undefined" ? "light" : getSystemTheme()
   )
+  const solarLocation = useSettingsStore((state) => state.solarLocation)
+  const resolveSolarTheme = React.useCallback(
+    (now: Date) => {
+      if (!solarLocation) return null
+      const solar = getSolarPhase(now, solarLocation)
+      return solar
+        ? {
+            active: solar.phase === "day",
+            nextTransition: solar.nextTransition,
+          }
+        : null
+    },
+    [solarLocation]
+  )
+  const daytime = useScheduleState(
+    theme === "sunrise-to-sunset",
+    resolveSolarTheme
+  )
 
   const setTheme = React.useCallback(
     (nextTheme: Theme) => {
@@ -64,17 +88,15 @@ export function ThemeProvider({
     [storageKey]
   )
 
-  const applyTheme = React.useCallback(
-    (nextTheme: Theme) => {
+  const applyResolvedTheme = React.useCallback(
+    (nextResolvedTheme: ResolvedTheme) => {
       const root = document.documentElement
-      const resolvedTheme =
-        nextTheme === "system" ? getSystemTheme() : nextTheme
       const restoreTransitions = disableTransitionOnChange
         ? disableTransitionsTemporarily()
         : null
 
       root.classList.remove("light", "dark")
-      root.classList.add(resolvedTheme)
+      root.classList.add(nextResolvedTheme)
 
       if (restoreTransitions) {
         restoreTransitions()
@@ -83,15 +105,22 @@ export function ThemeProvider({
     [disableTransitionOnChange]
   )
 
-  React.useEffect(() => {
-    applyTheme(theme)
+  const autoTheme = theme === "sunrise-to-sunset"
+  const resolvedTheme: ResolvedTheme =
+    theme === "system" || (autoTheme && daytime === null)
+      ? systemTheme
+      : theme === "dark" || (autoTheme && daytime === false)
+        ? "dark"
+        : "light"
 
+  React.useEffect(() => {
+    applyResolvedTheme(resolvedTheme)
+  }, [resolvedTheme, applyResolvedTheme])
+
+  React.useEffect(() => {
     const mediaQuery = window.matchMedia(COLOR_SCHEME_QUERY)
     const handleChange = () => {
       setSystemTheme(getSystemTheme())
-      if (theme === "system") {
-        applyTheme("system")
-      }
     }
 
     mediaQuery.addEventListener("change", handleChange)
@@ -99,7 +128,7 @@ export function ThemeProvider({
     return () => {
       mediaQuery.removeEventListener("change", handleChange)
     }
-  }, [theme, applyTheme])
+  }, [])
 
   React.useEffect(() => {
     const handleStorageChange = (event: StorageEvent) => {
@@ -127,7 +156,6 @@ export function ThemeProvider({
     }
   }, [defaultTheme, storageKey])
 
-  const resolvedTheme = theme === "system" ? systemTheme : theme
   const value = React.useMemo(
     () => ({
       theme,

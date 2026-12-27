@@ -2,7 +2,7 @@
 import { act, render, screen } from "@testing-library/react"
 
 import { useSolarSummary } from "@/features/settings/hooks/use-solar-summary"
-import type { NightLightLocation } from "@/lib/system/night-light"
+import type { SolarCoordinates } from "@/lib/system/solar"
 import { getSolarTimes } from "@/lib/system/solar"
 import { useClockStore } from "@/store/clock"
 
@@ -16,7 +16,7 @@ vi.mock("@/lib/system/solar", async (importOriginal) => {
 
 const getSolarTimesMock = vi.mocked(getSolarTimes)
 
-function SummaryHost({ location }: { location: NightLightLocation | null }) {
+function SummaryHost({ location }: { location: SolarCoordinates | null }) {
   const summary = useSolarSummary(location)
   return <p>{summary ?? "No summary"}</p>
 }

@@ -109,6 +109,121 @@ function nextVisibleId(windows: Record<string, AppWindow>) {
   return visible[0]?.id ?? null
 }
 
+const SNAP_ZONES: SnapZone[] = [
+  "left",
+  "right",
+  "top-left",
+  "top-right",
+  "bottom-left",
+  "bottom-right",
+]
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value)
+}
+
+function isRect(value: unknown): value is Rect {
+  if (!isRecord(value)) return false
+  return (
+    isFiniteNumber(value.x) &&
+    isFiniteNumber(value.y) &&
+    isFiniteNumber(value.width) &&
+    value.width > 0 &&
+    isFiniteNumber(value.height) &&
+    value.height > 0
+  )
+}
+
+function isSnapZone(value: unknown): value is SnapZone {
+  return typeof value === "string" && SNAP_ZONES.includes(value as SnapZone)
+}
+
+function normalizeBounds(value: unknown): Bounds {
+  if (!isRecord(value)) return INITIAL_BOUNDS
+  const { left, top, width, height } = value
+  if (
+    !isFiniteNumber(left) ||
+    !isFiniteNumber(top) ||
+    !isFiniteNumber(width) ||
+    width <= 0 ||
+    !isFiniteNumber(height) ||
+    height <= 0
+  ) {
+    return INITIAL_BOUNDS
+  }
+  return { left, top, width, height }
+}
+
+function normalizeWindow(
+  key: string,
+  value: unknown,
+  bounds: Bounds
+): AppWindow | null {
+  if (!isRecord(value)) return null
+  const { id, appId, title, restore, minimized, maximized, snapped, zIndex } =
+    value
+  if (typeof id !== "string" || id.length === 0 || id !== key) return null
+  if (typeof appId !== "string") return null
+  const app = getAppDefinition(appId as AppId)
+  if (!app || !isRect(value)) return null
+  const maximizedWindow = maximized === true
+  const snappedZone = maximizedWindow
+    ? null
+    : isSnapZone(snapped)
+      ? snapped
+      : null
+  const rect = maximizedWindow
+    ? { x: 0, y: 0, width: bounds.width, height: bounds.height }
+    : snappedZone
+      ? snapRect(snappedZone, bounds)
+      : clampRect(value, bounds)
+  return {
+    id,
+    appId: app.id,
+    title: typeof title === "string" ? title : app.label,
+    ...rect,
+    restore: isRect(restore) ? clampRect(restore, bounds) : null,
+    minimized: minimized === true,
+    maximized: maximizedWindow,
+    snapped: snappedZone,
+    zIndex: isFiniteNumber(zIndex) && zIndex >= 0 ? zIndex : 0,
+  }
+}
+
+function normalizePersistedWindowsState(
+  persistedState: unknown
+): PersistedWindows {
+  const persisted = isRecord(persistedState) ? persistedState : {}
+  const bounds = normalizeBounds(persisted.bounds)
+  const entries: Array<[string, AppWindow]> = []
+  if (isRecord(persisted.windows)) {
+    for (const [key, value] of Object.entries(persisted.windows)) {
+      const win = normalizeWindow(key, value, bounds)
+      if (win) entries.push([key, win])
+    }
+  }
+  const windows = Object.fromEntries(entries) as Record<string, AppWindow>
+  const topZ = Object.values(windows).reduce(
+    (max, win) => Math.max(max, win.zIndex),
+    0
+  )
+  const focused =
+    typeof persisted.focusedId === "string"
+      ? windows[persisted.focusedId]
+      : undefined
+  return {
+    windows,
+    focusedId:
+      focused && !focused.minimized ? focused.id : nextVisibleId(windows),
+    topZ,
+    bounds,
+  }
+}
+
 function focusPatch(
   windows: Record<string, AppWindow>,
   topZ: number,
@@ -640,12 +755,19 @@ export const useWindowStore = create<WindowStore>()(
     {
       name: "windows",
       storage: createPersistStorage<PersistedWindows>(),
+      version: 1,
       // Interaction and snap preview are transient UI state.
       partialize: ({ windows, focusedId, topZ, bounds }): PersistedWindows => ({
         windows,
         focusedId,
         topZ,
         bounds,
+      }),
+      migrate: (persistedState) =>
+        normalizePersistedWindowsState(persistedState),
+      merge: (persistedState, currentState): WindowStore => ({
+        ...currentState,
+        ...normalizePersistedWindowsState(persistedState),
       }),
     }
   )

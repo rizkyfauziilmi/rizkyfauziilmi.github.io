@@ -15,6 +15,12 @@ export type SolarTimes = {
   sunset: Date
 }
 
+/** Current daylight phase and the next sunrise/sunset boundary. */
+export type SolarPhaseState = {
+  phase: "day" | "night"
+  nextTransition: Date
+}
+
 /**
  * Computes sunrise and sunset instants for the date's local civil day.
  * Returns null for invalid coordinates or polar day/night conditions.
@@ -38,6 +44,41 @@ export function getSolarTimes(
   const times = getTimes(date, latitude, longitude, 0, utcOffsetMinutes)
   if (!times.sunrise || !times.sunset) return null
   return { sunrise: times.sunrise, sunset: times.sunset }
+}
+
+/**
+ * Resolves daylight activity and the next solar boundary for the given
+ * coordinates. Returns null when the sun does not cross the horizon today or
+ * tomorrow (polar day/night).
+ */
+export function getSolarPhase(
+  now: Date,
+  location: SolarCoordinates
+): SolarPhaseState | null {
+  const today = getSolarTimes(now, location.latitude, location.longitude)
+  if (!today) return null
+
+  if (now < today.sunrise) {
+    return { phase: "night", nextTransition: today.sunrise }
+  }
+  if (now < today.sunset) {
+    return { phase: "day", nextTransition: today.sunset }
+  }
+
+  const tomorrow = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1,
+    12
+  )
+  const tomorrowTimes = getSolarTimes(
+    tomorrow,
+    location.latitude,
+    location.longitude
+  )
+  if (!tomorrowTimes) return null
+
+  return { phase: "night", nextTransition: tomorrowTimes.sunrise }
 }
 
 /** Formats a local clock time in the selected display format. */

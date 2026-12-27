@@ -3,12 +3,12 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { NightLightSettings } from "@/features/settings/components/night-light-settings"
-import type { NightLightLocation } from "@/lib/system/night-light"
+import type { SolarCoordinates } from "@/lib/system/solar"
 import { useClockStore } from "@/store/clock"
 import { useSettingsStore } from "@/store/settings"
 
 const geoMock = vi.hoisted(() => ({
-  requestCurrentLocation: vi.fn<() => Promise<NightLightLocation>>(),
+  requestCurrentLocation: vi.fn<() => Promise<SolarCoordinates>>(),
 }))
 
 vi.mock("@/lib/system/geolocation", async (importOriginal) => {
@@ -206,7 +206,7 @@ describe("NightLightSettings", () => {
 
   it("requests location for sunset scheduling and shows the solar summary", async () => {
     const user = userEvent.setup()
-    const deferred = createDeferred<NightLightLocation>()
+    const deferred = createDeferred<SolarCoordinates>()
     geoMock.requestCurrentLocation.mockReturnValue(deferred.promise)
     render(<NightLightSettings />)
 
@@ -226,7 +226,7 @@ describe("NightLightSettings", () => {
 
     expect(useSettingsStore.getState()).toMatchObject({
       nightLightSchedule: "sunset-to-sunrise",
-      nightLightLocation: { latitude: 1.5, longitude: 2.5 },
+      solarLocation: { latitude: 1.5, longitude: 2.5 },
     })
     expect(sunsetButton).toBeEnabled()
     expect(sunsetButton).toHaveAttribute("aria-pressed", "true")
@@ -245,7 +245,7 @@ describe("NightLightSettings", () => {
   it("skips geolocation when a location is already stored", async () => {
     const user = userEvent.setup()
     useSettingsStore.setState({
-      nightLightLocation: { latitude: 1.5, longitude: 2.5 },
+      solarLocation: { latitude: 1.5, longitude: 2.5 },
     })
     render(<NightLightSettings />)
 
@@ -261,7 +261,7 @@ describe("NightLightSettings", () => {
   it("explains when sunset scheduling lacks a stored location", () => {
     useSettingsStore.setState({
       nightLightSchedule: "sunset-to-sunrise",
-      nightLightLocation: null,
+      solarLocation: null,
     })
     render(<NightLightSettings />)
 
@@ -312,7 +312,7 @@ describe("NightLightSettings", () => {
 
   it("ignores resolved and rejected location requests after unmount", async () => {
     const user = userEvent.setup()
-    const resolved = createDeferred<NightLightLocation>()
+    const resolved = createDeferred<SolarCoordinates>()
     geoMock.requestCurrentLocation.mockReturnValueOnce(resolved.promise)
     const first = render(<NightLightSettings />)
 
@@ -323,10 +323,10 @@ describe("NightLightSettings", () => {
     })
     expect(useSettingsStore.getState()).toMatchObject({
       nightLightSchedule: "manual",
-      nightLightLocation: null,
+      solarLocation: null,
     })
 
-    const rejected = createDeferred<NightLightLocation>()
+    const rejected = createDeferred<SolarCoordinates>()
     geoMock.requestCurrentLocation.mockReturnValueOnce(rejected.promise)
     const second = render(<NightLightSettings />)
     await user.click(screen.getByRole("button", { name: "Sunset to Sunrise" }))

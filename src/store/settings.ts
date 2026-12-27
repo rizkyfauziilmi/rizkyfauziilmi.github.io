@@ -8,10 +8,10 @@ import {
   DEFAULT_NIGHT_LIGHT_TEMPERATURE,
   clampNightLightStrength,
   clampNightLightTemperature,
-  parseClockTime,
-  type NightLightLocation,
   type NightLightSchedule,
 } from "@/lib/system/night-light"
+import { parseClockTime } from "@/lib/system/schedule"
+import type { SolarCoordinates } from "@/lib/system/solar"
 import {
   DEFAULT_WIFI_NETWORK_ID,
   WIFI_NETWORKS,
@@ -45,7 +45,7 @@ export type SettingsData = ToggleState & {
   nightLightSchedule: NightLightSchedule
   nightLightScheduleStart: string
   nightLightScheduleEnd: string
-  nightLightLocation: NightLightLocation | null
+  solarLocation: SolarCoordinates | null
   autoLockMinutes: AutoLockMinutes
   fingerprintEnabled: boolean
   fingerprintCredentialId: string | null
@@ -65,9 +65,177 @@ type SettingsStore = SettingsData & {
   setNightLightSchedule: (schedule: NightLightSchedule) => void
   setNightLightScheduleStart: (start: string) => void
   setNightLightScheduleEnd: (end: string) => void
-  setNightLightLocation: (location: NightLightLocation | null) => void
+  setSolarLocation: (location: SolarCoordinates | null) => void
   setAutoLockMinutes: (minutes: AutoLockMinutes) => void
   setFingerprintEnrollment: (credentialId: string | null) => void
+}
+
+type LegacySettingsData = Partial<SettingsData> & {
+  nightLightLocation?: SolarCoordinates | null
+}
+
+const INITIAL_SETTINGS_DATA: SettingsData = {
+  wifi: true,
+  bluetooth: false,
+  airplane: false,
+  nightLight: false,
+  caffeine: false,
+  wifiNetworkId: DEFAULT_WIFI_NETWORK_ID,
+  unlockedWifiIds: [],
+  wifiAutoConnect: false,
+  lastWifiNetworkId: null,
+  volume: 66,
+  brightness: 100,
+  nightLightStrength: DEFAULT_NIGHT_LIGHT_STRENGTH,
+  nightLightTemperature: DEFAULT_NIGHT_LIGHT_TEMPERATURE,
+  nightLightSchedule: "manual",
+  nightLightScheduleStart: DEFAULT_NIGHT_LIGHT_START,
+  nightLightScheduleEnd: DEFAULT_NIGHT_LIGHT_END,
+  solarLocation: null,
+  autoLockMinutes: DEFAULT_AUTO_LOCK_MINUTES,
+  fingerprintEnabled: false,
+  fingerprintCredentialId: null,
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null
+}
+
+function normalizeBoolean(value: unknown, fallback: boolean) {
+  return typeof value === "boolean" ? value : fallback
+}
+
+function normalizeNetworkId(value: unknown, fallback: string | null) {
+  if (value === undefined) return fallback
+  if (typeof value !== "string") return null
+  return getWifiNetwork(value)?.id ?? null
+}
+
+function normalizePercent(value: unknown, fallback: number) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback
+  return Math.round(Math.min(100, Math.max(0, value)))
+}
+
+function normalizeUnlockedWifiIds(value: unknown, fallback: string[]) {
+  if (!Array.isArray(value)) return fallback
+  const ids = new Set<string>()
+  for (const id of value) {
+    if (typeof id === "string" && getWifiNetwork(id)) ids.add(id)
+  }
+  return [...ids]
+}
+
+function normalizeNightLightSchedule(
+  value: unknown,
+  fallback: NightLightSchedule
+): NightLightSchedule {
+  return value === "manual" ||
+    value === "sunset-to-sunrise" ||
+    value === "custom"
+    ? value
+    : fallback
+}
+
+function normalizeClockTime(value: unknown, fallback: string) {
+  return typeof value === "string" && parseClockTime(value) !== null
+    ? value
+    : fallback
+}
+
+function normalizeSolarLocation(
+  value: unknown,
+  fallback: SolarCoordinates | null
+): SolarCoordinates | null {
+  if (value === undefined) return fallback
+  if (!isRecord(value)) return null
+  const { latitude, longitude } = value as Partial<SolarCoordinates>
+  if (
+    typeof latitude !== "number" ||
+    typeof longitude !== "number" ||
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    Math.abs(latitude) > 90 ||
+    Math.abs(longitude) > 180
+  ) {
+    return null
+  }
+  return { latitude, longitude }
+}
+
+function normalizeSettingsData(persistedState: unknown): SettingsData {
+  const persisted = isRecord(persistedState)
+    ? (persistedState as Partial<Record<keyof SettingsData, unknown>>)
+    : {}
+  const current = INITIAL_SETTINGS_DATA
+  const fingerprintCredentialId =
+    typeof persisted.fingerprintCredentialId === "string" &&
+    persisted.fingerprintCredentialId.length > 0
+      ? persisted.fingerprintCredentialId
+      : null
+  return {
+    wifi: normalizeBoolean(persisted.wifi, current.wifi),
+    bluetooth: normalizeBoolean(persisted.bluetooth, current.bluetooth),
+    airplane: normalizeBoolean(persisted.airplane, current.airplane),
+    nightLight: normalizeBoolean(persisted.nightLight, current.nightLight),
+    caffeine: normalizeBoolean(persisted.caffeine, current.caffeine),
+    wifiNetworkId: normalizeNetworkId(
+      persisted.wifiNetworkId,
+      current.wifiNetworkId
+    ),
+    unlockedWifiIds: normalizeUnlockedWifiIds(
+      persisted.unlockedWifiIds,
+      current.unlockedWifiIds
+    ),
+    wifiAutoConnect: normalizeBoolean(
+      persisted.wifiAutoConnect,
+      current.wifiAutoConnect
+    ),
+    lastWifiNetworkId: normalizeNetworkId(
+      persisted.lastWifiNetworkId,
+      current.lastWifiNetworkId
+    ),
+    volume: normalizePercent(persisted.volume, current.volume),
+    brightness: normalizePercent(persisted.brightness, current.brightness),
+    nightLightStrength:
+      typeof persisted.nightLightStrength === "number"
+        ? clampNightLightStrength(persisted.nightLightStrength)
+        : current.nightLightStrength,
+    nightLightTemperature:
+      typeof persisted.nightLightTemperature === "number"
+        ? clampNightLightTemperature(persisted.nightLightTemperature)
+        : current.nightLightTemperature,
+    nightLightSchedule: normalizeNightLightSchedule(
+      persisted.nightLightSchedule,
+      current.nightLightSchedule
+    ),
+    nightLightScheduleStart: normalizeClockTime(
+      persisted.nightLightScheduleStart,
+      current.nightLightScheduleStart
+    ),
+    nightLightScheduleEnd: normalizeClockTime(
+      persisted.nightLightScheduleEnd,
+      current.nightLightScheduleEnd
+    ),
+    solarLocation: normalizeSolarLocation(
+      persisted.solarLocation,
+      current.solarLocation
+    ),
+    autoLockMinutes: normalizeAutoLockMinutes(persisted.autoLockMinutes),
+    fingerprintEnabled: fingerprintCredentialId !== null,
+    fingerprintCredentialId,
+  }
+}
+
+function migrateSettings(persistedState: unknown): SettingsData {
+  if (!isRecord(persistedState)) {
+    return {} as SettingsData
+  }
+  const { nightLightLocation, ...rest } = persistedState as LegacySettingsData &
+    Record<string, unknown>
+  if (nightLightLocation !== undefined && rest.solarLocation === undefined) {
+    rest.solarLocation = nightLightLocation
+  }
+  return rest as SettingsData
 }
 
 function getAutoConnectNetworkId(
@@ -89,26 +257,7 @@ function getAutoConnectNetworkId(
 export const useSettingsStore = create<SettingsStore>()(
   persist(
     (set, get) => ({
-      wifi: true,
-      bluetooth: false,
-      airplane: false,
-      nightLight: false,
-      caffeine: false,
-      wifiNetworkId: DEFAULT_WIFI_NETWORK_ID,
-      unlockedWifiIds: [],
-      wifiAutoConnect: false,
-      lastWifiNetworkId: null,
-      volume: 66,
-      brightness: 100,
-      nightLightStrength: DEFAULT_NIGHT_LIGHT_STRENGTH,
-      nightLightTemperature: DEFAULT_NIGHT_LIGHT_TEMPERATURE,
-      nightLightSchedule: "manual",
-      nightLightScheduleStart: DEFAULT_NIGHT_LIGHT_START,
-      nightLightScheduleEnd: DEFAULT_NIGHT_LIGHT_END,
-      nightLightLocation: null,
-      autoLockMinutes: DEFAULT_AUTO_LOCK_MINUTES,
-      fingerprintEnabled: false,
-      fingerprintCredentialId: null,
+      ...INITIAL_SETTINGS_DATA,
       toggle: (key) =>
         set((state) => {
           const enabled = !state[key]
@@ -180,8 +329,7 @@ export const useSettingsStore = create<SettingsStore>()(
         if (parseClockTime(end) === null) return
         set({ nightLightScheduleEnd: end })
       },
-      setNightLightLocation: (nightLightLocation) =>
-        set({ nightLightLocation }),
+      setSolarLocation: (solarLocation) => set({ solarLocation }),
       setAutoLockMinutes: (autoLockMinutes) =>
         set({ autoLockMinutes: normalizeAutoLockMinutes(autoLockMinutes) }),
       setFingerprintEnrollment: (credentialId) =>
@@ -199,7 +347,9 @@ export const useSettingsStore = create<SettingsStore>()(
     }),
     {
       name: "settings",
+      version: 1,
       storage: createPersistStorage<SettingsData>(),
+      migrate: (persistedState) => migrateSettings(persistedState),
       partialize: ({
         wifi,
         bluetooth,
@@ -217,7 +367,7 @@ export const useSettingsStore = create<SettingsStore>()(
         nightLightSchedule,
         nightLightScheduleStart,
         nightLightScheduleEnd,
-        nightLightLocation,
+        solarLocation,
         autoLockMinutes,
         fingerprintEnabled,
         fingerprintCredentialId,
@@ -238,29 +388,15 @@ export const useSettingsStore = create<SettingsStore>()(
         nightLightSchedule,
         nightLightScheduleStart,
         nightLightScheduleEnd,
-        nightLightLocation,
+        solarLocation,
         autoLockMinutes,
         fingerprintEnabled,
         fingerprintCredentialId,
       }),
-      merge: (persistedState, currentState): SettingsStore => {
-        const persisted =
-          typeof persistedState === "object" && persistedState !== null
-            ? (persistedState as Partial<SettingsData>)
-            : {}
-        const fingerprintCredentialId =
-          typeof persisted.fingerprintCredentialId === "string" &&
-          persisted.fingerprintCredentialId.length > 0
-            ? persisted.fingerprintCredentialId
-            : null
-        return {
-          ...currentState,
-          ...persisted,
-          autoLockMinutes: normalizeAutoLockMinutes(persisted.autoLockMinutes),
-          fingerprintCredentialId,
-          fingerprintEnabled: fingerprintCredentialId !== null,
-        }
-      },
+      merge: (persistedState, currentState): SettingsStore => ({
+        ...currentState,
+        ...normalizeSettingsData(persistedState),
+      }),
     }
   )
 )
