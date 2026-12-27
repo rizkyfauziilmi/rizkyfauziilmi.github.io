@@ -10,6 +10,17 @@ import {
   RUNTIME_DEPENDENCIES,
 } from "@/lib/licenses/catalog"
 
+const mocks = vi.hoisted(() => ({ fetchGithubReleases: vi.fn() }))
+
+vi.mock("@/lib/github/releases", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/github/releases")>()
+  return { ...actual, fetchGithubReleases: mocks.fetchGithubReleases }
+})
+
+beforeEach(() => {
+  mocks.fetchGithubReleases.mockResolvedValue([])
+})
+
 describe("AboutPage", () => {
   it("shows app details and collapses license, libraries, and resources into accordions", async () => {
     const user = userEvent.setup()
@@ -18,13 +29,17 @@ describe("AboutPage", () => {
     expect(screen.getByRole("heading", { name: "About" })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: APP_NAME })).toBeInTheDocument()
     expect(screen.getByText(`v${APP_VERSION}`)).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Release notes" })
+    ).toBeInTheDocument()
+    expect(await screen.findByText("No releases yet")).toBeInTheDocument()
     expect(screen.getAllByText("MIT").length).toBeGreaterThan(0)
     expect(screen.getAllByText(APP_COPYRIGHT).length).toBeGreaterThan(0)
     expect(
       screen.getByRole("heading", { name: "Licenses & credits" })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("button", { name: /Runtime libraries.*30 direct/ })
+      screen.getByRole("button", { name: /Runtime libraries.*31 direct/ })
     ).toBeInTheDocument()
     expect(
       screen.getByRole("button", { name: /Development libraries.*20 direct/ })

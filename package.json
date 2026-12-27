@@ -1,7 +1,7 @@
 {
   "name": "rizkyfauziilmi.github.io",
   "private": true,
-  "version": "0.62.0",
+  "version": "0.63.0",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -31,6 +31,7 @@
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",
+    "ky": "^2.3.0",
     "lucide-react": "^1.94.0",
     "motion": "^15.0.3",
     "react": "^19.3.1",

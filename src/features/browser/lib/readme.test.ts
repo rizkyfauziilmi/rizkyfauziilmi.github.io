@@ -53,16 +53,20 @@ describe("resolveReadmeUrl", () => {
 
 describe("fetchProjectReadme", () => {
   it("fetches and trims the README", async () => {
-    const fetchMock = vi.fn(async () => new Response("  # Nida\n"))
+    const fetchMock = vi.fn<(input: Request) => Promise<Response>>(
+      async () => new Response("  # Nida\n")
+    )
     vi.stubGlobal("fetch", fetchMock)
     const controller = new AbortController()
 
     await expect(fetchProjectReadme(REPO, controller.signal)).resolves.toBe(
       "# Nida"
     )
-    expect(fetchMock).toHaveBeenCalledWith(getReadmeUrl(REPO), {
-      signal: controller.signal,
-    })
+    const request = fetchMock.mock.calls[0]?.[0]
+    expect(request).toBeInstanceOf(Request)
+    expect(request?.url).toBe(getReadmeUrl(REPO))
+    expect(request?.signal).toBeInstanceOf(AbortSignal)
+    expect(controller.signal.aborted).toBe(false)
   })
 
   it("returns null for missing, empty, or failed responses", async () => {

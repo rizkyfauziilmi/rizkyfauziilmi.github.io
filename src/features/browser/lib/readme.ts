@@ -1,3 +1,5 @@
+import { fetchText } from "@/lib/http/fetch"
+
 /** Base URL for raw GitHub README requests. */
 export const README_ORIGIN = "https://raw.githubusercontent.com"
 
@@ -42,9 +44,7 @@ export async function fetchProjectReadme(
   signal?: AbortSignal
 ): Promise<string | null> {
   try {
-    const response = await fetch(getReadmeUrl(repo), { signal })
-    if (!response.ok) return null
-    const markdown = (await response.text()).trim()
+    const markdown = (await fetchText(getReadmeUrl(repo), { signal })).trim()
     return markdown || null
   } catch {
     return null
