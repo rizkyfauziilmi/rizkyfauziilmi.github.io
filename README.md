@@ -40,10 +40,10 @@
 
 ## Features
 
-- **Desktop shell** — Provides a desktop workspace with wallpaper, top bar, dock, and window management.
+- **Desktop shell** — Provides a desktop workspace with wallpaper, top bar, dock with persisted pinned/unpinned drag and context-menu reordering, configurable auto-hide, magnification, and icon size, a searchable Applications `CommandDialog` for every app, and window management that keeps windows above the dock when auto-hide is off, with a global Close All Windows / Reset Dock Order menu on the Applications button.
 - **Control center** — Offers quick controls for network, appearance, audio, power, system status, and a single-instance Settings window.
 - **Theme & OSD** — Supports light, dark, and system themes with night light, brightness, and setting notifications.
-- **Settings** — Opens the single-instance Settings window with a collapsible icon sidebar, Appearance controls (Light/Dark previews, built-in/system wallpapers, OPFS user wallpapers with upload/select/delete, fit modes, and slideshow controls), Display & Sound controls for brightness, Night Light strength/color temperature with live preview and scheduling, system volume, and Music player volume while Music is active, Network controls for Wi-Fi (shared with Control Center), simulated Bluetooth with an empty device state, and Airplane Mode, Power & Session controls for read-only battery status, Caffeine, 5/15/30/60 minute auto-lock, password change with old/new password verification, WebAuthn fingerprint enrollment, and account details with Lock now, and System controls for device details, wallpaper storage summary, and a password/fingerprint-confirmed full site reset that erases all app data and uploaded wallpapers before reloading to first-visit onboarding.
+- **Settings** — Opens the single-instance Settings window with a collapsible icon sidebar, Appearance controls (Light/Dark previews, built-in/system wallpapers, OPFS user wallpapers with upload/select/delete, fit modes, and slideshow controls), Dock controls (auto-hide, magnification, icon size, and preference reset), Display & Sound controls for brightness, Night Light strength/color temperature with live preview and scheduling, system volume, and Music player volume while Music is active, Network controls for Wi-Fi (shared with Control Center), simulated Bluetooth with an empty device state, and Airplane Mode, Power & Session controls for read-only battery status, Caffeine, 5/15/30/60 minute auto-lock, password change with old/new password verification, WebAuthn fingerprint enrollment, and account details with Lock now, and System controls for device details, wallpaper storage summary, and a password/fingerprint-confirmed full site reset that erases all app data and uploaded wallpapers before reloading to first-visit onboarding.
 - **Browser (KSE)** — Simulates a search browser with tabs, project pages, and offline error pages.
 - **Browser extras** — Adds fake latency, an offline Snake game, and playful search actions.
 - **Code** — Provides a virtual editor with file explorer, syntax highlighting, and integrated terminals.
@@ -110,7 +110,7 @@ src/
   features/          feature UI, hooks, and local domain logic
     browser/         KSE fake browser: shell, pages (with integrated error page and offline view), search, project, shared components; lib/ (readme, snake), hooks/ (project README, synthetic load)
     code/            virtual IDE: explorer, tabs, highlighted file viewer, Markdown preview, Shiki highlighter, terminal panel
-    dock/            dock rendering, items, visibility; lib/dock
+    dock/            dock rendering, items, app drawer, shared app context menu, visibility; lib/dock
     library/         reading journal with shelf rail, catalog, covers, ratings, book detail, and offline view
     mail/            simulated inbox rail, list, reader, contact view, and contact form; lib/contact validation
     music/           track list, footer media player, queue sidebar, compact sheet panel, and offline view

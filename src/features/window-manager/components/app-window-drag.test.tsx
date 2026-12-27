@@ -48,6 +48,7 @@ vi.mock("motion/react", () => ({
 
 import { AppWindow } from "@/features/window-manager/components/app-window"
 import type { Bounds } from "@/lib/window/window-geometry"
+import { useDockStore } from "@/store/dock"
 import { useWindowStore } from "@/store/windows"
 
 const bounds: Bounds = { left: 0, top: 0, width: 1280, height: 720 }
@@ -111,5 +112,32 @@ describe("AppWindow motion drag handlers", () => {
     expect(useWindowStore.getState().snapPreview).toBeNull()
     expect(useWindowStore.getState().interaction).toBeNull()
     vi.unstubAllGlobals()
+  })
+
+  it("constrains the window above the dock when auto-hide is disabled", () => {
+    useWindowStore.getState().openWindow("library")
+    const win = Object.values(useWindowStore.getState().windows)[0]
+    const { rerender } = render(
+      <AppWindow win={win} bounds={bounds} focused interacting={false} />
+    )
+    expect(captured.props?.dragConstraints).toEqual({
+      left: -(win.width - 80),
+      top: 0,
+      right: bounds.width - 80,
+      bottom: bounds.height - 40,
+    })
+
+    act(() => {
+      useDockStore.getState().setAutoHide(false)
+    })
+    rerender(
+      <AppWindow win={win} bounds={bounds} focused interacting={false} />
+    )
+    expect(captured.props?.dragConstraints).toEqual({
+      left: -(win.width - 80),
+      top: 0,
+      right: bounds.width - 80,
+      bottom: bounds.height - win.height,
+    })
   })
 })

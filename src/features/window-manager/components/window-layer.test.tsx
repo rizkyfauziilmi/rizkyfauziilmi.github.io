@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 
 import { WindowLayer } from "@/features/window-manager/components/window-layer"
 import type { Bounds } from "@/lib/window/window-geometry"
+import { useDockStore } from "@/store/dock"
 import { useWindowStore, type AppWindow } from "@/store/windows"
 
 function rect(bounds: Bounds): DOMRect {
@@ -96,6 +97,32 @@ describe("WindowLayer", () => {
       top: 28,
       width: 700,
       height: 500,
+    })
+  })
+
+  it("re-measures bounds when dock auto-hide toggles", () => {
+    const getBoundingClientRect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue(rect({ left: 0, top: 0, width: 800, height: 600 }))
+    render(<WindowLayer />)
+    expect(useWindowStore.getState().bounds).toEqual({
+      left: 0,
+      top: 0,
+      width: 800,
+      height: 600,
+    })
+
+    getBoundingClientRect.mockReturnValue(
+      rect({ left: 0, top: 0, width: 800, height: 520 })
+    )
+    act(() => {
+      useDockStore.getState().setAutoHide(false)
+    })
+    expect(useWindowStore.getState().bounds).toEqual({
+      left: 0,
+      top: 0,
+      width: 800,
+      height: 520,
     })
   })
 

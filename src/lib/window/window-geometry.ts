@@ -57,29 +57,47 @@ export function clampRect(rect: Rect, bounds: Bounds): Rect {
   }
 }
 
+export type ClampMoveOptions = {
+  /**
+   * Keep the whole window above the bottom edge instead of allowing the body
+   * to overhang it. Used when the dock reserves space in the desktop layout.
+   */
+  containBottom?: boolean
+}
+
 /**
  * Clamps a dragged window while allowing part of it to leave the desktop.
  * At least a strip of the title bar stays visible so it can be grabbed again.
+ * With `containBottom`, the window is capped and positioned so it never
+ * extends below the desktop work area.
  */
-export function clampMoveRect(rect: Rect, bounds: Bounds): Rect {
-  const visibleX = Math.min(
-    MIN_VISIBLE_WIDTH,
-    rect.width,
-    Math.max(0, bounds.width)
-  )
-  const visibleY = Math.min(
-    TITLE_BAR_HEIGHT,
-    rect.height,
-    Math.max(0, bounds.height)
-  )
+export function clampMoveRect(
+  rect: Rect,
+  bounds: Bounds,
+  options: ClampMoveOptions = {}
+): Rect {
+  const maxWidth = Math.max(0, bounds.width)
+  const maxHeight = Math.max(0, bounds.height)
+  const visibleX = Math.min(MIN_VISIBLE_WIDTH, rect.width, maxWidth)
+  const visibleY = Math.min(TITLE_BAR_HEIGHT, rect.height, maxHeight)
+  const height = options.containBottom
+    ? Math.min(rect.height, maxHeight)
+    : rect.height
   return {
     ...rect,
+    height,
     x: clamp(
       rect.x,
       visibleX - rect.width,
       Math.max(visibleX - rect.width, bounds.width - visibleX)
     ),
-    y: clamp(rect.y, 0, Math.max(0, bounds.height - visibleY)),
+    y: clamp(
+      rect.y,
+      0,
+      options.containBottom
+        ? Math.max(0, maxHeight - height)
+        : Math.max(0, maxHeight - visibleY)
+    ),
   }
 }
 

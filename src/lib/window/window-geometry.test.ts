@@ -63,6 +63,29 @@ describe("clampMoveRect", () => {
       height: rect.height,
     })
   })
+
+  it("contains the whole window above the bottom edge when requested", () => {
+    expect(
+      clampMoveRect({ ...rect, x: 5000, y: 5000 }, bounds, {
+        containBottom: true,
+      })
+    ).toEqual({
+      x: bounds.width - MIN_VISIBLE_WIDTH,
+      y: bounds.height - rect.height,
+      width: rect.width,
+      height: rect.height,
+    })
+    expect(
+      clampMoveRect({ ...rect, y: -100, height: 900 }, bounds, {
+        containBottom: true,
+      })
+    ).toEqual({
+      x: 0,
+      y: 0,
+      width: rect.width,
+      height: bounds.height,
+    })
+  })
 })
 
 describe("snapRect", () => {

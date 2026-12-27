@@ -3,6 +3,7 @@ import * as React from "react"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { AppearancePage } from "@/features/settings/components/appearance-page"
 import { DisplaySoundPage } from "@/features/settings/components/display-sound-page"
+import { DockPage } from "@/features/settings/components/dock-page"
 import { NetworkPage } from "@/features/settings/components/network-page"
 import { PowerSessionPage } from "@/features/settings/components/power-session-page"
 import {
@@ -16,6 +17,7 @@ const SETTINGS_PAGES: Record<
   React.ComponentType
 > = {
   appearance: AppearancePage,
+  dock: DockPage,
   "display-sound": DisplaySoundPage,
   network: NetworkPage,
   "power-session": PowerSessionPage,

@@ -15,6 +15,7 @@ import {
 } from "@/lib/window/window-geometry"
 import { resizeSnappedWindows } from "@/lib/window/window-layout"
 import { useBrowserStore } from "@/store/browser"
+import { useDockStore } from "@/store/dock"
 import { useEditorStore } from "@/store/editor"
 import { useLibraryStore } from "@/store/library"
 import { useMusicStore } from "@/store/music"
@@ -58,6 +59,7 @@ type WindowStore = {
   openWindow: (appId: AppId) => void
   openOrFocusApp: (appId: AppId) => void
   closeWindow: (id: string) => void
+  closeAllWindows: () => void
   minimizeWindow: (id: string) => void
   toggleMinimize: (id: string) => void
   toggleMaximize: (id: string, restoreRect?: Rect) => void
@@ -81,6 +83,17 @@ type PersistedWindows = Pick<
 >
 
 const INITIAL_BOUNDS: Bounds = { left: 0, top: 0, width: 1280, height: 720 }
+
+/**
+ * When the dock auto-hides it overlays the desktop, so windows may overhang the
+ * bottom edge like other edges. When auto-hide is off the dock reserves layout
+ * space and windows must stay entirely above the work-area bottom edge.
+ */
+function clampMovedRect(rect: Rect, bounds: Bounds) {
+  return clampMoveRect(rect, bounds, {
+    containBottom: !useDockStore.getState().autoHide,
+  })
+}
 
 function createWindowId(windows: Record<string, AppWindow>) {
   const maxId = Object.values(windows).reduce((max, win) => {
@@ -223,6 +236,23 @@ export const useWindowStore = create<WindowStore>()(
           }
         }),
 
+      closeAllWindows: () => {
+        const state = get()
+        const ids = Object.keys(state.windows)
+        if (ids.length === 0) return
+        useTerminalStore.getState().removeSessions(ids)
+        useBrowserStore.getState().removeSessions(ids)
+        useEditorStore.getState().removeSessions(ids)
+        useLibraryStore.getState().removeSessions(ids)
+        set({
+          windows: {},
+          focusedId: null,
+          topZ: 0,
+          interaction: null,
+          snapPreview: null,
+        })
+      },
+
       minimizeWindow: (id) =>
         set((state) => {
           const target = state.windows[id]
@@ -259,7 +289,7 @@ export const useWindowStore = create<WindowStore>()(
           if (!target || target.minimized) return state
           const zIndex = state.topZ + 1
           if (target.maximized) {
-            const restored = clampMoveRect(
+            const restored = clampMovedRect(
               restoreRect ??
                 target.restore ?? {
                   x: target.x,
@@ -285,7 +315,7 @@ export const useWindowStore = create<WindowStore>()(
               topZ: zIndex,
             }
           }
-          const restore = clampMoveRect(
+          const restore = clampMovedRect(
             {
               x: target.x,
               y: target.y,
@@ -321,7 +351,7 @@ export const useWindowStore = create<WindowStore>()(
           const zIndex = state.topZ + 1
           const restore =
             target.snapped === null
-              ? clampMoveRect(
+              ? clampMovedRect(
                   {
                     x: target.x,
                     y: target.y,
@@ -352,7 +382,7 @@ export const useWindowStore = create<WindowStore>()(
           const target = state.windows[id]
           if (!target || !target.snapped) return state
           const zIndex = state.topZ + 1
-          const restored = clampMoveRect(
+          const restored = clampMovedRect(
             restoreRect ??
               target.restore ?? {
                 x: target.x,
@@ -401,7 +431,7 @@ export const useWindowStore = create<WindowStore>()(
         set((state) => {
           const target = state.windows[id]
           if (!target || target.minimized || target.maximized) return state
-          const next = clampMoveRect(
+          const next = clampMovedRect(
             { x, y, width: target.width, height: target.height },
             state.bounds
           )
@@ -422,7 +452,7 @@ export const useWindowStore = create<WindowStore>()(
         set((state) => {
           const target = state.windows[id]
           if (!target || target.minimized || target.maximized) return state
-          let next = clampMoveRect(rect, state.bounds)
+          let next = clampMovedRect(rect, state.bounds)
           if (!direction || !target.snapped) {
             if (
               next.x === target.x &&

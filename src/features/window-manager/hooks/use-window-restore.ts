@@ -8,6 +8,7 @@ import {
   clampRect,
   type Rect,
 } from "@/lib/window/window-geometry"
+import { useDockStore } from "@/store/dock"
 import { useWindowStore } from "@/store/windows"
 
 /**
@@ -97,7 +98,9 @@ export function useWindowRestore(
       const anchored =
         mode === "maximize"
           ? clampRect(anchoredRect, bounds)
-          : clampMoveRect(anchoredRect, bounds)
+          : clampMoveRect(anchoredRect, bounds, {
+              containBottom: !useDockStore.getState().autoHide,
+            })
       motion.x.stop()
       motion.y.stop()
       motion.width.stop()

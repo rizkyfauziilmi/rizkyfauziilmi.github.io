@@ -91,23 +91,37 @@ describe("SettingsApp", () => {
     })
   })
 
-  it("switches between all five Settings tabs", async () => {
+  it("switches between all six Settings tabs", async () => {
     const user = userEvent.setup()
     renderSettings()
 
     const rail = screen.getByLabelText("Settings sections")
     const nav = within(rail).getByRole("navigation", { name: "Settings" })
     const tabs = within(nav).getAllByRole("button")
-    expect(tabs).toHaveLength(5)
+    expect(tabs).toHaveLength(6)
     expect(tabs[0]).toHaveAccessibleName("Appearance")
-    expect(tabs[1]).toHaveAccessibleName("Display & Sound")
-    expect(tabs[2]).toHaveAccessibleName("Network")
-    expect(tabs[3]).toHaveAccessibleName("Power & Session")
-    expect(tabs[4]).toHaveAccessibleName("System")
+    expect(tabs[1]).toHaveAccessibleName("Dock")
+    expect(tabs[2]).toHaveAccessibleName("Display & Sound")
+    expect(tabs[3]).toHaveAccessibleName("Network")
+    expect(tabs[4]).toHaveAccessibleName("Power & Session")
+    expect(tabs[5]).toHaveAccessibleName("System")
     expect(tabs[0]).toHaveAttribute("aria-current", "page")
 
     await user.click(tabs[1])
     expect(tabs[1]).toHaveAttribute("aria-current", "page")
+    expect(screen.getByRole("heading", { name: "Dock" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Auto-hide" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Magnification" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Icon size" })
+    ).toBeInTheDocument()
+
+    await user.click(tabs[2])
+    expect(tabs[2]).toHaveAttribute("aria-current", "page")
     expect(
       screen.getByRole("heading", { name: "Display & Sound" })
     ).toBeInTheDocument()
@@ -115,8 +129,8 @@ describe("SettingsApp", () => {
       screen.getByRole("heading", { name: "Brightness" })
     ).toBeInTheDocument()
 
-    await user.click(tabs[2])
-    expect(tabs[2]).toHaveAttribute("aria-current", "page")
+    await user.click(tabs[3])
+    expect(tabs[3]).toHaveAttribute("aria-current", "page")
     expect(screen.getByRole("heading", { name: "Network" })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Wi-Fi" })).toBeInTheDocument()
     expect(
@@ -126,8 +140,8 @@ describe("SettingsApp", () => {
       screen.getByRole("heading", { name: "Airplane Mode" })
     ).toBeInTheDocument()
 
-    await user.click(tabs[3])
-    expect(tabs[3]).toHaveAttribute("aria-current", "page")
+    await user.click(tabs[4])
+    expect(tabs[4]).toHaveAttribute("aria-current", "page")
     expect(
       screen.getByRole("heading", { name: "Power & Session" })
     ).toBeInTheDocument()
@@ -145,8 +159,8 @@ describe("SettingsApp", () => {
       screen.getByRole("heading", { name: "Account & session" })
     ).toBeInTheDocument()
 
-    await user.click(tabs[4])
-    expect(tabs[4]).toHaveAttribute("aria-current", "page")
+    await user.click(tabs[5])
+    expect(tabs[5]).toHaveAttribute("aria-current", "page")
     expect(screen.getByRole("heading", { name: "System" })).toBeInTheDocument()
     expect(
       screen.getByRole("heading", { name: "Device & About" })
