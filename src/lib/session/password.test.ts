@@ -9,6 +9,7 @@ import {
   NEW_PASSWORD_TOO_SHORT_MESSAGE,
   PASSWORD_UNAVAILABLE_MESSAGE,
   changePasswordSchema,
+  getFieldErrors,
   getZodErrorMessage,
   hashPassword,
   isPasswordHash,
@@ -59,6 +60,32 @@ describe("password helpers", () => {
     expect(normalizePasswordHash(123)).toBeNull()
     expect(normalizePasswordHash(null)).toBeNull()
     expect(normalizePasswordHash(undefined)).toBeNull()
+  })
+
+  it("collects the first error per requested form field", () => {
+    const result = onboardingPasswordSchema.safeParse({
+      password: "",
+      confirmPassword: "",
+    })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(
+        getFieldErrors(result.error.issues, ["password", "confirmPassword"])
+      ).toEqual({
+        password: NEW_PASSWORD_REQUIRED_MESSAGE,
+        confirmPassword: CONFIRM_PASSWORD_REQUIRED_MESSAGE,
+      })
+    }
+    expect(
+      getFieldErrors(
+        [
+          { path: ["password"], message: "first" },
+          { path: ["password"], message: "second" },
+          { path: ["other"], message: "ignored" },
+        ],
+        ["password", "confirmPassword"]
+      )
+    ).toEqual({ password: "first" })
   })
 
   it("returns the first Zod issue message or a fallback", () => {
