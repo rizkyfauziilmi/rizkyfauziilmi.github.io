@@ -55,13 +55,12 @@ export function NightLightSettings() {
     (state) => state.setNightLightScheduleEnd
   )
   const location = useSettingsStore((state) => state.solarLocation)
-  const { locating, error, clearError, requestLocation } =
-    useSolarLocationRequest()
+  const { locating, error, cancel, requestLocation } = useSolarLocationRequest()
   const timeFormat = useTimeFormat()
   const customScheduleValid = isCustomScheduleValid(scheduleStart, scheduleEnd)
 
   const handleScheduleChange = async (mode: NightLightSchedule) => {
-    clearError()
+    cancel()
     if (mode !== "sunset-to-sunrise" || location) {
       setSchedule(mode)
       return

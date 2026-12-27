@@ -77,6 +77,14 @@ function renderSettings() {
   )
 }
 
+function createDeferred<T>() {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((res) => {
+    resolve = res
+  })
+  return { promise, resolve }
+}
+
 describe("SettingsApp", () => {
   let createObjectURL: ReturnType<typeof vi.fn>
   let revokeObjectURL: ReturnType<typeof vi.fn>
@@ -343,6 +351,31 @@ describe("SettingsApp", () => {
       "aria-pressed",
       "true"
     )
+  })
+
+  it("keeps a manual theme chosen while automatic theme geolocation is pending", async () => {
+    const user = userEvent.setup()
+    const deferred = createDeferred<SolarCoordinates>()
+    geoMock.requestCurrentLocation.mockReturnValueOnce(deferred.promise)
+    renderSettings()
+
+    await user.click(screen.getByRole("switch", { name: "Automatic theme" }))
+    expect(screen.getByRole("status")).toHaveTextContent("Requesting location…")
+
+    await user.click(screen.getByRole("button", { name: "Light" }))
+    expect(window.localStorage.getItem("theme")).toBe("light")
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+
+    await act(async () => {
+      deferred.resolve({ latitude: 0, longitude: 0 })
+      await deferred.promise
+    })
+
+    expect(window.localStorage.getItem("theme")).toBe("light")
+    expect(useSettingsStore.getState().solarLocation).toBeNull()
+    expect(
+      screen.getByRole("switch", { name: "Automatic theme" })
+    ).toHaveAttribute("aria-checked", "false")
   })
 
   it("lists system and built-in wallpapers and selects them", async () => {

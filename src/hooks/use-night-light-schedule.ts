@@ -19,10 +19,7 @@ export function useNightLightSchedule() {
       getNightLightScheduleState(now, schedule, start, end, location),
     [schedule, start, end, location]
   )
-  const { active, evaluation } = useScheduleState(
-    schedule !== "manual",
-    resolveSchedule
-  )
+  const active = useScheduleState(schedule !== "manual", resolveSchedule)
 
   React.useEffect(() => {
     if (active === null) return
@@ -30,5 +27,5 @@ export function useNightLightSchedule() {
     if (store.nightLight !== active) {
       store.setNightLight(active)
     }
-  }, [active, evaluation])
+  }, [active])
 }
