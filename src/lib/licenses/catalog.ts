@@ -87,6 +87,11 @@ export const RUNTIME_DEPENDENCIES: readonly CreditEntry[] = [
     license: "MIT",
   },
   {
+    name: "github-slugger",
+    purpose: "GitHub-style heading anchor slugs",
+    license: "ISC",
+  },
+  {
     name: "ky",
     purpose: "Fetch-based HTTP client with timeout and abort handling",
     license: "MIT",
@@ -160,6 +165,21 @@ export const RUNTIME_DEPENDENCIES: readonly CreditEntry[] = [
     name: "shiki",
     purpose: "Syntax highlighting for Code and Markdown",
     license: "MIT",
+  },
+  {
+    name: "slice-ansi",
+    purpose: "ANSI-aware slicing for terminal spectrum rendering",
+    license: "MIT",
+  },
+  {
+    name: "string-width",
+    purpose: "Display width measurement for terminal spectrum rendering",
+    license: "MIT",
+  },
+  {
+    name: "suncalc",
+    purpose: "Sunrise and sunset calculations for Night Light",
+    license: "BSD-2-Clause",
   },
   {
     name: "tailwindcss",

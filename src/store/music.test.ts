@@ -128,33 +128,13 @@ describe("useMusicStore", () => {
     expect(useMusicStore.getState().queue).toEqual([first.id])
   })
 
-  it("cycles repeat modes and clears the Loop 1 marker on changes", () => {
-    useMusicStore.setState({ repeatOnceConsumed: true })
+  it("cycles repeat modes through off, once, and full", () => {
     useMusicStore.getState().cycleRepeat()
-    expect(useMusicStore.getState()).toMatchObject({
-      repeat: "once",
-      repeatOnceConsumed: false,
-    })
-    useMusicStore.setState({ repeatOnceConsumed: true })
+    expect(useMusicStore.getState().repeat).toBe("once")
     useMusicStore.getState().cycleRepeat()
-    expect(useMusicStore.getState()).toMatchObject({
-      repeat: "full",
-      repeatOnceConsumed: false,
-    })
+    expect(useMusicStore.getState().repeat).toBe("full")
     useMusicStore.getState().cycleRepeat()
-    expect(useMusicStore.getState()).toMatchObject({
-      repeat: "off",
-      repeatOnceConsumed: false,
-    })
-
-    useMusicStore.getState().markRepeatOnceConsumed()
-    expect(useMusicStore.getState().repeatOnceConsumed).toBe(true)
-    const consumed = useMusicStore.getState()
-    useMusicStore.getState().markRepeatOnceConsumed()
-    expect(useMusicStore.getState()).toBe(consumed)
-
-    useMusicStore.getState().setCurrentTrack(second.id)
-    expect(useMusicStore.getState().repeatOnceConsumed).toBe(false)
+    expect(useMusicStore.getState().repeat).toBe("off")
   })
 
   it("sanitizes player volume updates and skips unchanged values", () => {
@@ -183,7 +163,6 @@ describe("useMusicStore", () => {
       position: 42,
       shuffle: true,
       repeat: "full",
-      repeatOnceConsumed: true,
       playerVolume: 33,
       setCurrentTrack: state.setCurrentTrack,
     }))
@@ -195,7 +174,6 @@ describe("useMusicStore", () => {
       position: 0,
       shuffle: false,
       repeat: "off",
-      repeatOnceConsumed: false,
       playerVolume: 33,
     })
   })
@@ -230,10 +208,10 @@ describe("useMusicStore", () => {
       position: TRACKS[9].duration,
       shuffle: true,
       repeat: "full",
-      repeatOnceConsumed: false,
       playerVolume: 100,
     })
     expect(useMusicStore.getState()).not.toHaveProperty("equalizer")
+    expect(useMusicStore.getState()).not.toHaveProperty("repeatOnceConsumed")
 
     window.localStorage.setItem(
       "music",

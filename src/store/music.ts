@@ -19,12 +19,9 @@ import { sanitizeVolume } from "@/lib/music/volume"
 import { createPersistStorage } from "@/store/storage"
 
 type MusicStore = MusicState & {
-  /** Transient marker for whether the active track used its Loop 1 replay. */
-  repeatOnceConsumed: boolean
   activate: () => void
   setCurrentTrack: (id: string, position?: number) => void
   setPosition: (position: number) => void
-  markRepeatOnceConsumed: () => void
   toggleShuffle: (random?: () => number) => void
   /**
    * Reorders the queue for a new playback cycle when shuffle is active,
@@ -45,7 +42,6 @@ export const useMusicStore = create<MusicStore>()(
   persist(
     (set) => ({
       ...createInitialMusicState(),
-      repeatOnceConsumed: false,
 
       activate: () => set((state) => (state.active ? state : { active: true })),
 
@@ -61,14 +57,8 @@ export const useMusicStore = create<MusicStore>()(
             queue,
             currentId: id,
             position: clampPosition(position, track.duration),
-            repeatOnceConsumed: false,
           }
         }),
-
-      markRepeatOnceConsumed: () =>
-        set((state) =>
-          state.repeatOnceConsumed ? state : { repeatOnceConsumed: true }
-        ),
 
       setPosition: (position) =>
         set((state) => {
@@ -109,7 +99,6 @@ export const useMusicStore = create<MusicStore>()(
       cycleRepeat: () =>
         set((state) => ({
           repeat: cycleRepeatMode(state.repeat),
-          repeatOnceConsumed: false,
         })),
 
       setPlayerVolume: (volume) =>
@@ -127,7 +116,6 @@ export const useMusicStore = create<MusicStore>()(
           position: 0,
           shuffle: false,
           repeat: "off",
-          repeatOnceConsumed: false,
         }),
     }),
     {

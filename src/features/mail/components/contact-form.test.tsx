@@ -55,7 +55,7 @@ describe("ContactForm", () => {
     expect(url).toContain(`mailto:${CONTACT_EMAIL}`)
     expect(url).toContain("subject=Hello")
     expect(url).toContain(encodeURIComponent("Nice site"))
-    expect(url).toContain(encodeURIComponent("Rizky (rizky@example.com)"))
+    expect(decodeURIComponent(url)).toContain("Rizky (rizky@example.com)")
 
     await user.type(screen.getByLabelText("Name"), "!")
     expect(

@@ -3,6 +3,7 @@ import { Lock, LogOut, Power } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { useClockNow } from "@/hooks/use-countdown"
 import { formatSessionTime } from "@/lib/common/date"
 import { MACHINE, USER } from "@/lib/session/profile"
 import { isEditableTarget } from "@/lib/common/dom"
@@ -45,13 +46,8 @@ function SessionActionsDialog({
   onLogout,
   onShutdown,
 }: Omit<SessionActionsOverlayProps, "open">) {
-  const [now, setNow] = React.useState(() => new Date())
+  const now = new Date(useClockNow())
   const [confirming, setConfirming] = React.useState<ConfirmAction | null>(null)
-
-  React.useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000)
-    return () => window.clearInterval(id)
-  }, [])
 
   const requestAction = React.useCallback(
     (action: ConfirmAction, perform: () => void) => {

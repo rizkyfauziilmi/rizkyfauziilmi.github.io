@@ -243,6 +243,19 @@ describe("useMusicPlaybackStore", () => {
     expect(engineMock.seekTo).toHaveBeenCalledTimes(calls)
   })
 
+  it("resets the Loop 1 marker when the repeat mode or track changes", () => {
+    useMusicStore.setState({ repeat: "once" })
+    useMusicPlaybackStore.setState({ repeatOnceConsumed: true })
+    useMusicStore.getState().cycleRepeat()
+    expect(useMusicStore.getState().repeat).toBe("full")
+    expect(useMusicPlaybackStore.getState().repeatOnceConsumed).toBe(false)
+
+    useMusicStore.setState({ repeat: "once" })
+    useMusicPlaybackStore.setState({ repeatOnceConsumed: true })
+    useMusicStore.getState().setCurrentTrack(second.id)
+    expect(useMusicPlaybackStore.getState().repeatOnceConsumed).toBe(false)
+  })
+
   it("moves to the next track, wraps at the end, and ignores repeat modes", async () => {
     useMusicStore.setState({
       queue: [first.id, second.id],
@@ -315,6 +328,33 @@ describe("useMusicPlaybackStore", () => {
     expect(useMusicStore.getState().currentId).toBe(first.id)
     expect(engineMock.play).toHaveBeenLastCalledWith(first.src, 0)
     await flush()
+
+    // A paused player with an empty queue ignores next without pausing.
+    useMusicStore.setState({
+      queue: [],
+      currentId: first.id,
+      repeat: "off",
+      position: 12,
+    })
+    engineMock.pause.mockClear()
+    useMusicPlaybackStore.setState({ status: "paused", currentTime: 12 })
+    useMusicPlaybackStore.getState().next()
+    expect(engineMock.pause).not.toHaveBeenCalled()
+    expect(useMusicPlaybackStore.getState()).toMatchObject({
+      status: "paused",
+      currentTime: 12,
+    })
+    expect(useMusicStore.getState().position).toBe(12)
+
+    // A loading player with an empty queue stops and resets once.
+    useMusicPlaybackStore.setState({ status: "loading", currentTime: 5 })
+    useMusicPlaybackStore.getState().next()
+    expect(engineMock.pause).toHaveBeenCalledTimes(1)
+    expect(useMusicPlaybackStore.getState()).toMatchObject({
+      status: "paused",
+      currentTime: 0,
+    })
+    expect(useMusicStore.getState().position).toBe(0)
 
     // Loop 1 and Loop full do not change manual next behavior.
     for (const repeat of ["once", "full"] as const) {
@@ -417,17 +457,20 @@ describe("useMusicPlaybackStore", () => {
         currentId: fourth.id,
         repeat: "once",
         shuffle: true,
-        repeatOnceConsumed: false,
       })
       engineMock.play.mockClear()
       engineMock.seekTo.mockClear()
-      useMusicPlaybackStore.setState({ status: "playing", currentTime: 0 })
+      useMusicPlaybackStore.setState({
+        status: "playing",
+        currentTime: 0,
+        repeatOnceConsumed: false,
+      })
       useMusicPlaybackStore.getState().handleEnded()
       expect(useMusicStore.getState()).toMatchObject({
         queue: original,
         currentId: fourth.id,
-        repeatOnceConsumed: true,
       })
+      expect(useMusicPlaybackStore.getState().repeatOnceConsumed).toBe(true)
       expect(engineMock.seekTo).toHaveBeenLastCalledWith(0)
       expect(engineMock.play).toHaveBeenLastCalledWith(fourth.src, 0)
       await flush()
@@ -436,7 +479,7 @@ describe("useMusicPlaybackStore", () => {
       useMusicPlaybackStore.getState().handleEnded()
       expect(useMusicStore.getState().queue).toEqual(shuffled)
       expect(useMusicStore.getState().currentId).toBe(first.id)
-      expect(useMusicStore.getState().repeatOnceConsumed).toBe(false)
+      expect(useMusicPlaybackStore.getState().repeatOnceConsumed).toBe(false)
       expect(engineMock.play).toHaveBeenLastCalledWith(first.src, 0)
       await flush()
 
@@ -446,14 +489,18 @@ describe("useMusicPlaybackStore", () => {
         currentId: fourth.id,
         repeat: "full",
         shuffle: true,
-        repeatOnceConsumed: false,
       })
       engineMock.play.mockClear()
       engineMock.seekTo.mockClear()
-      useMusicPlaybackStore.setState({ status: "playing", currentTime: 0 })
+      useMusicPlaybackStore.setState({
+        status: "playing",
+        currentTime: 0,
+        repeatOnceConsumed: true,
+      })
       useMusicPlaybackStore.getState().handleEnded()
       expect(useMusicStore.getState().queue).toEqual(original)
       expect(useMusicStore.getState().currentId).toBe(fourth.id)
+      expect(useMusicPlaybackStore.getState().repeatOnceConsumed).toBe(false)
       expect(engineMock.seekTo).toHaveBeenLastCalledWith(0)
       expect(engineMock.play).toHaveBeenLastCalledWith(fourth.src, 0)
       await flush()
@@ -625,7 +672,6 @@ describe("useMusicPlaybackStore", () => {
       currentId: first.id,
       repeat: "full",
       shuffle: false,
-      repeatOnceConsumed: false,
     })
     useMusicStore.getState().setPosition(20)
     useMusicPlaybackStore.setState({ currentTime: 20 })
@@ -647,22 +693,18 @@ describe("useMusicPlaybackStore", () => {
       queue: [first.id, second.id],
       currentId: first.id,
       repeat: "once",
-      repeatOnceConsumed: false,
     })
+    useMusicPlaybackStore.setState({ repeatOnceConsumed: false })
     useMusicPlaybackStore.getState().handleEnded()
-    expect(useMusicStore.getState()).toMatchObject({
-      currentId: first.id,
-      repeatOnceConsumed: true,
-    })
+    expect(useMusicStore.getState().currentId).toBe(first.id)
+    expect(useMusicPlaybackStore.getState().repeatOnceConsumed).toBe(true)
     expect(engineMock.play).toHaveBeenLastCalledWith(first.src, 0)
     await flush()
 
     engineMock.play.mockClear()
     useMusicPlaybackStore.getState().handleEnded()
-    expect(useMusicStore.getState()).toMatchObject({
-      currentId: second.id,
-      repeatOnceConsumed: false,
-    })
+    expect(useMusicStore.getState().currentId).toBe(second.id)
+    expect(useMusicPlaybackStore.getState().repeatOnceConsumed).toBe(false)
     expect(engineMock.play).toHaveBeenLastCalledWith(second.src, 0)
     await flush()
 
@@ -683,16 +725,16 @@ describe("useMusicPlaybackStore", () => {
       queue: [first.id, second.id],
       currentId: second.id,
       repeat: "once",
-      repeatOnceConsumed: false,
     })
+    useMusicPlaybackStore.setState({ repeatOnceConsumed: false })
     engineMock.play.mockClear()
     useMusicPlaybackStore.getState().handleEnded()
     expect(useMusicStore.getState().currentId).toBe(second.id)
-    expect(useMusicStore.getState().repeatOnceConsumed).toBe(true)
+    expect(useMusicPlaybackStore.getState().repeatOnceConsumed).toBe(true)
     await flush()
     useMusicPlaybackStore.getState().handleEnded()
     expect(useMusicStore.getState().currentId).toBe(first.id)
-    expect(useMusicStore.getState().repeatOnceConsumed).toBe(false)
+    expect(useMusicPlaybackStore.getState().repeatOnceConsumed).toBe(false)
     await flush()
 
     // An empty queue stops and resets at the end.
@@ -728,8 +770,12 @@ describe("useMusicPlaybackStore", () => {
     playback.togglePlay()
     playback.next()
     playback.previous()
+    playback.seek(20)
 
     expect(engineMock.play).not.toHaveBeenCalled()
+    expect(engineMock.seekTo).not.toHaveBeenCalled()
+    expect(useMusicStore.getState().position).toBe(5)
+    expect(useMusicPlaybackStore.getState().currentTime).toBe(5)
     expect(useMusicStore.getState().currentId).toBe(first.id)
     expect(useMusicPlaybackStore.getState()).toMatchObject({
       status: "paused",
@@ -796,7 +842,6 @@ describe("useMusicPlaybackStore", () => {
       position: 42,
       shuffle: true,
       repeat: "full",
-      repeatOnceConsumed: true,
       playerVolume: 30,
     })
     useMusicPlaybackStore.setState({
@@ -804,6 +849,7 @@ describe("useMusicPlaybackStore", () => {
       currentTime: 42,
       duration: 180,
       error: "old",
+      repeatOnceConsumed: true,
     })
     const pending = deferred()
     engineMock.play.mockReturnValueOnce(pending.promise)
@@ -815,14 +861,15 @@ describe("useMusicPlaybackStore", () => {
       position: 0,
       shuffle: false,
       repeat: "off",
-      repeatOnceConsumed: false,
       playerVolume: 30,
     })
+    expect(useMusicStore.getState()).not.toHaveProperty("repeatOnceConsumed")
     expect(useMusicPlaybackStore.getState()).toMatchObject({
       status: "paused",
       currentTime: 0,
       duration: first.duration,
       error: null,
+      repeatOnceConsumed: false,
     })
     pending.resolve()
     await flush()

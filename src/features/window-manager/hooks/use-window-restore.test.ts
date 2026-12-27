@@ -33,13 +33,32 @@ function createMotion() {
   }
 }
 
-function pointerDown(clientX: number, clientY: number, pointerId = 1) {
+function createPointerHandle() {
+  const captured = new Set<number>()
+  return {
+    setPointerCapture: vi.fn((pointerId: number) => {
+      captured.add(pointerId)
+    }),
+    hasPointerCapture: vi.fn((pointerId: number) => captured.has(pointerId)),
+    releasePointerCapture: vi.fn((pointerId: number) => {
+      captured.delete(pointerId)
+    }),
+  }
+}
+
+function pointerDown(
+  clientX: number,
+  clientY: number,
+  pointerId = 1,
+  handle = createPointerHandle()
+) {
   return {
     nativeEvent: new PointerEvent("pointerdown", {
       pointerId,
       clientX,
       clientY,
     }),
+    currentTarget: handle,
   } as unknown as ReactPointerEvent<HTMLDivElement>
 }
 
@@ -60,13 +79,19 @@ describe("useWindowRestore", () => {
     useWindowStore.getState().toggleMaximize(win.id)
     const { motion } = createMotion()
     const startDrag = vi.fn()
+    const handle = createPointerHandle()
     const { result } = renderHook(() =>
       useWindowRestore(win.id, motion, startDrag)
     )
 
     act(() => {
-      result.current.beginRestoreGesture(pointerDown(100, 20), "maximize", true)
+      result.current.beginRestoreGesture(
+        pointerDown(100, 20, 1, handle),
+        "maximize",
+        true
+      )
     })
+    expect(handle.setPointerCapture).toHaveBeenCalledWith(1)
     dispatchPointer("pointermove", { clientX: 102, clientY: 22 })
     dispatchPointer("pointermove", { clientX: 400, clientY: 300, pointerId: 2 })
     dispatchPointer("pointerup", { pointerId: 2 })
@@ -74,6 +99,7 @@ describe("useWindowRestore", () => {
 
     dispatchPointer("pointerup")
     expect(useWindowStore.getState().windows[win.id].maximized).toBe(false)
+    expect(handle.releasePointerCapture).toHaveBeenCalledWith(1)
     expect(startDrag).not.toHaveBeenCalled()
 
     act(() => {

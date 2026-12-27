@@ -58,6 +58,19 @@ function stubAnimationFrames() {
   }
 }
 
+function createPointerHandle() {
+  const captured = new Set<number>()
+  return {
+    setPointerCapture: vi.fn((pointerId: number) => {
+      captured.add(pointerId)
+    }),
+    hasPointerCapture: vi.fn((pointerId: number) => captured.has(pointerId)),
+    releasePointerCapture: vi.fn((pointerId: number) => {
+      captured.delete(pointerId)
+    }),
+  }
+}
+
 function pointerPress(
   options: {
     button?: number
@@ -73,6 +86,7 @@ function pointerPress(
     clientX,
     clientY,
     target: options.target ?? document.createElement("div"),
+    currentTarget: createPointerHandle(),
     nativeEvent: new PointerEvent("pointerdown", {
       pointerId: 1,
       clientX,

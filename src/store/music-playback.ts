@@ -22,6 +22,8 @@ type MusicPlaybackStore = {
   currentTime: number
   duration: number
   error: string | null
+  /** Transient marker for whether the active track used its Loop 1 replay. */
+  repeatOnceConsumed: boolean
   initialize: () => void
   play: () => void
   pause: () => void
@@ -73,6 +75,7 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
       currentTime: 0,
       duration: track.duration,
       error: null,
+      repeatOnceConsumed: false,
       status: autoplay ? "loading" : "paused",
     })
     if (autoplay) get().play()
@@ -82,7 +85,12 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
     playRequest += 1
     musicEngine.pause()
     useMusicStore.getState().setPosition(0)
-    set({ status: "paused", currentTime: 0, error: null })
+    set({
+      status: "paused",
+      currentTime: 0,
+      error: null,
+      repeatOnceConsumed: false,
+    })
   }
 
   const restartCurrent = () => {
@@ -123,6 +131,7 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
     currentTime: 0,
     duration: 0,
     error: null,
+    repeatOnceConsumed: false,
 
     initialize: () => {
       playRequest += 1
@@ -130,6 +139,7 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
         ...initialPlaybackSnapshot(),
         status: "paused",
         error: null,
+        repeatOnceConsumed: false,
       })
     },
 
@@ -200,6 +210,7 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
     },
 
     seek: (time) => {
+      if (!canPlayMusic()) return
       const music = useMusicStore.getState()
       const track = getTrack(music.currentId)
       if (!track) return
@@ -267,14 +278,16 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
       }
       const music = useMusicStore.getState()
       if (music.repeat === "full") {
+        if (get().repeatOnceConsumed) set({ repeatOnceConsumed: false })
         replayCurrent()
         return
       }
-      if (music.repeat === "once" && !music.repeatOnceConsumed) {
-        music.markRepeatOnceConsumed()
+      if (music.repeat === "once" && !get().repeatOnceConsumed) {
+        set({ repeatOnceConsumed: true })
         replayCurrent()
         return
       }
+      if (get().repeatOnceConsumed) set({ repeatOnceConsumed: false })
       const target = resolveNextTrack(music)
       if (!target) {
         stopAtEnd()
@@ -308,7 +321,26 @@ export const useMusicPlaybackStore = create<MusicPlaybackStore>()((
         currentTime: 0,
         duration: firstTrack?.duration ?? 0,
         error: null,
+        repeatOnceConsumed: false,
       })
     },
+  }
+})
+
+// Loop 1 replays once per repeat-mode or track selection. Reset the transient
+// marker whenever external controls change either value.
+let previousRepeat = useMusicStore.getState().repeat
+let previousCurrentId = useMusicStore.getState().currentId
+useMusicStore.subscribe((state) => {
+  if (
+    state.repeat === previousRepeat &&
+    state.currentId === previousCurrentId
+  ) {
+    return
+  }
+  previousRepeat = state.repeat
+  previousCurrentId = state.currentId
+  if (useMusicPlaybackStore.getState().repeatOnceConsumed) {
+    useMusicPlaybackStore.setState({ repeatOnceConsumed: false })
   }
 })

@@ -1,4 +1,5 @@
 import type { AppId } from "@/lib/window/apps"
+import { WORKSPACE_FILES } from "@/lib/code/workspace"
 import { SKILL_FILES, SKILL_FILE_BY_PATH } from "@/lib/skills/files"
 import { SKILL_CATEGORIES, type SkillCategory } from "@/lib/skills/skills"
 import { MACHINE, USER } from "@/lib/session/profile"
@@ -186,12 +187,15 @@ function splitFileLines(content: string) {
   return content.replace(/\n$/, "").split("\n")
 }
 
-const SKILL_TERMINAL_FILES: Record<string, string[]> = Object.fromEntries(
-  SKILL_FILES.map((file) => [file.path, splitFileLines(file.content)])
+const WORKSPACE_TERMINAL_FILES: Record<string, string[]> = Object.fromEntries(
+  WORKSPACE_FILES.map((file) => [file.path, splitFileLines(file.content)])
 )
 
 const FILES: Record<string, string[]> = {
-  ...SKILL_TERMINAL_FILES,
+  ...WORKSPACE_TERMINAL_FILES,
+  readme: splitFileLines(
+    WORKSPACE_FILES.find((file) => file.path === "README.md")?.content ?? ""
+  ),
   "secret.txt": [
     "You found the terminal.",
     "The real portfolio lives in Finder, Library, Mail, and Browser.",
@@ -202,10 +206,16 @@ const FILES: Record<string, string[]> = {
     "03:03 compile",
     "03:04 ship it",
   ],
-  readme: [
-    "Try: help, neofetch, ls, sudo, coffee, exit",
-    "Profile details are in the desktop apps.",
-  ],
+}
+
+function findTerminalFile(path: string) {
+  const normalized = path.replace(/^\.\/+/, "").toLowerCase()
+  const direct = FILES[normalized]
+  if (direct) return direct
+  const key = Object.keys(FILES).find(
+    (candidate) => candidate.toLowerCase() === normalized
+  )
+  return key ? FILES[key] : null
 }
 
 const SKILLS_LISTING = SKILL_FILES.filter((file) =>
@@ -218,10 +228,11 @@ const LISTING = [
   cyan("skills/"),
   cyan("library/"),
   cyan("projects/"),
+  "README.md",
+  "profile.ts",
   "skills.json",
   "secret.txt",
   "coffee.log",
-  "README",
 ].join("  ")
 
 const SKILL_NAME_WIDTH = Math.max(
@@ -748,7 +759,7 @@ function runCommand(
       if (target === "skills") {
         return result([SKILLS_LISTING])
       }
-      if (target in FILES) {
+      if (findTerminalFile(target)) {
         return result([args[0]])
       }
       return result([
@@ -759,7 +770,7 @@ function runCommand(
       if (!args[0]) {
         return result([red("cat: missing file operand")])
       }
-      const file = FILES[args[0].toLowerCase()]
+      const file = findTerminalFile(args[0])
       if (!file) {
         return result([red(`cat: ${args[0]}: No such file or directory`)])
       }

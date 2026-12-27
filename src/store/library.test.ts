@@ -204,4 +204,98 @@ describe("useLibraryStore", () => {
     expect(persisted).not.toHaveProperty("ensureSession")
     expect(persisted?.sessions[firstWindow]).not.toHaveProperty("selectShelf")
   })
+
+  it("normalizes malformed persisted sessions and keeps valid ones", () => {
+    const migrate = useLibraryStore.persist.getOptions().migrate
+    const migrated = migrate?.(
+      {
+        sessions: {
+          "window-1": {
+            shelf: "reading",
+            query: "atomic",
+            sort: "title",
+            layout: "list",
+            selectedId: atomicHabitsId,
+            compactPane: "detail",
+          },
+          "window-2": {
+            shelf: "bogus",
+            query: 42,
+            sort: "bogus",
+            layout: "bogus",
+            selectedId: 7,
+            compactPane: "bogus",
+          },
+          "window-3": null,
+        },
+      },
+      0
+    )
+
+    expect(migrated).toEqual({
+      sessions: {
+        "window-1": {
+          shelf: "reading",
+          query: "atomic",
+          sort: "title",
+          layout: "list",
+          selectedId: atomicHabitsId,
+          compactPane: "detail",
+        },
+        "window-2": {
+          shelf: "all",
+          query: "",
+          sort: "added",
+          layout: "grid",
+          selectedId: initialSelectedId,
+          compactPane: "catalog",
+        },
+      },
+    })
+  })
+
+  it("preserves a null selection and handles non-record persisted state", () => {
+    const options = useLibraryStore.persist.getOptions()
+    expect(options.migrate?.(null, 0)).toEqual({ sessions: {} })
+    const migrated = options.migrate?.(
+      {
+        sessions: {
+          "window-1": {
+            shelf: "reading",
+            query: "atomic",
+            sort: "title",
+            layout: "list",
+            selectedId: null,
+            compactPane: "detail",
+          },
+          "window-2": "invalid",
+        },
+      },
+      0
+    )
+    expect(migrated).toEqual({
+      sessions: {
+        "window-1": {
+          shelf: "reading",
+          query: "atomic",
+          sort: "title",
+          layout: "list",
+          selectedId: null,
+          compactPane: "detail",
+        },
+      },
+    })
+
+    expect(options.merge?.(null, useLibraryStore.getState()).sessions).toEqual(
+      {}
+    )
+    const merged = options.merge?.(
+      { sessions: { "window-1": { shelf: "finished" } } },
+      useLibraryStore.getState()
+    )
+    expect(merged?.sessions["window-1"]).toMatchObject({
+      shelf: "finished",
+      selectedId: initialSelectedId,
+    })
+  })
 })

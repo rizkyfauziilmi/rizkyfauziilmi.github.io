@@ -266,8 +266,12 @@ describe("SpectrumTuiSession", () => {
     }
     expect(onControl).toHaveBeenCalledTimes(cases.length)
 
+    session.handleInput("ns")
+    expect(onControl).toHaveBeenLastCalledWith("toggle-shuffle")
+    expect(onControl).toHaveBeenCalledTimes(cases.length + 2)
+
     session.handleInput("q")
-    expect(onControl).toHaveBeenCalledTimes(cases.length)
+    expect(onControl).toHaveBeenCalledTimes(cases.length + 2)
     expect(harness.onExit).toHaveBeenCalledTimes(1)
   })
 

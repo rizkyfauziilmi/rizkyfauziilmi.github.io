@@ -75,10 +75,12 @@ describe("OPFS wallpaper storage", () => {
     )
 
     const write = vi.fn(() => Promise.reject(new Error("quota")))
+    const close = vi.fn(() => Promise.resolve())
+    const abort = vi.fn(() => Promise.resolve())
     const directory = {
       getFileHandle: vi.fn(() =>
         Promise.resolve({
-          createWritable: () => Promise.resolve({ write, close: vi.fn() }),
+          createWritable: () => Promise.resolve({ write, close, abort }),
         })
       ),
     }
@@ -89,6 +91,8 @@ describe("OPFS wallpaper storage", () => {
     await expect(writeWallpaperFile("wp-1", new Blob(["x"]))).rejects.toThrow(
       "quota"
     )
+    expect(abort).toHaveBeenCalledTimes(1)
+    expect(close).not.toHaveBeenCalled()
   })
 
   it("reads a wallpaper file from OPFS", async () => {

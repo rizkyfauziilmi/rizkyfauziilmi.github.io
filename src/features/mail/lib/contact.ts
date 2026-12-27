@@ -28,9 +28,10 @@ export const EMPTY_CONTACT_FORM: ContactFormValues = {
 
 /** Builds a `mailto:` link with the trimmed contact form content prefilled. */
 export function buildMailtoUrl(values: ContactFormValues) {
-  const subject = encodeURIComponent(values.subject.trim())
-  const body = encodeURIComponent(
-    `${values.message.trim()}\n\n— ${values.name.trim()} (${values.email.trim()})`
-  )
-  return `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`
+  const params = new URLSearchParams({
+    subject: values.subject.trim(),
+    body: `${values.message.trim()}\n\n— ${values.name.trim()} (${values.email.trim()})`,
+  })
+  // RFC 6068 mailto URLs encode spaces as %20 rather than form + signs.
+  return `mailto:${CONTACT_EMAIL}?${params.toString().replaceAll("+", "%20")}`
 }

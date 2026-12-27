@@ -189,6 +189,118 @@ describe("MusicPlaybackHost", () => {
     expect(engineMock.pause).toHaveBeenCalledTimes(2)
   })
 
+  it("publishes metadata, handlers, and position state to the Media Session API", () => {
+    const handlers = new Map<string, ((details?: unknown) => void) | null>()
+    const mediaSession = {
+      metadata: null as MediaMetadata | null,
+      playbackState: "none",
+      setActionHandler: vi.fn(
+        (action: string, handler: ((details?: unknown) => void) | null) => {
+          handlers.set(action, handler)
+        }
+      ),
+      setPositionState: vi.fn(),
+    }
+    const previousDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      "mediaSession"
+    )
+    Object.defineProperty(navigator, "mediaSession", {
+      configurable: true,
+      value: mediaSession,
+    })
+    vi.stubGlobal(
+      "MediaMetadata",
+      class {
+        title: string
+        artist: string
+        album: string
+        constructor(init: { title: string; artist: string; album: string }) {
+          this.title = init.title
+          this.artist = init.artist
+          this.album = init.album
+        }
+      }
+    )
+
+    try {
+      const { unmount } = render(<MusicPlaybackHost />)
+
+      expect(mediaSession.metadata).toMatchObject({
+        title: track.title,
+        artist: track.artist,
+      })
+      expect(mediaSession.playbackState).toBe("paused")
+      expect(mediaSession.setPositionState).toHaveBeenCalledWith({
+        duration: track.duration,
+        playbackRate: 1,
+        position: 12,
+      })
+
+      act(() => {
+        useMusicPlaybackStore.setState({ status: "playing", currentTime: 20 })
+      })
+      expect(mediaSession.playbackState).toBe("playing")
+      expect(mediaSession.setPositionState).toHaveBeenLastCalledWith({
+        duration: track.duration,
+        playbackRate: 1,
+        position: 20,
+      })
+
+      act(() => {
+        handlers.get("seekto")?.({ seekTime: 44 })
+      })
+      expect(engineMock.seekTo).toHaveBeenLastCalledWith(44)
+      engineMock.seekTo.mockClear()
+      act(() => {
+        handlers.get("seekto")?.({})
+      })
+      expect(engineMock.seekTo).not.toHaveBeenCalled()
+      act(() => {
+        handlers.get("seekforward")?.({})
+      })
+      expect(engineMock.seekTo).toHaveBeenLastCalledWith(54)
+      act(() => {
+        handlers.get("seekforward")?.({ seekOffset: 5 })
+      })
+      expect(engineMock.seekTo).toHaveBeenLastCalledWith(59)
+      act(() => {
+        handlers.get("seekbackward")?.({})
+      })
+      expect(engineMock.seekTo).toHaveBeenLastCalledWith(49)
+      act(() => {
+        handlers.get("seekbackward")?.({ seekOffset: 4 })
+      })
+      expect(engineMock.seekTo).toHaveBeenLastCalledWith(45)
+      act(() => {
+        handlers.get("pause")?.()
+      })
+      expect(engineMock.pause).toHaveBeenCalled()
+      act(() => {
+        handlers.get("play")?.()
+      })
+      expect(engineMock.play).toHaveBeenCalled()
+
+      unmount()
+      for (const action of ["play", "pause", "seekto"]) {
+        expect(mediaSession.setActionHandler).toHaveBeenCalledWith(action, null)
+      }
+
+      // Missing MediaMetadata clears stale metadata instead of throwing.
+      vi.stubGlobal("MediaMetadata", undefined)
+      const { unmount: unmountWithoutMetadata } = render(<MusicPlaybackHost />)
+      expect(mediaSession.metadata).toBeNull()
+      unmountWithoutMetadata()
+    } finally {
+      vi.unstubAllGlobals()
+      if (previousDescriptor) {
+        Object.defineProperty(navigator, "mediaSession", previousDescriptor)
+      } else {
+        Reflect.deleteProperty(navigator, "mediaSession")
+      }
+    }
+  })
+
   it("pauses, detaches listeners, and disposes on unmount", () => {
     const { unmount } = render(<MusicPlaybackHost />)
     engineMock.getCurrentTime.mockReturnValue(33)

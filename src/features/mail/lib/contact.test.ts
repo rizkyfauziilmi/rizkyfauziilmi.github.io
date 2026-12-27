@@ -61,7 +61,9 @@ describe("contact mailto link", () => {
       message: " Hello there! ",
     })
 
-    expect(url.startsWith(`mailto:${CONTACT_EMAIL}?`)).toBe(true)
+    expect(url).toBe(
+      `mailto:${CONTACT_EMAIL}?subject=Project%20%26%20inquiry&body=Hello%20there%21%0A%0A%E2%80%94%20Rizky%20%28rizky%40example.com%29`
+    )
     const [subjectPart, bodyPart] = url
       .slice(`mailto:${CONTACT_EMAIL}?`.length)
       .split("&body=")

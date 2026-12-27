@@ -102,9 +102,10 @@ export class MusicEngine {
     }
     if (this.loadedSrc !== src) {
       this.loadedSrc = src
-      this.pendingSeek = null
       audio.src = src
-      this.requestSeek(position)
+      // The new source's readyState is stale until loadedmetadata fires, so
+      // wait for metadata instead of seeking the previous element state.
+      this.pendingSeek = this.sanitizeSeek(position)
     } else {
       const current = Number.isFinite(audio.currentTime) ? audio.currentTime : 0
       if (Math.abs(current - position) > 0.05) this.requestSeek(position)
@@ -202,9 +203,12 @@ export class MusicEngine {
     audio.removeEventListener("error", this.handleError)
   }
 
+  private sanitizeSeek(position: number): number {
+    return Number.isFinite(position) ? Math.max(0, position) : 0
+  }
+
   private requestSeek(position: number): void {
-    const safe = Number.isFinite(position) ? Math.max(0, position) : 0
-    this.pendingSeek = safe
+    this.pendingSeek = this.sanitizeSeek(position)
     const audio = this.audio
     if (!audio || !this.loadedSrc) return
     if (audio.readyState >= 1) this.applyPendingSeek(audio)

@@ -25,34 +25,16 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 import { AuthError } from "@/lib/session/auth"
-import { changePasswordSchema } from "@/lib/session/password"
+import { changePasswordSchema, getFieldErrors } from "@/lib/session/password"
 import { useAuthStore } from "@/store/auth"
 
-type PasswordErrors = {
-  oldPassword?: string
-  newPassword?: string
-}
+const PASSWORD_FIELDS = ["oldPassword", "newPassword"] as const
+type PasswordErrors = Partial<Record<(typeof PASSWORD_FIELDS)[number], string>>
 
 type ChangePasswordDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   onChanged: () => void
-}
-
-function getFieldErrors(
-  issues: Array<{ path: PropertyKey[]; message: string }>
-): PasswordErrors {
-  const errors: PasswordErrors = {}
-  for (const issue of issues) {
-    const field = issue.path[0]
-    if (field === "oldPassword" && !errors.oldPassword) {
-      errors.oldPassword = issue.message
-    }
-    if (field === "newPassword" && !errors.newPassword) {
-      errors.newPassword = issue.message
-    }
-  }
-  return errors
 }
 
 function errorMessage(caught: unknown, fallback: string) {
@@ -112,7 +94,7 @@ export function ChangePasswordDialog({
       newPassword,
     })
     if (!parsed.success) {
-      setErrors(getFieldErrors(parsed.error.issues))
+      setErrors(getFieldErrors(parsed.error.issues, PASSWORD_FIELDS))
       return
     }
     setErrors({})

@@ -58,6 +58,22 @@ export function normalizePasswordHash(value: unknown) {
   return parsed.success ? parsed.data : null
 }
 
+/** Collects the first Zod issue message per selected form field. */
+export function getFieldErrors<T extends string>(
+  issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>,
+  fields: readonly T[]
+): Partial<Record<T, string>> {
+  const errors: Partial<Record<T, string>> = {}
+  for (const issue of issues) {
+    const field = issue.path[0]
+    if (typeof field === "string" && fields.includes(field as T)) {
+      const key = field as T
+      if (!errors[key]) errors[key] = issue.message
+    }
+  }
+  return errors
+}
+
 /** Returns the first Zod issue message, with a fallback for empty errors. */
 export function getZodErrorMessage(
   error: z.ZodError,

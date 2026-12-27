@@ -50,6 +50,65 @@ export function createInitialLibraryState(): LibraryState {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function isOneOf<T extends string>(
+  value: unknown,
+  options: readonly T[]
+): value is T {
+  return (
+    typeof value === "string" && (options as readonly string[]).includes(value)
+  )
+}
+
+const LIBRARY_SHELVES: readonly LibraryShelf[] = ["all", "reading", "finished"]
+const LIBRARY_SORTS: readonly LibrarySort[] = [
+  "added",
+  "title",
+  "rating",
+  "year",
+]
+const LIBRARY_LAYOUTS: readonly LibraryLayout[] = ["grid", "list"]
+const LIBRARY_PANES: readonly LibraryPane[] = ["catalog", "detail"]
+
+function normalizeLibraryState(value: unknown): LibraryState | null {
+  if (!isRecord(value)) return null
+  const initial = createInitialLibraryState()
+  const selectedId =
+    value.selectedId === null
+      ? null
+      : typeof value.selectedId === "string" &&
+          READING_BOOKS.some((book) => book.id === value.selectedId)
+        ? value.selectedId
+        : initial.selectedId
+  return {
+    shelf: isOneOf(value.shelf, LIBRARY_SHELVES) ? value.shelf : initial.shelf,
+    query: typeof value.query === "string" ? value.query : initial.query,
+    sort: isOneOf(value.sort, LIBRARY_SORTS) ? value.sort : initial.sort,
+    layout: isOneOf(value.layout, LIBRARY_LAYOUTS)
+      ? value.layout
+      : initial.layout,
+    selectedId,
+    compactPane: isOneOf(value.compactPane, LIBRARY_PANES)
+      ? value.compactPane
+      : initial.compactPane,
+  }
+}
+
+function normalizeLibrarySessions(
+  value: unknown
+): Record<string, LibraryState> {
+  if (!isRecord(value)) return {}
+  const sessions: Record<string, LibraryState> = {}
+  for (const [windowId, rawSession] of Object.entries(value)) {
+    const normalized = normalizeLibraryState(rawSession)
+    if (normalized) sessions[windowId] = normalized
+  }
+  return sessions
+}
+
 function updateSession(
   state: LibraryStore,
   windowId: string,
@@ -169,6 +228,18 @@ export const useLibraryStore = create<LibraryStore>()(
     {
       name: "library",
       storage: createPersistStorage<PersistedLibrary>(),
+      version: 1,
+      migrate: (persistedState): PersistedLibrary => ({
+        sessions: isRecord(persistedState)
+          ? normalizeLibrarySessions(persistedState.sessions)
+          : {},
+      }),
+      merge: (persistedState, currentState): LibraryStore => ({
+        ...currentState,
+        sessions: isRecord(persistedState)
+          ? normalizeLibrarySessions(persistedState.sessions)
+          : {},
+      }),
       partialize: ({ sessions }): PersistedLibrary => ({ sessions }),
     }
   )

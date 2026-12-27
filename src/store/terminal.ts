@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import { persist } from "zustand/middleware"
+import { persist, type PersistStorage } from "zustand/middleware"
 
 import type { ResolvedTheme } from "@/lib/system/theme"
 import {
@@ -53,9 +53,66 @@ type TerminalStore = {
 
 type PersistedTerminal = Pick<TerminalStore, "sessions">
 
+const TERMINAL_PERSIST_THROTTLE_MS = 250
+
+type ThrottledTerminalStorage = PersistStorage<PersistedTerminal> & {
+  flush: () => void
+}
+
+function createThrottledTerminalStorage(): ThrottledTerminalStorage {
+  const base = createPersistStorage<PersistedTerminal>()!
+  let pending: {
+    name: string
+    value: Parameters<typeof base.setItem>[1]
+  } | null = null
+  let timer: ReturnType<typeof setTimeout> | null = null
+
+  const flush = () => {
+    if (timer !== null) {
+      clearTimeout(timer)
+      timer = null
+    }
+    if (!pending) return
+    const { name, value } = pending
+    pending = null
+    void base.setItem(name, value)
+  }
+
+  const storage: PersistStorage<PersistedTerminal> = {
+    getItem: (name) => base.getItem(name),
+    setItem: (name, value) => {
+      pending = { name, value }
+      if (timer === null) {
+        timer = setTimeout(flush, TERMINAL_PERSIST_THROTTLE_MS)
+      }
+    },
+    removeItem: (name) => {
+      pending = null
+      if (timer !== null) {
+        clearTimeout(timer)
+        timer = null
+      }
+      void base.removeItem(name)
+    },
+  }
+
+  if (
+    typeof window !== "undefined" &&
+    typeof window.addEventListener === "function"
+  ) {
+    window.addEventListener("pagehide", flush)
+    window.addEventListener("beforeunload", flush)
+  }
+
+  return Object.assign(storage, { flush })
+}
+
+const terminalStorage = createThrottledTerminalStorage()
+
 /**
  * Persists transcripts and shell state per window; sessions are removed when
- * their window closes or the desktop resets.
+ * their window closes or the desktop resets. Keystroke updates are coalesced
+ * while command submits and lifecycle changes flush synchronously.
  */
 export const useTerminalStore = create<TerminalStore>()(
   persist(
@@ -71,6 +128,7 @@ export const useTerminalStore = create<TerminalStore>()(
           set((state) => ({
             sessions: { ...state.sessions, [windowId]: normalized },
           }))
+          terminalStorage.flush()
           return normalized
         }
         const session: TerminalSession = {
@@ -83,6 +141,7 @@ export const useTerminalStore = create<TerminalStore>()(
         set((state) => ({
           sessions: { ...state.sessions, [windowId]: session },
         }))
+        terminalStorage.flush()
         return session
       },
 
@@ -109,30 +168,35 @@ export const useTerminalStore = create<TerminalStore>()(
             },
           },
         }))
+        if (/[\r\n]/.test(data)) terminalStorage.flush()
         return { output: result.output, effects: result.effects }
       },
 
-      setActiveTui: (windowId, activeTui) =>
+      setActiveTui: (windowId, activeTui) => {
+        let changed = false
         set((state) => {
           const session = state.sessions[windowId]
           if (!session || (session.activeTui ?? null) === activeTui) {
             return state
           }
+          changed = true
           return {
             sessions: {
               ...state.sessions,
               [windowId]: { ...session, activeTui },
             },
           }
-        }),
+        })
+        if (changed) terminalStorage.flush()
+      },
 
-      removeSessions: (windowIds) =>
+      removeSessions: (windowIds) => {
+        let changed = false
         set((state) => {
           if (windowIds.length === 0) {
             return state
           }
           const sessions = { ...state.sessions }
-          let changed = false
           for (const sessionId of Object.keys(sessions)) {
             const owned = windowIds.some(
               (windowId) =>
@@ -144,13 +208,18 @@ export const useTerminalStore = create<TerminalStore>()(
             }
           }
           return changed ? { sessions } : state
-        }),
+        })
+        if (changed) terminalStorage.flush()
+      },
 
-      reset: () => set({ sessions: {} }),
+      reset: () => {
+        set({ sessions: {} })
+        terminalStorage.flush()
+      },
     }),
     {
       name: "terminal",
-      storage: createPersistStorage<PersistedTerminal>(),
+      storage: terminalStorage,
       partialize: ({ sessions }): PersistedTerminal => ({ sessions }),
     }
   )

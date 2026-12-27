@@ -16,14 +16,13 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 import {
+  getFieldErrors,
   onboardingPasswordSchema,
   MIN_PASSWORD_LENGTH,
 } from "@/lib/session/password"
 
-type PasswordErrors = {
-  password?: string
-  confirmPassword?: string
-}
+const PASSWORD_FIELDS = ["password", "confirmPassword"] as const
+type PasswordErrors = Partial<Record<(typeof PASSWORD_FIELDS)[number], string>>
 
 type OnboardingPasswordStepProps = {
   password: string
@@ -31,22 +30,6 @@ type OnboardingPasswordStepProps = {
   onPasswordChange: (value: string) => void
   onConfirmPasswordChange: (value: string) => void
   onNext: () => void
-}
-
-function getFieldErrors(
-  issues: Array<{ path: PropertyKey[]; message: string }>
-): PasswordErrors {
-  const errors: PasswordErrors = {}
-  for (const issue of issues) {
-    const field = issue.path[0]
-    if (field === "password" && !errors.password) {
-      errors.password = issue.message
-    }
-    if (field === "confirmPassword" && !errors.confirmPassword) {
-      errors.confirmPassword = issue.message
-    }
-  }
-  return errors
 }
 
 /** First onboarding step that creates and confirms the lock-screen password. */
@@ -68,7 +51,7 @@ export function OnboardingPasswordStep({
       confirmPassword,
     })
     if (!parsed.success) {
-      setErrors(getFieldErrors(parsed.error.issues))
+      setErrors(getFieldErrors(parsed.error.issues, PASSWORD_FIELDS))
       return
     }
     setErrors({})
