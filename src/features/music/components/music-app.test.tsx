@@ -101,7 +101,7 @@ describe("MusicApp", () => {
     ).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Browse" })).toBeInTheDocument()
     const catalog = screen.getByRole("list", { name: "Track catalog" })
-    expect(within(catalog).getAllByRole("button")).toHaveLength(10)
+    expect(within(catalog).getAllByRole("button")).toHaveLength(12)
     expect(screen.getAllByText(MUSIC_CREDIT).length).toBeGreaterThan(0)
 
     const footer = player()
@@ -129,15 +129,15 @@ describe("MusicApp", () => {
     render(<MusicApp />)
 
     const search = screen.getByRole("searchbox", { name: "Search tracks" })
-    await user.type(search, "bubbles")
+    await user.type(search, "temple")
     let catalog = screen.getByRole("list", { name: "Track catalog" })
     expect(within(catalog).getAllByRole("button")).toHaveLength(1)
-    expect(within(catalog).getByText("Bubbles")).toBeInTheDocument()
+    expect(within(catalog).getByText("Temple at Dawn")).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "Clear search" }))
     expect(search).toHaveValue("")
     catalog = screen.getByRole("list", { name: "Track catalog" })
-    expect(within(catalog).getAllByRole("button")).toHaveLength(10)
+    expect(within(catalog).getAllByRole("button")).toHaveLength(12)
 
     await user.type(search, "zzzz")
     expect(screen.getByText("No tracks found")).toBeInTheDocument()
@@ -145,7 +145,7 @@ describe("MusicApp", () => {
     expect(clearButtons).toHaveLength(2)
     await user.click(clearButtons[1] as HTMLElement)
     catalog = screen.getByRole("list", { name: "Track catalog" })
-    expect(within(catalog).getAllByRole("button")).toHaveLength(10)
+    expect(within(catalog).getAllByRole("button")).toHaveLength(12)
 
     // Selecting the current track toggles playback.
     catalog = screen.getByRole("list", { name: "Track catalog" })
@@ -260,7 +260,7 @@ describe("MusicApp", () => {
     })
     render(<MusicApp />)
     await user.click(within(player()).getByRole("button", { name: "Queue" }))
-    expect(TRACK_IDS).toHaveLength(10)
+    expect(TRACK_IDS).toHaveLength(12)
 
     const list = screen.getByRole("list", { name: "Tracks in queue" })
     expect(within(list).getAllByRole("button")).toHaveLength(2)

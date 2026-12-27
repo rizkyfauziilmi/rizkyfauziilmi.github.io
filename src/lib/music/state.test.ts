@@ -74,8 +74,13 @@ describe("music state normalization", () => {
 
     const normalized = normalizeMusicState({
       active: true,
-      queue: ["shimmer", "bubbles", "shimmer", "missing"],
-      currentId: "shimmer",
+      queue: [
+        "midnight-window-glow",
+        "2-am-debug-loop",
+        "midnight-window-glow",
+        "missing",
+      ],
+      currentId: "midnight-window-glow",
       position: 999,
       shuffle: true,
       repeat: "once",
@@ -84,9 +89,9 @@ describe("music state normalization", () => {
     })
     expect(normalized).toEqual({
       active: true,
-      queue: ["shimmer", "bubbles"],
-      currentId: "shimmer",
-      position: 180.66,
+      queue: ["midnight-window-glow", "2-am-debug-loop"],
+      currentId: "midnight-window-glow",
+      position: 135.24,
       shuffle: true,
       repeat: "once",
       playerVolume: 100,
@@ -95,15 +100,15 @@ describe("music state normalization", () => {
     expect(normalizeMusicState({ repeat: "all" }).repeat).toBe("off")
 
     const fallbackCurrent = normalizeMusicState({
-      queue: ["bubbles", "shimmer"],
+      queue: ["2-am-debug-loop", "midnight-window-glow"],
       currentId: "unknown",
       position: "ten",
       repeat: "bogus",
       playerVolume: "loud",
     })
     expect(fallbackCurrent).toMatchObject({
-      queue: ["bubbles", "shimmer"],
-      currentId: "bubbles",
+      queue: ["2-am-debug-loop", "midnight-window-glow"],
+      currentId: "2-am-debug-loop",
       position: 0,
       shuffle: false,
       repeat: "off",

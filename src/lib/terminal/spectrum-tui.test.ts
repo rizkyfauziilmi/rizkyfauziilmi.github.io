@@ -31,7 +31,7 @@ function view(overrides: Partial<SpectrumTuiView> = {}): SpectrumTuiView {
     levels: Array.from({ length: 39 }, () => SPECTRUM_BASELINE),
     status: "playing",
     trackTitle: "Midnight Study",
-    trackArtist: "HoliznaCC0",
+    trackArtist: "Open Lo-Fi",
     timeLabel: "0:42 / 2:15",
     ...overrides,
   }
@@ -175,7 +175,7 @@ describe("spectrum TUI", () => {
     expect(plain[0]).toContain("PLAYING")
     expect(plain[0].startsWith("KSE AUDIO SPECTRUM")).toBe(true)
     expect(plain[0].endsWith("PLAYING")).toBe(true)
-    expect(plain[1]).toContain("Midnight Study — HoliznaCC0")
+    expect(plain[1]).toContain("Midnight Study — Open Lo-Fi")
     expect(plain[1]).toContain("0:42 / 2:15")
     expect(plain[2]).toBe("─".repeat(80))
     expect(plain[21]).toBe("─".repeat(80))

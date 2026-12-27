@@ -40,98 +40,120 @@ describe("music queue helpers", () => {
     expect(normalizeQueue([])).toEqual(TRACK_IDS)
     expect(normalizeQueue(["missing", 42])).toEqual(TRACK_IDS)
     expect(
-      normalizeQueue(["bubbles", "bubbles", "missing", 12, "shimmer"])
-    ).toEqual(["bubbles", "shimmer"])
+      normalizeQueue([
+        "temple-at-dawn",
+        "temple-at-dawn",
+        "missing",
+        12,
+        "midnight-window-glow",
+      ])
+    ).toEqual(["temple-at-dawn", "midnight-window-glow"])
   })
 
   it("shuffles every track with an injectable random source", () => {
-    expect(shuffleQueue(["bubbles", "shimmer", "warm-fuzz"], () => 0)).toEqual([
-      "bubbles",
-      "shimmer",
-      "warm-fuzz",
-    ])
     expect(
-      shuffleQueue(["bubbles", "shimmer", "warm-fuzz"], () => 0.999)
-    ).toEqual(["warm-fuzz", "shimmer", "bubbles"])
+      shuffleQueue(
+        ["temple-at-dawn", "midnight-window-glow", "soft-gold-sky"],
+        () => 0
+      )
+    ).toEqual(["temple-at-dawn", "midnight-window-glow", "soft-gold-sky"])
+    expect(
+      shuffleQueue(
+        ["temple-at-dawn", "midnight-window-glow", "soft-gold-sky"],
+        () => 0.999
+      )
+    ).toEqual(["soft-gold-sky", "midnight-window-glow", "temple-at-dawn"])
     expect(shuffleQueue([], () => 0)).toEqual([])
   })
 
   it("shuffles while keeping the active track first", () => {
-    const queue = ["bubbles", "shimmer", "warm-fuzz", "still-life"]
-    expect(shuffleQueueKeepingCurrent(queue, "shimmer", () => 0)).toEqual([
-      "shimmer",
-      "bubbles",
-      "warm-fuzz",
-      "still-life",
+    const queue = [
+      "temple-at-dawn",
+      "midnight-window-glow",
+      "soft-gold-sky",
+      "candle-wax-heart",
+    ]
+    expect(
+      shuffleQueueKeepingCurrent(queue, "midnight-window-glow", () => 0)
+    ).toEqual([
+      "midnight-window-glow",
+      "temple-at-dawn",
+      "soft-gold-sky",
+      "candle-wax-heart",
     ])
-    expect(shuffleQueueKeepingCurrent(queue, "bubbles", () => 0.999)).toEqual([
-      "bubbles",
-      "still-life",
-      "warm-fuzz",
-      "shimmer",
+    expect(
+      shuffleQueueKeepingCurrent(queue, "temple-at-dawn", () => 0.999)
+    ).toEqual([
+      "temple-at-dawn",
+      "candle-wax-heart",
+      "soft-gold-sky",
+      "midnight-window-glow",
     ])
     // Current id absent (or empty) still shuffles every track.
     expect(shuffleQueueKeepingCurrent(queue, "unknown", () => 0)).toEqual([
-      "bubbles",
-      "shimmer",
-      "warm-fuzz",
-      "still-life",
+      "temple-at-dawn",
+      "midnight-window-glow",
+      "soft-gold-sky",
+      "candle-wax-heart",
     ])
     expect(shuffleQueueKeepingCurrent(queue, "", () => 0.5)).toHaveLength(4)
-    expect(shuffleQueueKeepingCurrent([], "bubbles")).toEqual([])
+    expect(shuffleQueueKeepingCurrent([], "temple-at-dawn")).toEqual([])
     expect(shuffleQueueKeepingCurrent([], "")).toEqual([])
   })
 
   it("builds the next shuffle cycle without repeating the finished track first", () => {
     expect(
       shuffleQueueForNextCycle(
-        ["bubbles", "shimmer", "warm-fuzz"],
-        "bubbles",
+        ["temple-at-dawn", "midnight-window-glow", "soft-gold-sky"],
+        "temple-at-dawn",
         () => 0
       )
-    ).toEqual(["shimmer", "bubbles", "warm-fuzz"])
+    ).toEqual(["midnight-window-glow", "temple-at-dawn", "soft-gold-sky"])
     expect(
       shuffleQueueForNextCycle(
-        ["bubbles", "shimmer", "warm-fuzz"],
-        "shimmer",
+        ["temple-at-dawn", "midnight-window-glow", "soft-gold-sky"],
+        "midnight-window-glow",
         () => 0
       )
-    ).toEqual(["bubbles", "shimmer", "warm-fuzz"])
+    ).toEqual(["temple-at-dawn", "midnight-window-glow", "soft-gold-sky"])
     expect(
       shuffleQueueForNextCycle(
-        ["bubbles", "shimmer", "warm-fuzz"],
-        "warm-fuzz",
+        ["temple-at-dawn", "midnight-window-glow", "soft-gold-sky"],
+        "soft-gold-sky",
         () => 0.999
       )
-    ).toEqual(["bubbles", "shimmer", "warm-fuzz"])
-    expect(shuffleQueueForNextCycle(["bubbles"], "bubbles", () => 0)).toEqual([
-      "bubbles",
-    ])
-    expect(shuffleQueueForNextCycle([], "bubbles", () => 0)).toEqual([])
+    ).toEqual(["temple-at-dawn", "midnight-window-glow", "soft-gold-sky"])
+    expect(
+      shuffleQueueForNextCycle(["temple-at-dawn"], "temple-at-dawn", () => 0)
+    ).toEqual(["temple-at-dawn"])
+    expect(shuffleQueueForNextCycle([], "temple-at-dawn", () => 0)).toEqual([])
   })
 
   it("restores catalog order for remaining tracks", () => {
-    expect(restoreCatalogOrder(["shimmer", "bubbles", "missing"])).toEqual([
-      "bubbles",
-      "shimmer",
-    ])
+    expect(
+      restoreCatalogOrder(["midnight-window-glow", "temple-at-dawn", "missing"])
+    ).toEqual(["temple-at-dawn", "midnight-window-glow"])
     expect(restoreCatalogOrder([])).toEqual(TRACK_IDS)
     expect(restoreCatalogOrder(["missing"])).toEqual(TRACK_IDS)
   })
 
   it("finds the next track and wraps from the last track to the first", () => {
-    const queue = ["bubbles", "shimmer"]
-    expect(getNextTrackId(queue, "bubbles")).toBe("shimmer")
-    expect(getNextTrackId(queue, "shimmer")).toBe("bubbles")
-    expect(getNextTrackId(queue, "unknown")).toBe("bubbles")
-    expect(getNextTrackId([], "bubbles")).toBeNull()
+    const queue = ["temple-at-dawn", "midnight-window-glow"]
+    expect(getNextTrackId(queue, "temple-at-dawn")).toBe("midnight-window-glow")
+    expect(getNextTrackId(queue, "midnight-window-glow")).toBe("temple-at-dawn")
+    expect(getNextTrackId(queue, "unknown")).toBe("temple-at-dawn")
+    expect(getNextTrackId([], "temple-at-dawn")).toBeNull()
   })
 
   it("finds the previous track and wraps from the first track to the last", () => {
-    const queue = ["bubbles", "shimmer"]
-    expect(getPreviousTrackId(queue, "shimmer")).toBe("bubbles")
-    expect(getPreviousTrackId(queue, "bubbles")).toBe("shimmer")
-    expect(getPreviousTrackId(queue, "unknown")).toBe("shimmer")
-    expect(getPreviousTrackId([], "bubbles")).toBe("bubbles")
+    const queue = ["temple-at-dawn", "midnight-window-glow"]
+    expect(getPreviousTrackId(queue, "midnight-window-glow")).toBe(
+      "temple-at-dawn"
+    )
+    expect(getPreviousTrackId(queue, "temple-at-dawn")).toBe(
+      "midnight-window-glow"
+    )
+    expect(getPreviousTrackId(queue, "unknown")).toBe("midnight-window-glow")
+    expect(getPreviousTrackId([], "temple-at-dawn")).toBe("temple-at-dawn")
   })
 })

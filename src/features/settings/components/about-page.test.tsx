@@ -45,7 +45,7 @@ describe("AboutPage", () => {
       screen.getByRole("button", { name: /Development libraries.*20 direct/ })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("button", { name: /Resources.*14 bundled/ })
+      screen.getByRole("button", { name: /Resources.*16 bundled/ })
     ).toBeInTheDocument()
 
     expect(
@@ -55,7 +55,7 @@ describe("AboutPage", () => {
     expect(
       screen.queryByText("TypeScript compiler and language tooling")
     ).not.toBeInTheDocument()
-    expect(screen.queryByText("One Night in France")).not.toBeInTheDocument()
+    expect(screen.queryByText("Bells Before Sunrise")).not.toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: /Project license/ }))
     expect(
@@ -85,12 +85,12 @@ describe("AboutPage", () => {
     )
 
     await user.click(screen.getByRole("button", { name: /Resources/ }))
-    expect(await screen.findByText("One Night in France")).toBeInTheDocument()
+    expect(await screen.findByText("Bells Before Sunrise")).toBeInTheDocument()
     expect(
       screen.getByText("Vite logo from the Iconify logos collection")
     ).toBeInTheDocument()
     expect(
-      screen.getByText("Lofi music track by HoliznaCC0 (Rainy Night)")
+      screen.getByText("Lofi music track by Open Lo-Fi (Zen Dawn)")
     ).toBeInTheDocument()
     expect(container.querySelectorAll("tbody tr")).toHaveLength(
       RESOURCES.length

@@ -40,7 +40,7 @@ describe("ControlCenterMenu", () => {
       .getByText("Software Engineer")
       .closest('[data-slot="card"]')
     const mediaCard = screen
-      .getByText("One Night in France")
+      .getByText("Bells Before Sunrise")
       .closest('[data-slot="music-media-card"]')
     expect(controlCard).not.toBeNull()
     expect(mediaCard).not.toBeNull()
@@ -66,18 +66,18 @@ describe("ControlCenterMenu", () => {
       screen.getByRole("button", { name: "Open control center" })
     )
     await screen.findByText("Software Engineer")
-    expect(screen.queryByText("One Night in France")).not.toBeInTheDocument()
+    expect(screen.queryByText("Bells Before Sunrise")).not.toBeInTheDocument()
 
     act(() => {
       useMusicStore.setState({ active: true })
     })
-    expect(await screen.findByText("One Night in France")).toBeInTheDocument()
+    expect(await screen.findByText("Bells Before Sunrise")).toBeInTheDocument()
 
     act(() => {
       useWindowStore.getState().resetWindows()
     })
     await waitFor(() =>
-      expect(screen.queryByText("One Night in France")).not.toBeInTheDocument()
+      expect(screen.queryByText("Bells Before Sunrise")).not.toBeInTheDocument()
     )
   })
 

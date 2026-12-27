@@ -438,7 +438,7 @@ describe("MusicSeekSlider", () => {
       useMusicPlaybackStore.setState({ duration: 0, currentTime: 0 })
     })
     render(<MusicSeekSlider />)
-    expect(screen.getByText("3:14")).toBeInTheDocument()
+    expect(screen.getByText("2:19")).toBeInTheDocument()
   })
 
   it("falls back to zero for non-finite playback positions", () => {
@@ -476,7 +476,7 @@ describe("MusicMediaCard", () => {
     expect(
       screen.getByText(`${track.artist} · ${track.mood}`)
     ).toBeInTheDocument()
-    expect(screen.getByText("0:15 / 3:14")).toBeInTheDocument()
+    expect(screen.getByText("0:15 / 2:19")).toBeInTheDocument()
 
     const openButtons = screen.getAllByRole("button", { name: "Open Music" })
     expect(openButtons).toHaveLength(1)
