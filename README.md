@@ -87,7 +87,7 @@ Good to know:
 - `pnpm install` sets `core.hooksPath` to `.githooks`; the pre-commit hook runs `pnpm check`.
 - Tests use Vitest in Node by default with global test APIs (`vitest.config.ts` sets `globals: true`); interactive DOM tests opt into jsdom per file and use `@testing-library/react` + `@testing-library/user-event`. Zustand stores reset automatically after each test.
 - Coverage thresholds (statements/lines 99%, branches 97.5%, functions 99%) are enforced by `pnpm test:coverage`, `pnpm check`, and CI, excluding shadcn UI primitives and `src/main.tsx`.
-- The bundled Music tracks in `public/music/` are HoliznaCC0 — _Public Domain Lofi_ (CC0); credits also appear in the Music UI and Settings → About.
+- The bundled Music tracks in `public/music/` are selected from Open Lo-Fi (CC0); credits also appear in the Music UI and Settings → About.
 
 Add shadcn components with `pnpm exec shadcn add <component>`. `components.json` also registers the `@reui` registry (`https://reui.io/r/{style}/{name}.json`) for components shadcn lacks, such as the ReUI time picker.
 

@@ -90,7 +90,7 @@ function makeTrackMusic(
     shuffle: false,
     track: {
       title: "Midnight Study",
-      artist: "HoliznaCC0",
+      artist: "Open Lo-Fi",
       duration: 135,
     },
     ...overrides,

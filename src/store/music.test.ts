@@ -32,11 +32,11 @@ describe("useMusicStore", () => {
     expect(useMusicStore.getState().currentId).toBe(first.id)
     expect(useMusicStore.getState().active).toBe(false)
 
-    useMusicStore.getState().setCurrentTrack("shimmer", 9999)
+    useMusicStore.getState().setCurrentTrack("midnight-window-glow", 9999)
     expect(useMusicStore.getState().active).toBe(true)
-    expect(useMusicStore.getState().currentId).toBe("shimmer")
+    expect(useMusicStore.getState().currentId).toBe("midnight-window-glow")
     expect(useMusicStore.getState().position).toBe(TRACKS[9].duration)
-    expect(useMusicStore.getState().queue).toContain("shimmer")
+    expect(useMusicStore.getState().queue).toContain("midnight-window-glow")
 
     useMusicStore.setState({
       queue: [first.id, second.id],
@@ -184,8 +184,8 @@ describe("useMusicStore", () => {
       JSON.stringify({
         state: {
           active: true,
-          queue: ["shimmer", "shimmer", "missing"],
-          currentId: "shimmer",
+          queue: ["midnight-window-glow", "midnight-window-glow", "missing"],
+          currentId: "midnight-window-glow",
           position: 999,
           shuffle: true,
           repeat: "one",
@@ -203,8 +203,8 @@ describe("useMusicStore", () => {
     await useMusicStore.persist.rehydrate()
     expect(useMusicStore.getState()).toMatchObject({
       active: true,
-      queue: ["shimmer"],
-      currentId: "shimmer",
+      queue: ["midnight-window-glow"],
+      currentId: "midnight-window-glow",
       position: TRACKS[9].duration,
       shuffle: true,
       repeat: "full",
