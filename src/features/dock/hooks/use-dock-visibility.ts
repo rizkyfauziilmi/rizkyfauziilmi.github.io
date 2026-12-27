@@ -13,11 +13,13 @@ const INITIAL_CARD_SIZE = { width: 0, height: 0 }
  * Measures the content-sized dock card against the viewport and hides it when
  * a visible window overlaps it. The dock peeks back only when the pointer
  * reaches the bottom window edge, then stays open while hovering the dock.
- * Returns a ref for the dock card and the current hidden state.
+ * Passing `locked` keeps the dock visible during an active drag. Returns a
+ * ref for the dock card and the current hidden state.
  */
 export function useDockVisibility(
   windows: Record<string, AppWindow>,
-  bounds: Bounds
+  bounds: Bounds,
+  locked = false
 ) {
   const cardRef = React.useRef<HTMLDivElement>(null)
   const [cardSize, setCardSize] = React.useState(INITIAL_CARD_SIZE)
@@ -80,7 +82,7 @@ export function useDockVisibility(
         )
     )
   const [peek, setPeek] = React.useState(false)
-  const hidden = overlaps && !peek
+  const hidden = overlaps && !peek && !locked
 
   React.useEffect(() => {
     const onPointerMove = (event: PointerEvent) => {

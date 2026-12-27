@@ -7,6 +7,7 @@ import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
+  ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu"
 import {
@@ -23,9 +24,19 @@ const MAX_SCALE = MAX_ITEM_WIDTH / BASE_ITEM_WIDTH
 const MAGNIFY_RANGE = 60
 const MAX_INDICATOR_DOTS = 4
 
+/** Context-menu actions for moving an app within the dock. */
+export type DockItemReorderActions = {
+  canMoveLeft: boolean
+  canMoveRight: boolean
+  canReset: boolean
+  onMoveLeft: () => void
+  onMoveRight: () => void
+  onResetOrder: () => void
+}
+
 /**
  * Single dock icon with distance-based magnification, tooltip, window
- * indicators, and an optional context menu for new window/quit actions.
+ * indicators, and an optional context menu for window and reorder actions.
  */
 export function DockItem({
   label,
@@ -33,6 +44,7 @@ export function DockItem({
   mouseX,
   instances = [],
   dangerous = false,
+  reorder,
   onSelect,
   onNewWindow,
   onQuit,
@@ -42,11 +54,12 @@ export function DockItem({
   mouseX: MotionValue<number>
   instances?: DockInstance[]
   dangerous?: boolean
+  reorder?: DockItemReorderActions
   onSelect?: () => void
   onNewWindow?: () => void
   onQuit?: () => void
 }) {
-  const ref = React.useRef<HTMLLIElement>(null)
+  const ref = React.useRef<HTMLDivElement>(null)
   const active = instances.length > 0
   const allMinimized =
     active && instances.every((instance) => instance.minimized)
@@ -96,7 +109,7 @@ export function DockItem({
   )
 
   return (
-    <motion.li
+    <motion.div
       ref={ref}
       style={{ width }}
       className="relative flex h-11 shrink-0 items-end justify-center focus-within:z-10 hover:z-10"
@@ -108,6 +121,30 @@ export function DockItem({
           </ContextMenuTrigger>
           <ContextMenuContent>
             <ContextMenuItem onClick={onNewWindow}>New Window</ContextMenuItem>
+            {reorder && (
+              <>
+                <ContextMenuSeparator />
+                <ContextMenuItem
+                  disabled={!reorder.canMoveLeft}
+                  onClick={reorder.onMoveLeft}
+                >
+                  Move Left
+                </ContextMenuItem>
+                <ContextMenuItem
+                  disabled={!reorder.canMoveRight}
+                  onClick={reorder.onMoveRight}
+                >
+                  Move Right
+                </ContextMenuItem>
+                <ContextMenuItem
+                  disabled={!reorder.canReset}
+                  onClick={reorder.onResetOrder}
+                >
+                  Reset Dock Order
+                </ContextMenuItem>
+              </>
+            )}
+            <ContextMenuSeparator />
             <ContextMenuItem variant="destructive" onClick={onQuit}>
               Quit
             </ContextMenuItem>
@@ -148,6 +185,6 @@ export function DockItem({
           )}
         </span>
       )}
-    </motion.li>
+    </motion.div>
   )
 }

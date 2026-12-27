@@ -5,6 +5,7 @@ import { Compass, Trash2 } from "lucide-react"
 import { useMotionValue } from "motion/react"
 
 import { DockItem } from "@/features/dock/components/dock-item"
+import type { DockItemReorderActions } from "@/features/dock/components/dock-item"
 import { TooltipProvider } from "@/components/ui/tooltip"
 
 function Harness({
@@ -12,6 +13,7 @@ function Harness({
   mouseX = Number.POSITIVE_INFINITY,
   instances = [],
   dangerous = false,
+  reorder,
   onSelect,
   onNewWindow,
   onQuit,
@@ -20,6 +22,7 @@ function Harness({
   mouseX?: number
   instances?: Array<{ id: string; minimized: boolean; focused: boolean }>
   dangerous?: boolean
+  reorder?: DockItemReorderActions
   onSelect?: () => void
   onNewWindow?: () => void
   onQuit?: () => void
@@ -33,18 +36,19 @@ function Harness({
       <button type="button" onClick={() => x.set(Number.POSITIVE_INFINITY)}>
         Clear pointer
       </button>
-      <ul>
+      <div>
         <DockItem
           label={label}
           icon={dangerous ? Trash2 : Compass}
           mouseX={x}
           instances={instances}
           dangerous={dangerous}
+          reorder={reorder}
           onSelect={onSelect}
           onNewWindow={onNewWindow}
           onQuit={onQuit}
         />
-      </ul>
+      </div>
     </TooltipProvider>
   )
 }
@@ -141,5 +145,58 @@ describe("DockItem", () => {
     fireEvent.contextMenu(button)
     await user.click(await screen.findByRole("menuitem", { name: "Quit" }))
     expect(onQuit).toHaveBeenCalledTimes(1)
+  })
+
+  it("exposes reorder menu actions with boundary and reset disabled states", async () => {
+    const user = userEvent.setup()
+    const onMoveLeft = vi.fn()
+    const onMoveRight = vi.fn()
+    const onResetOrder = vi.fn()
+    const reorder: DockItemReorderActions = {
+      canMoveLeft: false,
+      canMoveRight: true,
+      canReset: false,
+      onMoveLeft,
+      onMoveRight,
+      onResetOrder,
+    }
+    const { rerender } = render(
+      <Harness reorder={reorder} onNewWindow={vi.fn()} onQuit={vi.fn()} />
+    )
+    const button = screen.getByRole("button", { name: "Finder" })
+
+    fireEvent.contextMenu(button)
+    await user.click(await screen.findByRole("menuitem", { name: "Move Left" }))
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Reset Dock Order" })
+    )
+    expect(onMoveLeft).not.toHaveBeenCalled()
+    expect(onResetOrder).not.toHaveBeenCalled()
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Move Right" })
+    )
+    expect(onMoveRight).toHaveBeenCalledTimes(1)
+
+    rerender(
+      <Harness
+        reorder={{
+          ...reorder,
+          canMoveLeft: true,
+          canMoveRight: false,
+          canReset: true,
+        }}
+        onNewWindow={vi.fn()}
+        onQuit={vi.fn()}
+      />
+    )
+    fireEvent.contextMenu(button)
+    await user.click(await screen.findByRole("menuitem", { name: "Move Left" }))
+    expect(onMoveLeft).toHaveBeenCalledTimes(1)
+
+    fireEvent.contextMenu(button)
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Reset Dock Order" })
+    )
+    expect(onResetOrder).toHaveBeenCalledTimes(1)
   })
 })

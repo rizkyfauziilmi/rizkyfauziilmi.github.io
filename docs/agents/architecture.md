@@ -21,6 +21,7 @@ Read this before changing stores, persistence, window/session lifecycle, auth ve
 
 - Zustand stores use `persist` with `localStorage` (and a memory fallback in tests). Exclude transient fields from persistence. Fresh sessions start locked; `shutdown` persists as `lock`.
 - `store/storage.ts` provides the shared JSON storage adapter plus `suspendPersistence` / `resumePersistence`. Site reset suspends persistence and wallpaper OPFS operations, drains pending writes/deletes, clears all OPFS root entries, then clears `localStorage` / `sessionStorage`, and reloads. OPFS failure aborts before browser storage is cleared; any failure resumes persistence/OPFS operations and shows an error instead of reloading.
+- Device preferences persist independently of window sessions: dock order lives under `dock` and is normalized against the current dock catalog on rehydration. Site reset clears it with the remaining `localStorage` stores; lock/logout/shutdown keep it.
 - Wallpaper uploads and deletions keep store metadata in sync with OPFS: failed writes leave metadata untouched; deletes ignore already-missing files; built-ins cannot be deleted.
 - `useWallpaperUrl` loads user files as object URLs and revokes them on change/unmount; clear stale assets so revoked URLs are never reused.
 

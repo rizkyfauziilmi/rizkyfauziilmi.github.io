@@ -25,8 +25,14 @@ function makeWindow(overrides: Partial<AppWindow> = {}): AppWindow {
   }
 }
 
-function Harness({ windows }: { windows: Record<string, AppWindow> }) {
-  const { cardRef, hidden } = useDockVisibility(windows, bounds)
+function Harness({
+  windows,
+  locked = false,
+}: {
+  windows: Record<string, AppWindow>
+  locked?: boolean
+}) {
+  const { cardRef, hidden } = useDockVisibility(windows, bounds, locked)
   return (
     <>
       <div ref={cardRef} data-testid="dock-card" />
@@ -122,6 +128,21 @@ describe("useDockVisibility", () => {
     act(() => {
       fireEvent.pointerMove(window, { clientX: 900, clientY: 700 })
     })
+    expect(screen.getByTestId("hidden")).toHaveTextContent("true")
+  })
+
+  it("stays visible while locked during a drag", () => {
+    const { rerender } = render(
+      <Harness windows={{ a: makeWindow() }} locked />
+    )
+    expect(screen.getByTestId("hidden")).toHaveTextContent("false")
+
+    act(() => {
+      fireEvent.pointerMove(window, { clientX: 10, clientY: 10 })
+    })
+    expect(screen.getByTestId("hidden")).toHaveTextContent("false")
+
+    rerender(<Harness windows={{ a: makeWindow() }} />)
     expect(screen.getByTestId("hidden")).toHaveTextContent("true")
   })
 

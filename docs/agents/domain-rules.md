@@ -40,6 +40,12 @@ Read the section for the app you are changing. These are non-obvious invariants;
 - Auto-lock uses `settings.autoLockMinutes` unless `caffeine` is enabled, re-arms from the latest activity when duration changes, and restarts from the beginning when caffeine is disabled. Activity persistence is throttled.
 - Fingerprint enrollment failure or disable clears both enrollment fields; settings rehydration forces `fingerprintEnabled` to match stored credential presence. Copy must make clear this is a local desktop simulation, not OS authentication.
 
+## Dock
+
+- The default dock order is Browser, Finder, Terminal, Code, Mail, Music, Library. Persisted order lives in the `dock` store and is normalized against `DOCK_APPS`: unknown or duplicate ids are dropped, missing apps are appended in catalog order, and non-dock apps such as Settings are ignored.
+- Icons left of the separator reorder by horizontal drag. Dragging previews in local state, commits once on drop, and restores on Escape or pointer cancellation; context-menu Move Left, Move Right, and Reset Dock Order are the keyboard-accessible path. Trash stays fixed at the end.
+- Proximity magnification pauses and dock overlap hiding is locked while dragging so item widths and drop targets stay stable.
+
 ## Settings, Wallpapers & OSD
 
 - Theme selection follows `system` until the user explicitly chooses Light/Dark; `ThemeProvider` owns `.light`/`.dark` and `resolvedTheme`; features must not read theme storage or media queries directly. `default-system` wallpaper follows the resolved theme; explicit wallpaper selections override it; missing/unreadable OPFS files fall back to the theme's built-in wallpaper.
