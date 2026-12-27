@@ -192,6 +192,33 @@ describe("spectrum TUI", () => {
     expect(fullPlain[18]).toContain("▆")
   })
 
+  it("renders loading status with a loading hint", () => {
+    const loading = renderSpectrumTui(view({ status: "loading" }))
+    expect(stripAnsi(loading[0])).toContain("LOADING")
+    expect(loading[0]).toContain("\x1b[36m")
+    expect(stripAnsi(loading[22])).toContain("Loading audio…")
+    expect(stripAnsi(loading[22])).toContain("20 Hz - 12 kHz")
+    for (const row of loading) {
+      expect(visibleWidth(row)).toBe(80)
+    }
+
+    const compact = renderSpectrumTui(
+      view({
+        status: "loading",
+        cols: 36,
+        rows: 12,
+        levels: [],
+        timeLabel: undefined,
+      })
+    )
+    expect(stripAnsi(compact[0])).toContain("LOADING")
+    expect(stripAnsi(compact[10])).toContain("Loading audio…")
+    expect(stripAnsi(compact[10])).toContain("20 Hz - 12 kHz")
+    for (const row of compact) {
+      expect(visibleWidth(row)).toBe(36)
+    }
+  })
+
   it("renders offline status, feedback notices, and offline control hints", () => {
     const offline = renderSpectrumTui(view({ status: "offline" }))
     expect(stripAnsi(offline[0])).toContain("OFFLINE")

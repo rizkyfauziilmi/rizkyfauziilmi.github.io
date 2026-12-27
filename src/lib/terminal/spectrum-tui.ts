@@ -20,6 +20,7 @@ const RESET = "\x1b[0m"
 const BLOCKS = [" ", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"]
 const STATUS_LABELS = {
   playing: "PLAYING",
+  loading: "LOADING",
   paused: "PAUSED",
   idle: "IDLE",
   offline: "OFFLINE",
@@ -27,6 +28,7 @@ const STATUS_LABELS = {
 } as const
 const STATUS_COLORS = {
   playing: "32",
+  loading: "36",
   paused: "33",
   idle: "2",
   offline: "1;31",
@@ -203,6 +205,7 @@ function footerHint(view: SpectrumTuiView, hasTrack: boolean): string {
   if (view.status === "offline") {
     return view.notice ?? "Wi-Fi offline — playback unavailable"
   }
+  if (view.status === "loading") return "Loading audio…"
   if (view.status === "reduced") return "Reduced motion: live spectrum off"
   if (view.status === "idle" && !hasTrack) return "waiting for Music playback"
   const parts: string[] = []
