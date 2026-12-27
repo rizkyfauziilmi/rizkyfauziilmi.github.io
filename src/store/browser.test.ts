@@ -407,4 +407,136 @@ describe("browser store", () => {
     })
     expect(session(windowId)).toBeDefined()
   })
+
+  it("normalizes malformed persisted tabs on migration", () => {
+    const migrate = useBrowserStore.persist.getOptions().migrate
+    const migrated = migrate?.(
+      {
+        sessions: {
+          "window-1": {
+            tabs: [
+              {
+                id: "tab-1",
+                url: "",
+                pinned: "yes",
+                history: ["", 3, "https://a.test", "https://b.test"],
+                historyIndex: 9,
+              },
+              { id: "tab-1", url: "https://dupe.test" },
+              { nope: true },
+            ],
+            activeTabId: "missing",
+          },
+          "window-2": { tabs: [] },
+          "window-3": null,
+        },
+      },
+      0
+    )
+
+    expect(migrated).toEqual({
+      sessions: {
+        "window-1": {
+          activeTabId: "tab-1",
+          tabs: [
+            {
+              id: "tab-1",
+              url: "https://a.test",
+              pinned: false,
+              history: ["https://a.test", "https://b.test"],
+              historyIndex: 1,
+            },
+            {
+              id: "tab-1-2",
+              url: "https://dupe.test",
+              pinned: false,
+              history: ["https://dupe.test"],
+              historyIndex: 0,
+            },
+          ],
+        },
+      },
+    })
+  })
+
+  it("handles sparse persisted tabs, active ids, and merge normalization", () => {
+    const options = useBrowserStore.persist.getOptions()
+    expect(options.migrate?.(null, 0)).toEqual({ sessions: {} })
+    const migrated = options.migrate?.(
+      {
+        sessions: {
+          "window-1": {
+            tabs: [
+              null,
+              "bad",
+              { id: "", url: "", history: [] },
+              { url: "   ", history: [] },
+              { id: "custom", url: "https://a.test" },
+            ],
+            activeTabId: "custom",
+          },
+          "window-2": { tabs: "nope" },
+          "window-3": "bad",
+        },
+      },
+      0
+    )
+    expect(migrated).toEqual({
+      sessions: {
+        "window-1": {
+          activeTabId: "custom",
+          tabs: [
+            {
+              id: "tab-3",
+              url: KSE_HOME_URL,
+              pinned: false,
+              history: [KSE_HOME_URL],
+              historyIndex: 0,
+            },
+            {
+              id: "tab-4",
+              url: KSE_HOME_URL,
+              pinned: false,
+              history: [KSE_HOME_URL],
+              historyIndex: 0,
+            },
+            {
+              id: "custom",
+              url: "https://a.test",
+              pinned: false,
+              history: ["https://a.test"],
+              historyIndex: 0,
+            },
+          ],
+        },
+      },
+    })
+
+    expect(options.merge?.(null, useBrowserStore.getState()).sessions).toEqual(
+      {}
+    )
+    const merged = options.merge?.(
+      {
+        sessions: {
+          "window-1": {
+            tabs: [{ url: "https://m.test" }],
+            activeTabId: "tab-1",
+          },
+        },
+      },
+      useBrowserStore.getState()
+    )
+    expect(merged?.sessions["window-1"]).toEqual({
+      activeTabId: "tab-1",
+      tabs: [
+        {
+          id: "tab-1",
+          url: "https://m.test",
+          pinned: false,
+          history: ["https://m.test"],
+          historyIndex: 0,
+        },
+      ],
+    })
+  })
 })

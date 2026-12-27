@@ -176,6 +176,19 @@ describe("useEditorStore", () => {
     expect(useEditorStore.getState().sessions["window-2"]).toEqual(
       createInitialEditorSession()
     )
+
+    useEditorStore.setState({
+      sessions: {
+        "window-3": {
+          ...createInitialEditorSession(),
+          openFiles: ["README.md", "missing.ts", "README.md"],
+        },
+      },
+    })
+    store.openFile("window-3", "missing.ts")
+    expect(useEditorStore.getState().sessions["window-3"].openFiles).toEqual([
+      "README.md",
+    ])
   })
 
   it("ignores actions for missing windows and no-op updates", () => {

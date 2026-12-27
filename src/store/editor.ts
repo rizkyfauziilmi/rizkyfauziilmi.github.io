@@ -89,10 +89,12 @@ export const useEditorStore = create<EditorStore>()(
 
       openFile: (windowId, path) =>
         set((state) => {
-          const current =
-            state.sessions[windowId] ?? createInitialEditorSession()
+          const existing = state.sessions[windowId]
+          const current = existing
+            ? normalizeEditorSession(existing)
+            : createInitialEditorSession()
           const next = openEditorFile(current, path)
-          if (next === current && state.sessions[windowId]) return state
+          if (next === existing) return state
           return { sessions: { ...state.sessions, [windowId]: next } }
         }),
 

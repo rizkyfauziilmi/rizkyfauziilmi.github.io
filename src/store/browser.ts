@@ -56,6 +56,85 @@ type BrowserStore = {
 
 type PersistedBrowser = Pick<BrowserStore, "sessions">
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function uniqueTabId(base: string, used: Set<string>): string {
+  if (!used.has(base)) return base
+  let suffix = 2
+  while (used.has(`${base}-${suffix}`)) suffix += 1
+  return `${base}-${suffix}`
+}
+
+function normalizePersistedTab(
+  value: unknown,
+  index: number,
+  usedIds: Set<string>
+): BrowserTab | null {
+  if (!isRecord(value)) return null
+  const hasTabData =
+    (typeof value.id === "string" && value.id.trim().length > 0) ||
+    (typeof value.url === "string" && value.url.trim().length > 0) ||
+    Array.isArray(value.history)
+  if (!hasTabData) return null
+  const baseId =
+    typeof value.id === "string" && value.id.trim()
+      ? value.id.trim()
+      : `tab-${index + 1}`
+  const id = uniqueTabId(baseId, usedIds)
+  const history = Array.isArray(value.history)
+    ? value.history.filter(
+        (entry): entry is string =>
+          typeof entry === "string" && entry.trim().length > 0
+      )
+    : []
+  const url =
+    typeof value.url === "string" && value.url.trim().length > 0
+      ? value.url
+      : (history[0] ?? KSE_HOME_URL)
+  const entries = history.length > 0 ? history : [url]
+  const rawIndex =
+    typeof value.historyIndex === "number" &&
+    Number.isInteger(value.historyIndex)
+      ? value.historyIndex
+      : entries.length - 1
+  const historyIndex = Math.min(entries.length - 1, Math.max(0, rawIndex))
+  return {
+    id,
+    url,
+    pinned: value.pinned === true,
+    history: entries,
+    historyIndex,
+  }
+}
+
+function normalizeBrowserSessions(
+  value: unknown
+): Record<string, BrowserSession> {
+  if (!isRecord(value)) return {}
+  const sessions: Record<string, BrowserSession> = {}
+  for (const [windowId, rawSession] of Object.entries(value)) {
+    if (!isRecord(rawSession) || !Array.isArray(rawSession.tabs)) continue
+    const usedIds = new Set<string>()
+    const tabs: BrowserTab[] = []
+    for (let index = 0; index < rawSession.tabs.length; index += 1) {
+      const tab = normalizePersistedTab(rawSession.tabs[index], index, usedIds)
+      if (!tab) continue
+      usedIds.add(tab.id)
+      tabs.push(tab)
+    }
+    if (tabs.length === 0) continue
+    const activeTabId =
+      typeof rawSession.activeTabId === "string" &&
+      usedIds.has(rawSession.activeTabId)
+        ? rawSession.activeTabId
+        : tabs[0].id
+    sessions[windowId] = { tabs, activeTabId }
+  }
+  return sessions
+}
+
 function createTab(id: string): BrowserTab {
   return {
     id,
@@ -409,6 +488,18 @@ export const useBrowserStore = create<BrowserStore>()(
     {
       name: "browser",
       storage: createPersistStorage<PersistedBrowser>(),
+      version: 1,
+      migrate: (persistedState): PersistedBrowser => ({
+        sessions: isRecord(persistedState)
+          ? normalizeBrowserSessions(persistedState.sessions)
+          : {},
+      }),
+      merge: (persistedState, currentState): BrowserStore => ({
+        ...currentState,
+        sessions: isRecord(persistedState)
+          ? normalizeBrowserSessions(persistedState.sessions)
+          : {},
+      }),
       // Loads and visitedPages are runtime caches, so only sessions persist.
       partialize: ({ sessions }): PersistedBrowser => ({ sessions }),
     }
