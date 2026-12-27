@@ -39,15 +39,20 @@ export function useWindowRestore(
     pendingRestoreCleanup.current?.()
     const origin = pointerEvent.nativeEvent
     const pointerId = origin.pointerId
+    const handle = pointerEvent.currentTarget
     const startX = origin.clientX
     const startY = origin.clientY
     let moved = false
+    handle.setPointerCapture(pointerId)
 
     const cleanup = () => {
       window.removeEventListener("pointermove", onPointerMove)
       window.removeEventListener("pointerup", onPointerUp)
       window.removeEventListener("pointercancel", onPointerUp)
       window.removeEventListener("blur", onBlur)
+      if (handle.hasPointerCapture(pointerId)) {
+        handle.releasePointerCapture(pointerId)
+      }
       pendingRestoreCleanup.current = null
     }
 

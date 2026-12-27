@@ -11,6 +11,26 @@ import { useWindowStore, type AppWindow } from "@/store/windows"
  * maximized/snapped window into a drag gesture. Pointer moves are coalesced
  * with requestAnimationFrame and snap zones are detected at the pointer.
  */
+const DOUBLE_PRESS_MS = 400
+const DOUBLE_PRESS_DISTANCE = 6
+const DOUBLE_CLICK_SUPPRESS_MS = 500
+
+type TitlePress = { time: number; x: number; y: number }
+
+function isDoublePress(
+  last: TitlePress | null,
+  now: number,
+  x: number,
+  y: number
+) {
+  return (
+    last !== null &&
+    now - last.time < DOUBLE_PRESS_MS &&
+    Math.abs(x - last.x) < DOUBLE_PRESS_DISTANCE &&
+    Math.abs(y - last.y) < DOUBLE_PRESS_DISTANCE
+  )
+}
+
 export function useWindowDrag(win: AppWindow, motion: WindowMotion) {
   const dragControls = useDragControls()
   const { beginRestoreGesture } = useWindowRestore(win.id, motion, (event) =>
@@ -18,11 +38,7 @@ export function useWindowDrag(win: AppWindow, motion: WindowMotion) {
   )
   const dragRaf = React.useRef(0)
   const dragPoint = React.useRef<{ x: number; y: number } | null>(null)
-  const lastTitlePress = React.useRef<{
-    time: number
-    x: number
-    y: number
-  } | null>(null)
+  const lastTitlePress = React.useRef<TitlePress | null>(null)
   const suppressTitleDoubleClick = React.useRef(false)
   const suppressTimer = React.useRef(0)
   const titleDragMoved = React.useRef(false)
@@ -45,51 +61,43 @@ export function useWindowDrag(win: AppWindow, motion: WindowMotion) {
     if (event.button !== 0) return
     if ((event.target as HTMLElement).closest("[data-window-control]")) return
     const now = Date.now()
-    const last = lastTitlePress.current
+    const doublePress = isDoublePress(
+      lastTitlePress.current,
+      now,
+      event.clientX,
+      event.clientY
+    )
     // Manual double-press detection lets maximized windows toggle on title
     // double-click; suppress the synthetic dblclick emitted right after it.
-    const isDoublePress =
-      last !== null &&
-      now - last.time < 400 &&
-      Math.abs(event.clientX - last.x) < 6 &&
-      Math.abs(event.clientY - last.y) < 6
     lastTitlePress.current = { time: now, x: event.clientX, y: event.clientY }
+    if (!doublePress) titleDragMoved.current = false
     if (win.maximized) {
-      if (isDoublePress) {
+      if (doublePress) {
         suppressTitleDoubleClick.current = true
         window.clearTimeout(suppressTimer.current)
         suppressTimer.current = window.setTimeout(() => {
           suppressTitleDoubleClick.current = false
-        }, 500)
-      } else {
-        titleDragMoved.current = false
+        }, DOUBLE_CLICK_SUPPRESS_MS)
       }
       focusWindow(win.id)
-      beginRestoreGesture(event, "maximize", isDoublePress)
+      beginRestoreGesture(event, "maximize", doublePress)
       return
     }
+    focusWindow(win.id)
     if (win.snapped) {
-      if (!isDoublePress) titleDragMoved.current = false
-      focusWindow(win.id)
       beginRestoreGesture(event, "snap")
       return
     }
-    if (!isDoublePress) titleDragMoved.current = false
-    focusWindow(win.id)
     dragControls.start(event)
   }
 
   const handleTitleDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest("[data-window-control]")) return
-    if (suppressTitleDoubleClick.current) {
-      suppressTitleDoubleClick.current = false
-      titleDragMoved.current = false
-      return
-    }
-    if (titleDragMoved.current) {
-      titleDragMoved.current = false
-      return
-    }
+    const suppress = suppressTitleDoubleClick.current
+    const dragged = titleDragMoved.current
+    suppressTitleDoubleClick.current = false
+    titleDragMoved.current = false
+    if (suppress || dragged) return
     toggleMaximize(win.id)
   }
 
