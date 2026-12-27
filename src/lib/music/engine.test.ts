@@ -220,6 +220,25 @@ describe("MusicEngine", () => {
     expect(audio.currentTime).toBe(15)
   })
 
+  it("waits for metadata before seeking a newly switched source", async () => {
+    const { engine, audioBox } = setup()
+    await engine.play("/music/first.mp3", 4)
+    const { audio } = audioBox
+    audio.readyState = 1
+    audio.duration = 120
+    audio.dispatchEvent(new Event("loadedmetadata"))
+    expect(audio.currentTime).toBe(4)
+
+    // The fake element keeps readyState from the old source; switching must
+    // still defer the pending seek until the new metadata event arrives.
+    await engine.play("/music/second.mp3", 15)
+    expect(audio.src).toBe("/music/second.mp3")
+    expect(audio.currentTime).toBe(4)
+
+    audio.dispatchEvent(new Event("loadedmetadata"))
+    expect(audio.currentTime).toBe(15)
+  })
+
   it("surfaces synchronous play failures and continues playback", async () => {
     const { engine, audioBox } = setup()
     audioBox.audio.play.mockImplementationOnce(() => {

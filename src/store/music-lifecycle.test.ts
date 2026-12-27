@@ -99,13 +99,13 @@ describe("Music window and playback lifecycle", () => {
       position: 42,
       shuffle: true,
       repeat: "full",
-      repeatOnceConsumed: true,
       playerVolume: 35,
     })
     useMusicPlaybackStore.setState({
       status: "playing",
       currentTime: 42,
       duration: second.duration,
+      repeatOnceConsumed: true,
     })
 
     useWindowStore.getState().quitApp("music")
@@ -120,6 +120,7 @@ describe("Music window and playback lifecycle", () => {
       currentTime: 0,
       duration: first.duration,
       error: null,
+      repeatOnceConsumed: false,
     })
     expect(useMusicStore.getState()).toMatchObject({
       active: false,
@@ -128,9 +129,9 @@ describe("Music window and playback lifecycle", () => {
       position: 0,
       shuffle: false,
       repeat: "off",
-      repeatOnceConsumed: false,
       playerVolume: 35,
     })
+    expect(useMusicStore.getState()).not.toHaveProperty("repeatOnceConsumed")
   })
 
   it("closes every Music window and refocuses the top remaining window", () => {
@@ -161,13 +162,13 @@ describe("Music window and playback lifecycle", () => {
       position: 42,
       shuffle: true,
       repeat: "full",
-      repeatOnceConsumed: true,
       playerVolume: 35,
     })
     useMusicPlaybackStore.setState({
       status: "playing",
       currentTime: 42,
       duration: second.duration,
+      repeatOnceConsumed: true,
     })
 
     useWindowStore.getState().quitApp("music")
@@ -185,9 +186,9 @@ describe("Music window and playback lifecycle", () => {
       position: 0,
       shuffle: false,
       repeat: "off",
-      repeatOnceConsumed: false,
       playerVolume: 35,
     })
+    expect(useMusicPlaybackStore.getState().repeatOnceConsumed).toBe(false)
     expect(useWindowStore.getState().windows).toEqual({})
   })
 
@@ -243,9 +244,12 @@ describe("Music window and playback lifecycle", () => {
       position: 15,
       shuffle: true,
       repeat: "once",
+    })
+    useMusicPlaybackStore.setState({
+      status: "loading",
+      currentTime: 15,
       repeatOnceConsumed: true,
     })
-    useMusicPlaybackStore.setState({ status: "loading", currentTime: 15 })
     engineMock.pause.mockClear()
 
     useWindowStore.getState().resetWindows()
@@ -257,8 +261,10 @@ describe("Music window and playback lifecycle", () => {
       position: 0,
       shuffle: false,
       repeat: "off",
+    })
+    expect(useMusicPlaybackStore.getState()).toMatchObject({
+      status: "paused",
       repeatOnceConsumed: false,
     })
-    expect(useMusicPlaybackStore.getState().status).toBe("paused")
   })
 })
