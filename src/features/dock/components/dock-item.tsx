@@ -36,6 +36,7 @@ export function DockItem({
   instances = [],
   dangerous = false,
   pinned = false,
+  tooltipDisabled = false,
   reorder,
   applicationsMenu,
   onSelect,
@@ -49,6 +50,7 @@ export function DockItem({
   instances?: DockInstance[]
   dangerous?: boolean
   pinned?: boolean
+  tooltipDisabled?: boolean
   reorder?: DockItemReorderActions
   applicationsMenu?: ApplicationsMenuActions
   onSelect?: () => void
@@ -94,7 +96,7 @@ export function DockItem({
       style={{ scale }}
       className="flex origin-bottom items-end justify-center"
     >
-      <Tooltip>
+      <Tooltip disabled={tooltipDisabled}>
         <TooltipTrigger
           render={
             <Button

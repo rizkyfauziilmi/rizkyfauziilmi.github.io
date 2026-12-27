@@ -145,6 +145,7 @@ export function Dock() {
           mouseX={mouseX}
           instances={getDockInstances(windows, focusedId, app.id)}
           pinned={pinned}
+          tooltipDisabled={isDragging}
           reorder={
             pinned
               ? {
@@ -227,6 +228,7 @@ export function Dock() {
                 label="Applications"
                 icon={LayoutGrid}
                 mouseX={mouseX}
+                tooltipDisabled={isDragging}
                 applicationsMenu={{
                   canCloseAllWindows: Object.keys(windows).length > 0,
                   canResetOrder: canReset,
@@ -268,7 +270,13 @@ export function Dock() {
               return renderApp(app, pinnedIds.includes(app.id))
             })}
             <li className="flex items-end justify-center">
-              <DockItem label="Trash" icon={Trash2} mouseX={mouseX} dangerous />
+              <DockItem
+                label="Trash"
+                icon={Trash2}
+                mouseX={mouseX}
+                tooltipDisabled={isDragging}
+                dangerous
+              />
             </li>
           </Reorder.Group>
           <span role="status" aria-live="polite" className="sr-only">

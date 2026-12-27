@@ -17,6 +17,7 @@ function Harness({
   instances = [],
   dangerous = false,
   pinned = false,
+  tooltipDisabled = false,
   reorder,
   applicationsMenu,
   onSelect,
@@ -29,6 +30,7 @@ function Harness({
   instances?: Array<{ id: string; minimized: boolean; focused: boolean }>
   dangerous?: boolean
   pinned?: boolean
+  tooltipDisabled?: boolean
   reorder?: DockItemReorderActions
   applicationsMenu?: ApplicationsMenuActions
   onSelect?: () => void
@@ -53,6 +55,7 @@ function Harness({
           instances={instances}
           dangerous={dangerous}
           pinned={pinned}
+          tooltipDisabled={tooltipDisabled}
           reorder={reorder}
           applicationsMenu={applicationsMenu}
           onSelect={onSelect}
@@ -141,6 +144,34 @@ describe("DockItem", () => {
 
     await user.click(screen.getByRole("button", { name: "Move pointer" }))
     await user.click(screen.getByRole("button", { name: "Clear pointer" }))
+  })
+
+  it("disables the tooltip while a dock item drag is active", async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<Harness />)
+    const button = screen.getByRole("button", { name: "Finder" })
+
+    await user.hover(button)
+    expect(
+      await screen.findByText("Finder", {
+        selector: '[data-slot="tooltip-content"]',
+      })
+    ).toBeInTheDocument()
+
+    rerender(<Harness tooltipDisabled />)
+    expect(
+      screen.queryByText("Finder", {
+        selector: '[data-slot="tooltip-content"]',
+      })
+    ).not.toBeInTheDocument()
+
+    await user.unhover(button)
+    await user.hover(button)
+    expect(
+      screen.queryByText("Finder", {
+        selector: '[data-slot="tooltip-content"]',
+      })
+    ).not.toBeInTheDocument()
   })
 
   it("invokes context menu actions for new window, pin toggle, and quit", async () => {

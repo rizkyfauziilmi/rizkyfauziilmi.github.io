@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react"
 import { act, fireEvent, render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 
 import { Dock } from "@/features/dock/components/dock"
 import { DOCK_SEPARATOR_VALUE } from "@/features/dock/hooks/use-dock-reorder"
@@ -162,6 +163,35 @@ describe("Dock drag wiring", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }))
     expect(pointer.get()).toBe(540)
+  })
+
+  it("hides dock tooltips while an item is being dragged", async () => {
+    const user = userEvent.setup()
+    render(<Dock />)
+    const terminal = screen.getByRole("button", { name: "Terminal" })
+    const tooltip = () =>
+      screen.queryByText("Terminal", {
+        selector: '[data-slot="tooltip-content"]',
+      })
+
+    await user.hover(terminal)
+    expect(
+      await screen.findByText("Terminal", {
+        selector: '[data-slot="tooltip-content"]',
+      })
+    ).toBeInTheDocument()
+    await user.unhover(terminal)
+
+    act(() => reorderMock.items.get("finder")?.onDragStart?.({}, {}))
+    await user.hover(terminal)
+    expect(tooltip()).not.toBeInTheDocument()
+
+    act(() =>
+      reorderMock.items.get("finder")?.onDragEnd?.({ type: "pointerup" }, {})
+    )
+    await user.unhover(terminal)
+    await user.hover(terminal)
+    expect(tooltip()).toBeInTheDocument()
   })
 
   it("keeps an item mounted while a drag crosses the pinned boundary", () => {
