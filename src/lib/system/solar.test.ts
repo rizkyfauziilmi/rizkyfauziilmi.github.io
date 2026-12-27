@@ -6,6 +6,10 @@ import {
 
 const HOUR_MS = 60 * 60 * 1000
 
+function localTimeHours(date: Date) {
+  return date.getHours() + date.getMinutes() / 60
+}
+
 describe("solar helpers", () => {
   it("rejects invalid coordinates", () => {
     const date = new Date(2026, 2, 20, 12)
@@ -15,19 +19,25 @@ describe("solar helpers", () => {
     expect(getSolarTimes(date, 0, -181)).toBeNull()
   })
 
-  it("calculates approximate sunrise and sunset instants", () => {
-    const day = new Date(2026, 2, 20, 12)
-    const times = getSolarTimes(day, 0, 0)!
-    const utcMidnight = Date.UTC(2026, 2, 20)
-    const sunriseOffset = times.sunrise.getTime() - utcMidnight
-    const sunsetOffset = times.sunset.getTime() - utcMidnight
+  it("calculates approximate sunrise and sunset instants for the local day", () => {
+    const day = new Date(2026, 2, 20, 23, 30)
+    // Align longitude with the runner's UTC offset so solar noon is near local noon.
+    const longitude = -day.getTimezoneOffset() / 4
+    const times = getSolarTimes(day, 0, longitude)!
 
-    expect(sunriseOffset).toBeGreaterThan(5.5 * HOUR_MS)
-    expect(sunriseOffset).toBeLessThan(6.5 * HOUR_MS)
-    expect(sunsetOffset).toBeGreaterThan(17.5 * HOUR_MS)
-    expect(sunsetOffset).toBeLessThan(18.5 * HOUR_MS)
+    expect(times.sunrise.getDate()).toBe(20)
+    expect(times.sunset.getDate()).toBe(20)
+    expect(localTimeHours(times.sunrise)).toBeGreaterThan(5.5)
+    expect(localTimeHours(times.sunrise)).toBeLessThan(6.5)
+    expect(localTimeHours(times.sunset)).toBeGreaterThan(17.5)
+    expect(localTimeHours(times.sunset)).toBeLessThan(18.5)
 
-    const summer = getSolarTimes(new Date(2026, 5, 21, 12), 60, 0)!
+    const summerDay = new Date(2026, 5, 21, 12)
+    const summer = getSolarTimes(
+      summerDay,
+      60,
+      -summerDay.getTimezoneOffset() / 4
+    )!
     expect(summer.sunset.getTime() - summer.sunrise.getTime()).toBeGreaterThan(
       15 * HOUR_MS
     )

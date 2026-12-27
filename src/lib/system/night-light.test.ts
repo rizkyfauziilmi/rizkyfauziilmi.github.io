@@ -154,7 +154,7 @@ describe("night light helpers", () => {
 
     expect(getSunScheduleState(day, { latitude: 90, longitude })).toBeNull()
 
-    const transitionDay = new Date(2026, 5, 12, 12)
+    const transitionDay = new Date(2026, 5, 11, 12)
     const transitionLongitude = -transitionDay.getTimezoneOffset() / 4
     const transitionTimes = getSolarTimes(
       transitionDay,
