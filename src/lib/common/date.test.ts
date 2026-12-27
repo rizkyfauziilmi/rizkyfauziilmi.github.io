@@ -1,4 +1,5 @@
 import {
+  formatReleaseDate,
   formatSelectedDate,
   formatSessionTime,
   formatTime,
@@ -19,5 +20,10 @@ describe("date formatters", () => {
   it("formats session timestamps in twelve-hour time", () => {
     expect(formatSessionTime(date)).toBe("9:05 AM")
     expect(formatSessionTime(new Date(2026, 0, 1, 21, 30))).toBe("9:30 PM")
+  })
+
+  it("formats release dates and tolerates invalid timestamps", () => {
+    expect(formatReleaseDate("2026-12-27T02:38:44Z")).toBe("27 Dec 2026")
+    expect(formatReleaseDate("not-a-date")).toBe("")
   })
 })

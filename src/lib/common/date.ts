@@ -24,3 +24,10 @@ export function formatSessionTime(date: Date) {
 export function formatWeekdayName(date: Date) {
   return format(date, "EE")
 }
+
+/** Formats an ISO release timestamp as a calendar date, or an empty string. */
+export function formatReleaseDate(value: string): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ""
+  return format(date, "d MMM yyyy")
+}

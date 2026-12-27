@@ -87,6 +87,11 @@ export const RUNTIME_DEPENDENCIES: readonly CreditEntry[] = [
     license: "MIT",
   },
   {
+    name: "ky",
+    purpose: "Fetch-based HTTP client with timeout and abort handling",
+    license: "MIT",
+  },
+  {
     name: "lucide-react",
     purpose: "Icon set used across the desktop interface",
     license: "ISC",

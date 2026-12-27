@@ -10,6 +10,11 @@ Read this before changing stores, persistence, window/session lifecycle, auth ve
 - Shared code lives at the root: `src/components` (shared UI), `src/hooks`, `src/lib`, `src/store`. Cross-feature UI is coordinated from `src/layouts` through transient store state (for example `SessionActionsHost`), not by importing one feature into another.
 - `src/layouts` composes features; `src/App.tsx` composes layouts, shared components, and shared hooks only.
 
+## External Requests
+
+- All network requests go through `src/lib/http/fetch.ts` (`fetchText`/`fetchJson`), a shared `ky` instance configured with a default timeout and retries disabled, which raises typed `FetchError` kinds for HTTP, network, timeout, abort, and parse failures. Features and domain libs must not import `ky` or call `fetch()` directly; add request conventions to the shared helper instead.
+- GitHub domain requests live in `src/lib/github` (release notes use the public Releases API without a token). Treat external payloads as untrusted: validate with Zod in the lib layer, keep caches in memory only, and render returned Markdown through `MarkdownPreview` for sanitization. Do not persist third-party responses in localStorage.
+
 ## Per-Window State
 
 - Every app window receives `windowId` from `renderAppContent` / `AppWindow`. Persisted per-window view state lives in the owning store as `sessions: Record<windowId, Session>`.

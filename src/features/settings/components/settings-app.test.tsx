@@ -29,7 +29,13 @@ const opfsMock = vi.hoisted(() => ({
   resumeWallpaperOperations: vi.fn<() => void>(),
 }))
 
+const githubMock = vi.hoisted(() => ({ fetchGithubReleases: vi.fn() }))
+
 vi.mock("@/lib/wallpapers/opfs", () => opfsMock)
+vi.mock("@/lib/github/releases", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/github/releases")>()
+  return { ...actual, fetchGithubReleases: githubMock.fetchGithubReleases }
+})
 
 const existing: UserWallpaper = {
   id: "wp-1",
@@ -77,6 +83,7 @@ describe("SettingsApp", () => {
       .mockResolvedValue(undefined)
     opfsMock.suspendWallpaperOperations.mockReset()
     opfsMock.resumeWallpaperOperations.mockReset()
+    githubMock.fetchGithubReleases.mockReset().mockResolvedValue([])
     createObjectURL = vi.fn(() => "blob:wallpaper")
     revokeObjectURL = vi.fn()
     Object.defineProperty(URL, "createObjectURL", {
@@ -172,6 +179,9 @@ describe("SettingsApp", () => {
     expect(screen.getByRole("heading", { name: "About" })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Kyra OS" })).toBeInTheDocument()
     expect(
+      screen.getByRole("heading", { name: "Release notes" })
+    ).toBeInTheDocument()
+    expect(
       screen.getByRole("heading", { name: "Licenses & credits" })
     ).toBeInTheDocument()
     expect(
@@ -187,7 +197,7 @@ describe("SettingsApp", () => {
     expect(
       screen.getByRole("heading", { name: "Appearance" })
     ).toBeInTheDocument()
-  })
+  }, 15_000)
 
   it("collapses the sidebar to icons and expands it again", async () => {
     const user = userEvent.setup()

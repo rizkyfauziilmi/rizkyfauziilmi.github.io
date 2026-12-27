@@ -25,6 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { ReleaseNotesSection } from "@/features/settings/components/release-notes-section"
 import { SettingsSection } from "@/features/settings/components/settings-section"
 import {
   APP_COPYRIGHT,
@@ -78,7 +79,8 @@ export function AboutPage() {
         <header className="flex flex-col gap-1">
           <h1 className="cn-font-heading text-lg font-semibold">About</h1>
           <p className="text-sm text-muted-foreground">
-            Kyra OS version, project license, bundled libraries, and resources.
+            Kyra OS version, release notes, project license, bundled libraries,
+            and resources.
           </p>
         </header>
 
@@ -115,6 +117,8 @@ export function AboutPage() {
               </Item>
             </ItemGroup>
           </SettingsSection>
+
+          <ReleaseNotesSection />
 
           <SettingsSection
             id="licenses"
