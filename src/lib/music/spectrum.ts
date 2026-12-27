@@ -1,12 +1,10 @@
-import type { AnalyzerBarData } from "audiomotion-analyzer"
-
 /** Low-frequency edge shared by both spectrum analyzers. */
 export const SPECTRUM_MIN_FREQ = 20
 /** High-frequency edge where the bundled catalog's audible content ends. */
 export const SPECTRUM_MAX_FREQ = 12000
-/** Bottom of the dB window mapped to zero height by audioMotion. */
+/** Bottom of the dB window mapped to zero height by the analyzer. */
 export const SPECTRUM_MIN_DECIBELS = -100
-/** Top of the dB window mapped to full height by audioMotion. */
+/** Top of the dB window mapped to full height by the analyzer. */
 export const SPECTRUM_MAX_DECIBELS = -15
 /** Human-readable frequency range shown by the terminal spectrum TUI. */
 export const SPECTRUM_RANGE_LABEL = `${SPECTRUM_MIN_FREQ} Hz - ${SPECTRUM_MAX_FREQ / 1000} kHz`
@@ -15,7 +13,11 @@ const LOW_MID_EDGE_HZ = 250
 const HIGH_MID_EDGE_HZ = 1000
 const TREBLE_EDGE_HZ = 4000
 
-type SpectrumBar = Pick<AnalyzerBarData, "freq" | "value">
+/** One log-frequency analyzer bar with a normalized 0–1 value. */
+export type SpectrumBar = {
+  freq: number
+  value: [number]
+}
 
 /**
  * Resamples ordered analyzer bars to `count` evenly spaced log-frequency
@@ -45,7 +47,7 @@ export function resampleSpectrumBars(
 }
 
 /**
- * Collapses audioMotion analyzer bars into four band levels (bass, low-mid,
+ * Collapses spectrum analyzer bars into four band levels (bass, low-mid,
  * high-mid, treble), returning `null` when no bars are available.
  */
 export function aggregateSpectrumBars(

@@ -32,7 +32,7 @@ function DeviceAboutSection() {
   return (
     <SettingsSection
       id="device"
-      title="Device & About"
+      title="Device"
       description="Current portfolio profile and device."
     >
       <ItemGroup className="gap-2">

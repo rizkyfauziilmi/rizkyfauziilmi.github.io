@@ -65,9 +65,7 @@ describe("SystemPage", () => {
     render(<SystemPage onManageWallpapers={onManageWallpapers} />)
 
     expect(screen.getByRole("heading", { name: "System" })).toBeInTheDocument()
-    expect(
-      screen.getByRole("heading", { name: "Device & About" })
-    ).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Device" })).toBeInTheDocument()
     expect(screen.getByText(USER.name)).toBeInTheDocument()
     expect(screen.getByText(USER.role)).toBeInTheDocument()
     expect(screen.getByText(getDeviceName())).toBeInTheDocument()

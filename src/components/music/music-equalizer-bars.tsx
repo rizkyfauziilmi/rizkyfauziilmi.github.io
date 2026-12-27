@@ -1,5 +1,4 @@
 import * as React from "react"
-import { AudioMotionAnalyzer } from "audiomotion-analyzer"
 
 import { musicEngine } from "@/lib/music/engine"
 import {
@@ -9,6 +8,7 @@ import {
   SPECTRUM_MIN_DECIBELS,
   SPECTRUM_MIN_FREQ,
 } from "@/lib/music/spectrum"
+import { SpectrumAnalyzer } from "@/lib/music/spectrum-analyzer"
 import {
   advanceSpectrumMeter,
   baselineSpectrumLevels,
@@ -27,13 +27,12 @@ type MusicEqualizerBarsProps = {
 }
 
 /**
- * Live audio spectrum analyzer powered by audioMotion-analyzer over the
- * shared playback graph. audioMotion computes octave bands and drives the
- * animation loop; the four visible bars adapt each band's recent range so
- * they rise from the bottom and bounce with the music. Bars fade to a
- * baseline when volume is muted or near silence, glide down to the baseline
- * when paused (unless reduced motion is requested), and reset without
- * analyzer data.
+ * Live audio spectrum analyzer tapped into the shared playback graph through
+ * a lightweight AnalyserNode. It aggregates log-frequency bars into four
+ * visible bands whose recent range adapts so they rise from the bottom and
+ * bounce with the music. Bars fade to a baseline when volume is muted or near
+ * silence, glide down to the baseline when paused (unless reduced motion is
+ * requested), and reset without analyzer data.
  */
 export function MusicEqualizerBars({
   playing,
@@ -78,25 +77,18 @@ export function MusicEqualizerBars({
     const graph = musicEngine.getAudioGraph()
     if (!graph) return
 
-    let analyzer: AudioMotionAnalyzer | null = null
+    let analyzer: SpectrumAnalyzer | null = null
     try {
-      analyzer = new AudioMotionAnalyzer({
-        audioCtx: graph.context,
+      analyzer = new SpectrumAnalyzer({
+        context: graph.context,
         source: graph.source,
-        connectSpeakers: false,
-        start: true,
-        useCanvas: false,
-        mode: 8,
-        frequencyScale: "log",
-        minFreq: SPECTRUM_MIN_FREQ,
-        maxFreq: SPECTRUM_MAX_FREQ,
-        smoothing: 0.65,
         fftSize: 2048,
+        smoothing: 0.65,
         minDecibels: SPECTRUM_MIN_DECIBELS,
         maxDecibels: SPECTRUM_MAX_DECIBELS,
-        width: 64,
-        height: 64,
-        onCanvasDraw: (instance) => {
+        minFreq: SPECTRUM_MIN_FREQ,
+        maxFreq: SPECTRUM_MAX_FREQ,
+        onFrame: (instance) => {
           draw(instance.getBars())
         },
       })

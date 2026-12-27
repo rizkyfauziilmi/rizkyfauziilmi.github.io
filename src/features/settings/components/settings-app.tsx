@@ -1,6 +1,7 @@
 import * as React from "react"
 
 import { SidebarProvider } from "@/components/ui/sidebar"
+import { AboutPage } from "@/features/settings/components/about-page"
 import { AppearancePage } from "@/features/settings/components/appearance-page"
 import { DisplaySoundPage } from "@/features/settings/components/display-sound-page"
 import { DockPage } from "@/features/settings/components/dock-page"
@@ -21,6 +22,7 @@ const SETTINGS_PAGES: Record<
   "display-sound": DisplaySoundPage,
   network: NetworkPage,
   "power-session": PowerSessionPage,
+  about: AboutPage,
 }
 
 /** Settings window with a collapsible section sidebar and active page. */

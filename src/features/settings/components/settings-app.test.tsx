@@ -91,20 +91,21 @@ describe("SettingsApp", () => {
     })
   })
 
-  it("switches between all six Settings tabs", async () => {
+  it("switches between all seven Settings tabs", async () => {
     const user = userEvent.setup()
     renderSettings()
 
     const rail = screen.getByLabelText("Settings sections")
     const nav = within(rail).getByRole("navigation", { name: "Settings" })
     const tabs = within(nav).getAllByRole("button")
-    expect(tabs).toHaveLength(6)
+    expect(tabs).toHaveLength(7)
     expect(tabs[0]).toHaveAccessibleName("Appearance")
     expect(tabs[1]).toHaveAccessibleName("Dock")
     expect(tabs[2]).toHaveAccessibleName("Display & Sound")
     expect(tabs[3]).toHaveAccessibleName("Network")
     expect(tabs[4]).toHaveAccessibleName("Power & Session")
     expect(tabs[5]).toHaveAccessibleName("System")
+    expect(tabs[6]).toHaveAccessibleName("About")
     expect(tabs[0]).toHaveAttribute("aria-current", "page")
 
     await user.click(tabs[1])
@@ -162,12 +163,25 @@ describe("SettingsApp", () => {
     await user.click(tabs[5])
     expect(tabs[5]).toHaveAttribute("aria-current", "page")
     expect(screen.getByRole("heading", { name: "System" })).toBeInTheDocument()
-    expect(
-      screen.getByRole("heading", { name: "Device & About" })
-    ).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Device" })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Storage" })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Reset" })).toBeInTheDocument()
 
+    await user.click(tabs[6])
+    expect(tabs[6]).toHaveAttribute("aria-current", "page")
+    expect(screen.getByRole("heading", { name: "About" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Kyra OS" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Licenses & credits" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: /Project license/ })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: /Runtime libraries/ })
+    ).toBeInTheDocument()
+
+    await user.click(tabs[5])
     await user.click(screen.getByRole("button", { name: "Manage wallpapers" }))
     expect(tabs[0]).toHaveAttribute("aria-current", "page")
     expect(

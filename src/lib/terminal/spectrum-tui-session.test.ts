@@ -12,23 +12,16 @@ import {
 
 type Bar = { freq: number; value: [number] }
 type AnalyzerOptions = {
-  audioCtx: AudioContext
+  context: AudioContext
   source: AudioNode
-  connectSpeakers?: boolean
-  start?: boolean
-  useCanvas?: boolean
-  mode?: number
-  frequencyScale?: string
-  minFreq?: number
-  maxFreq?: number
-  smoothing?: number
   fftSize?: number
+  smoothing?: number
   minDecibels?: number
   maxDecibels?: number
+  minFreq?: number
+  maxFreq?: number
   maxFPS?: number
-  width?: number
-  height?: number
-  onCanvasDraw?: (instance: AnalyzerInstance) => void
+  onFrame?: (instance: AnalyzerInstance) => void
 }
 type AnalyzerInstance = {
   options: AnalyzerOptions
@@ -36,11 +29,11 @@ type AnalyzerInstance = {
   destroy: ReturnType<typeof vi.fn>
 }
 
-const audioMotionMock = vi.hoisted(() => {
+const analyzerMock = vi.hoisted(() => {
   let bars: Bar[] = []
   let failNext = false
   const instances: AnalyzerInstance[] = []
-  const AudioMotionAnalyzer = vi.fn(function (options: AnalyzerOptions) {
+  const SpectrumAnalyzer = vi.fn(function (options: AnalyzerOptions) {
     if (failNext) {
       failNext = false
       throw new Error("no audio context")
@@ -54,7 +47,7 @@ const audioMotionMock = vi.hoisted(() => {
     return instance
   })
   return {
-    AudioMotionAnalyzer,
+    SpectrumAnalyzer,
     instances,
     setBars(next: Bar[]) {
       bars = next
@@ -65,8 +58,8 @@ const audioMotionMock = vi.hoisted(() => {
   }
 })
 
-vi.mock("audiomotion-analyzer", () => ({
-  AudioMotionAnalyzer: audioMotionMock.AudioMotionAnalyzer,
+vi.mock("@/lib/music/spectrum-analyzer", () => ({
+  SpectrumAnalyzer: analyzerMock.SpectrumAnalyzer,
 }))
 
 const ESC = String.fromCharCode(27)
@@ -193,15 +186,15 @@ function graph(
   return { context, source }
 }
 
-function drawCurrent(instance = audioMotionMock.instances.at(-1)) {
-  instance?.options.onCanvasDraw?.(instance)
+function drawCurrent(instance = analyzerMock.instances.at(-1)) {
+  instance?.options.onFrame?.(instance)
 }
 
 describe("SpectrumTuiSession", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    audioMotionMock.instances.length = 0
-    audioMotionMock.setBars([])
+    analyzerMock.instances.length = 0
+    analyzerMock.setBars([])
   })
 
   it("starts idle, ignores input until exit, and restores the screen on quit", () => {
@@ -221,7 +214,7 @@ describe("SpectrumTuiSession", () => {
     expect(harness.data()).toContain("KSE AUDIO SPECTRUM")
     expect(harness.data()).toContain("IDLE")
     expect(harness.data()).toContain("No audio playing")
-    expect(audioMotionMock.instances).toHaveLength(0)
+    expect(analyzerMock.instances).toHaveLength(0)
 
     const writeCount = harness.writes.length
     session.handleInput("x")
@@ -290,7 +283,7 @@ describe("SpectrumTuiSession", () => {
     const { session, state, onControl, onExit } = harness
     session.start()
 
-    expect(audioMotionMock.instances).toHaveLength(0)
+    expect(analyzerMock.instances).toHaveLength(0)
     expect(stripAnsi(harness.data())).toContain("OFFLINE")
     expect(stripAnsi(harness.data())).toContain("Midnight Study")
     expect(stripAnsi(harness.data())).toContain(
@@ -317,7 +310,7 @@ describe("SpectrumTuiSession", () => {
     // Reconnecting clears the offline state and re-enables playback controls.
     state.music = makeTrackMusic({ status: "paused" })
     harness.emit()
-    expect(audioMotionMock.instances).toHaveLength(1)
+    expect(analyzerMock.instances).toHaveLength(1)
     expect(harness.lastPlain()).toContain("PAUSED")
     session.handleInput(" ")
     expect(onControl).toHaveBeenLastCalledWith("toggle-play")
@@ -350,7 +343,7 @@ describe("SpectrumTuiSession", () => {
     )
   })
 
-  it("attaches headless audioMotion, reacts to pause, mute, and track changes", () => {
+  it("attaches the headless spectrum analyzer and reacts to pause, mute, and track changes", () => {
     const activeGraph = graph()
     const harness = makeHarness({
       music: makeTrackMusic(),
@@ -359,34 +352,27 @@ describe("SpectrumTuiSession", () => {
     const { session, state } = harness
     session.start()
 
-    expect(audioMotionMock.instances).toHaveLength(1)
-    const instance = audioMotionMock.instances[0]
+    expect(analyzerMock.instances).toHaveLength(1)
+    const instance = analyzerMock.instances[0]
     expect(instance?.options).toMatchObject({
-      audioCtx: activeGraph.context,
+      context: activeGraph.context,
       source: activeGraph.source,
-      connectSpeakers: false,
-      start: true,
-      useCanvas: false,
-      mode: 4,
-      frequencyScale: "log",
-      minFreq: 20,
-      maxFreq: 12000,
-      smoothing: 0.6,
       fftSize: 2048,
+      smoothing: 0.6,
       minDecibels: -100,
       maxDecibels: -15,
+      minFreq: 20,
+      maxFreq: 12000,
       maxFPS: 30,
-      width: 64,
-      height: 64,
     })
     expect(harness.data()).toContain("PLAYING")
     expect(harness.data()).toContain("Midnight Study")
     expect(harness.data()).toContain("0:42 / 2:15")
 
     // The first snapshot sets the adaptive range, then louder audio raises bars.
-    audioMotionMock.setBars(makeBars(0.2))
+    analyzerMock.setBars(makeBars(0.2))
     drawCurrent(instance)
-    audioMotionMock.setBars(makeBars(0.9))
+    analyzerMock.setBars(makeBars(0.9))
     harness.clearWrites()
     drawCurrent(instance)
     expect(harness.writes.length).toBe(1)
@@ -406,7 +392,7 @@ describe("SpectrumTuiSession", () => {
     state.music = { ...state.music, status: "paused" }
     harness.emit()
     expect(harness.lastPlain()).toContain("PAUSED")
-    audioMotionMock.setBars(makeBars(0.8))
+    analyzerMock.setBars(makeBars(0.8))
     for (let frame = 0; frame < 12; frame += 1) drawCurrent(instance)
     expect(instance?.destroy).not.toHaveBeenCalled()
 
@@ -424,7 +410,7 @@ describe("SpectrumTuiSession", () => {
     expect(stripAnsi(harness.data())).toContain("IDLE")
 
     // Empty analyzer data resets to baseline.
-    audioMotionMock.setBars([])
+    analyzerMock.setBars([])
     harness.clearWrites()
     drawCurrent(instance)
     expect(harness.write).toHaveBeenCalled()
@@ -438,14 +424,14 @@ describe("SpectrumTuiSession", () => {
     const { session, state } = harness
     session.start()
 
-    expect(audioMotionMock.instances).toHaveLength(1)
+    expect(analyzerMock.instances).toHaveLength(1)
     expect(harness.data()).toContain("LOADING")
     expect(harness.data()).toContain("Loading audio…")
     expect(harness.data()).toContain("Midnight Study")
 
     // Analyzer bars arriving while loading must not drive live spectrum levels.
-    const instance = audioMotionMock.instances[0]
-    audioMotionMock.setBars(makeBars(0.9))
+    const instance = analyzerMock.instances[0]
+    analyzerMock.setBars(makeBars(0.9))
     harness.clearWrites()
     for (let frame = 0; frame < 8; frame += 1) drawCurrent(instance)
     expect(harness.writes).toHaveLength(0)
@@ -466,7 +452,7 @@ describe("SpectrumTuiSession", () => {
       reduced: true,
     })
     reduced.session.start()
-    expect(audioMotionMock.instances).toHaveLength(0)
+    expect(analyzerMock.instances).toHaveLength(0)
     expect(reduced.data()).toContain("LOADING")
     expect(reduced.data()).toContain("Midnight Study")
 
@@ -479,7 +465,7 @@ describe("SpectrumTuiSession", () => {
       music: makeTrackMusic({ status: "loading", currentTime: 0 }),
     })
     noGraph.session.start()
-    expect(audioMotionMock.instances).toHaveLength(0)
+    expect(analyzerMock.instances).toHaveLength(0)
     expect(noGraph.data()).toContain("LOADING")
     expect(noGraph.data()).toContain("Midnight Study")
     expect(noGraph.data()).toContain("Loading audio…")
@@ -523,18 +509,18 @@ describe("SpectrumTuiSession", () => {
     })
     const { session, state } = harness
     session.start()
-    const first = audioMotionMock.instances[0]
+    const first = analyzerMock.instances[0]
 
     // Emitting with the same graph and subscriptions keeps the instance.
     harness.emit()
-    expect(audioMotionMock.instances).toHaveLength(1)
+    expect(analyzerMock.instances).toHaveLength(1)
 
     const secondGraph = graph()
     state.graph = secondGraph
     harness.emit()
     expect(first?.destroy).toHaveBeenCalledTimes(1)
-    expect(audioMotionMock.instances).toHaveLength(2)
-    const second = audioMotionMock.instances[1]
+    expect(analyzerMock.instances).toHaveLength(2)
+    const second = analyzerMock.instances[1]
 
     // Stale analyzer callbacks are ignored.
     harness.clearWrites()
@@ -548,13 +534,12 @@ describe("SpectrumTuiSession", () => {
     expect(harness.data()).toContain("No audio playing")
 
     // A construction failure is not retried for the same graph.
-    audioMotionMock.failNext()
+    analyzerMock.failNext()
     state.graph = graph()
     harness.emit()
-    const callsAfterFailure =
-      audioMotionMock.AudioMotionAnalyzer.mock.calls.length
+    const callsAfterFailure = analyzerMock.SpectrumAnalyzer.mock.calls.length
     harness.emit()
-    expect(audioMotionMock.AudioMotionAnalyzer).toHaveBeenCalledTimes(
+    expect(analyzerMock.SpectrumAnalyzer).toHaveBeenCalledTimes(
       callsAfterFailure
     )
     expect(harness.data()).toContain("IDLE")
@@ -562,10 +547,10 @@ describe("SpectrumTuiSession", () => {
     // A new graph identity retries and attaches.
     state.graph = graph()
     harness.emit()
-    expect(audioMotionMock.AudioMotionAnalyzer).toHaveBeenCalledTimes(
+    expect(analyzerMock.SpectrumAnalyzer).toHaveBeenCalledTimes(
       callsAfterFailure + 1
     )
-    expect(audioMotionMock.instances).toHaveLength(3)
+    expect(analyzerMock.instances).toHaveLength(3)
   })
 
   it("disables live analysis under reduced motion and can re-enable it", () => {
@@ -575,19 +560,19 @@ describe("SpectrumTuiSession", () => {
       reduced: true,
     })
     harness.session.start()
-    expect(audioMotionMock.instances).toHaveLength(0)
+    expect(analyzerMock.instances).toHaveLength(0)
     expect(harness.data()).toContain("STATIC")
     expect(harness.data()).toContain("Reduced motion: live spectrum off")
     expect(harness.data()).toContain("Midnight Study")
 
     harness.state.reduced = false
     harness.emit()
-    expect(audioMotionMock.instances).toHaveLength(1)
+    expect(analyzerMock.instances).toHaveLength(1)
     expect(harness.lastPlain()).toContain("PLAYING")
 
     harness.state.reduced = true
     harness.emit()
-    expect(audioMotionMock.instances[0]?.destroy).toHaveBeenCalledTimes(1)
+    expect(analyzerMock.instances[0]?.destroy).toHaveBeenCalledTimes(1)
     expect(harness.data()).toContain("STATIC")
   })
 
@@ -611,7 +596,7 @@ describe("SpectrumTuiSession", () => {
     })
     const { session, state } = harness
     session.start()
-    const instance = audioMotionMock.instances[0]
+    const instance = analyzerMock.instances[0]
 
     state.size = { cols: 50, rows: 20 }
     harness.clearWrites()
@@ -625,10 +610,10 @@ describe("SpectrumTuiSession", () => {
     session.resize()
     expect(harness.writes.at(-1)?.data).toContain("\x1b[2J")
 
-    audioMotionMock.setBars(makeBars(0.5))
+    analyzerMock.setBars(makeBars(0.5))
     harness.clearWrites()
     drawCurrent(instance)
-    audioMotionMock.setBars(makeBars(1))
+    analyzerMock.setBars(makeBars(1))
     drawCurrent(instance)
     drawCurrent(instance)
     expect(harness.data()).toMatch(/[█▆▇]/)
@@ -649,10 +634,10 @@ describe("SpectrumTuiSession", () => {
     const initialFrame = harness.writes[1]
     expect(initialFrame?.callback).toEqual(expect.any(Function))
 
-    const instance = audioMotionMock.instances[0]
-    audioMotionMock.setBars(makeBars(0.2))
+    const instance = analyzerMock.instances[0]
+    analyzerMock.setBars(makeBars(0.2))
     drawCurrent(instance)
-    audioMotionMock.setBars(makeBars(1))
+    analyzerMock.setBars(makeBars(1))
     drawCurrent(instance)
     drawCurrent(instance)
     // Only one frame remains in flight; later frames collapse into one pending.
@@ -680,9 +665,9 @@ describe("SpectrumTuiSession", () => {
     harness.writes[4]?.callback?.()
 
     // Exit during an in-flight write restores the screen and drops stale frames.
-    audioMotionMock.setBars(makeBars(0.2))
+    analyzerMock.setBars(makeBars(0.2))
     drawCurrent(instance)
-    audioMotionMock.setBars(makeBars(1))
+    analyzerMock.setBars(makeBars(1))
     drawCurrent(instance)
     drawCurrent(instance)
     expect(harness.writes).toHaveLength(6)
@@ -705,7 +690,7 @@ describe("SpectrumTuiSession", () => {
     })
     const { session } = harness
     session.start()
-    const instance = audioMotionMock.instances[0]
+    const instance = analyzerMock.instances[0]
     harness.clearWrites()
 
     session.dispose()
@@ -728,11 +713,11 @@ describe("SpectrumTuiSession", () => {
     })
     harness.state.size = { cols: 36, rows: 12 }
     harness.session.start()
-    const instance = audioMotionMock.instances[0]
-    audioMotionMock.setBars(makeBars(0.5))
+    const instance = analyzerMock.instances[0]
+    analyzerMock.setBars(makeBars(0.5))
     harness.clearWrites()
     drawCurrent(instance)
-    audioMotionMock.setBars(makeBars(1))
+    analyzerMock.setBars(makeBars(1))
     drawCurrent(instance)
     expect(harness.data()).toMatch(/[█▆▇]/)
     expect(spectrumTuiBarCount(36)).toBe(17)

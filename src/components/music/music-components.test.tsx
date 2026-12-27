@@ -29,25 +29,18 @@ const engineMock = vi.hoisted(() => ({
 
 vi.mock("@/lib/music/engine", () => ({ musicEngine: engineMock }))
 
-const audioMotionMock = vi.hoisted(() => {
+const analyzerMock = vi.hoisted(() => {
   type Bar = { freq: number; value: [number] }
   type AnalyzerOptions = {
-    audioCtx: AudioContext
+    context: AudioContext
     source: AudioNode
-    connectSpeakers?: boolean
-    start?: boolean
-    useCanvas?: boolean
-    mode?: number
-    frequencyScale?: string
-    minFreq?: number
-    maxFreq?: number
-    smoothing?: number
     fftSize?: number
+    smoothing?: number
     minDecibels?: number
     maxDecibels?: number
-    width?: number
-    height?: number
-    onCanvasDraw?: (instance: { getBars: () => Bar[] }) => void
+    minFreq?: number
+    maxFreq?: number
+    onFrame?: (instance: { getBars: () => Bar[] }) => void
   }
   let bars: Bar[] = []
   const instances: Array<{
@@ -55,7 +48,7 @@ const audioMotionMock = vi.hoisted(() => {
     getBars: ReturnType<typeof vi.fn<() => Bar[]>>
     destroy: ReturnType<typeof vi.fn>
   }> = []
-  const AudioMotionAnalyzer = vi.fn(function (options: AnalyzerOptions) {
+  const SpectrumAnalyzer = vi.fn(function (options: AnalyzerOptions) {
     const instance = {
       options,
       getBars: vi.fn<() => Bar[]>(() => bars),
@@ -65,7 +58,7 @@ const audioMotionMock = vi.hoisted(() => {
     return instance
   })
   return {
-    AudioMotionAnalyzer,
+    SpectrumAnalyzer,
     instances,
     setBars(next: Bar[]) {
       bars = next
@@ -73,8 +66,8 @@ const audioMotionMock = vi.hoisted(() => {
   }
 })
 
-vi.mock("audiomotion-analyzer", () => ({
-  AudioMotionAnalyzer: audioMotionMock.AudioMotionAnalyzer,
+vi.mock("@/lib/music/spectrum-analyzer", () => ({
+  SpectrumAnalyzer: analyzerMock.SpectrumAnalyzer,
 }))
 
 const track = TRACKS[0]
@@ -110,15 +103,15 @@ describe("MusicEqualizerBars", () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    audioMotionMock.instances.length = 0
-    audioMotionMock.setBars([])
+    analyzerMock.instances.length = 0
+    analyzerMock.setBars([])
     engineMock.getAudioGraph.mockReturnValue(null)
     engineMock.getGain.mockReturnValue(1)
   })
 
-  it("drives bars from audioMotion-analyzer frames and cleans up on pause", () => {
+  it("drives bars from spectrum analyzer frames and cleans up on pause", () => {
     engineMock.getAudioGraph.mockReturnValue(graph)
-    audioMotionMock.setBars(makeSpectrumBars(0.5))
+    analyzerMock.setBars(makeSpectrumBars(0.5))
     const { container, rerender } = render(
       <MusicEqualizerBars playing className="text-primary" />
     )
@@ -127,30 +120,23 @@ describe("MusicEqualizerBars", () => {
     expect(root).toHaveAttribute("data-playing", "true")
     expect(bars).toHaveLength(4)
     expect(engineMock.getAudioGraph).toHaveBeenCalledTimes(1)
-    expect(audioMotionMock.AudioMotionAnalyzer).toHaveBeenCalledTimes(1)
-    expect(audioMotionMock.instances).toHaveLength(1)
+    expect(analyzerMock.SpectrumAnalyzer).toHaveBeenCalledTimes(1)
+    expect(analyzerMock.instances).toHaveLength(1)
 
-    const instance = audioMotionMock.instances[0]
+    const instance = analyzerMock.instances[0]
     expect(instance?.options).toMatchObject({
-      audioCtx: graph.context,
+      context: graph.context,
       source: graph.source,
-      connectSpeakers: false,
-      start: true,
-      useCanvas: false,
-      mode: 8,
-      frequencyScale: "log",
-      minFreq: 20,
-      maxFreq: 12000,
-      smoothing: 0.65,
       fftSize: 2048,
+      smoothing: 0.65,
       minDecibels: -100,
       maxDecibels: -15,
-      width: 64,
-      height: 64,
+      minFreq: 20,
+      maxFreq: 12000,
     })
     const drawFrame = () => {
-      const current = audioMotionMock.instances[0]
-      current?.options.onCanvasDraw?.(current)
+      const current = analyzerMock.instances[0]
+      current?.options.onFrame?.(current)
     }
 
     // First snapshot sets the band range while bars stay at the baseline.
@@ -159,7 +145,7 @@ describe("MusicEqualizerBars", () => {
       expect(bar).toHaveStyle({ transform: "scaleY(0.150)" })
     }
 
-    audioMotionMock.setBars(makeSpectrumBars(0.8))
+    analyzerMock.setBars(makeSpectrumBars(0.8))
     act(drawFrame)
     const risen = parseBarScale(bars?.[0])
     expect(risen).toBeGreaterThan(0.3)
@@ -168,11 +154,11 @@ describe("MusicEqualizerBars", () => {
     const higher = parseBarScale(bars?.[0])
     expect(higher).toBeGreaterThan(risen)
 
-    audioMotionMock.setBars(makeSpectrumBars(0.2))
+    analyzerMock.setBars(makeSpectrumBars(0.2))
     act(drawFrame)
     expect(parseBarScale(bars?.[0])).toBeLessThan(higher)
 
-    audioMotionMock.setBars([])
+    analyzerMock.setBars([])
     act(drawFrame)
     expect(bars?.[0]).toHaveStyle({ transform: "scaleY(0.150)" })
 
@@ -184,21 +170,21 @@ describe("MusicEqualizerBars", () => {
     // Resuming creates a fresh analyzer instance.
     rerender(<MusicEqualizerBars playing />)
     expect(root).toHaveAttribute("data-playing", "true")
-    expect(audioMotionMock.instances).toHaveLength(2)
+    expect(analyzerMock.instances).toHaveLength(2)
   })
 
   it("fades bars out only when volume is muted or near silence", () => {
     engineMock.getAudioGraph.mockReturnValue(graph)
-    audioMotionMock.setBars(makeSpectrumBars(0.2))
+    analyzerMock.setBars(makeSpectrumBars(0.2))
     const { container } = render(<MusicEqualizerBars playing />)
     const bars = container.querySelectorAll(".music-eq-bar")
     const drawFrame = () => {
-      const current = audioMotionMock.instances[0]
-      current?.options.onCanvasDraw?.(current)
+      const current = analyzerMock.instances[0]
+      current?.options.onFrame?.(current)
     }
 
     act(drawFrame)
-    audioMotionMock.setBars(makeSpectrumBars(0.8))
+    analyzerMock.setBars(makeSpectrumBars(0.8))
     for (let frame = 0; frame < 10; frame += 1) act(drawFrame)
     const full = parseBarScale(bars[0])
     expect(full).toBeGreaterThan(0.8)
@@ -233,7 +219,7 @@ describe("MusicEqualizerBars", () => {
       const bars = container.querySelectorAll(".music-eq-bar")
       expect(bars).toHaveLength(4)
       expect(bars[0]).toHaveStyle({ transform: "scaleY(0.150)" })
-      expect(audioMotionMock.AudioMotionAnalyzer).not.toHaveBeenCalled()
+      expect(analyzerMock.SpectrumAnalyzer).not.toHaveBeenCalled()
     } finally {
       matchMedia.mockRestore()
     }
@@ -244,11 +230,11 @@ describe("MusicEqualizerBars", () => {
     expect(noGraph.container.querySelectorAll(".music-eq-bar")[0]).toHaveStyle({
       transform: "scaleY(0.150)",
     })
-    expect(audioMotionMock.AudioMotionAnalyzer).not.toHaveBeenCalled()
+    expect(analyzerMock.SpectrumAnalyzer).not.toHaveBeenCalled()
     noGraph.unmount()
 
     engineMock.getAudioGraph.mockReturnValue(graph)
-    audioMotionMock.AudioMotionAnalyzer.mockImplementationOnce(() => {
+    analyzerMock.SpectrumAnalyzer.mockImplementationOnce(() => {
       throw new Error("no audio context")
     })
     const failed = render(<MusicEqualizerBars playing />)

@@ -43,7 +43,7 @@
 - **Desktop shell** — Provides a desktop workspace with wallpaper, top bar, dock with persisted pinned/unpinned drag and context-menu reordering, configurable auto-hide, magnification, and icon size, a searchable Applications `CommandDialog` for every app, and window management that keeps windows above the dock when auto-hide is off, with a global Close All Windows / Reset Dock Order menu on the Applications button.
 - **Control center** — Offers quick controls for network, appearance, audio, power, system status, and a single-instance Settings window.
 - **Theme & OSD** — Supports light, dark, and system themes with night light, brightness, and setting notifications.
-- **Settings** — Opens the single-instance Settings window with a collapsible icon sidebar, Appearance controls (Light/Dark previews, built-in/system wallpapers, OPFS user wallpapers with upload/select/delete, fit modes, and slideshow controls), Dock controls (auto-hide, magnification, icon size, and preference reset), Display & Sound controls for brightness, Night Light strength/color temperature with live preview and scheduling, system volume, and Music player volume while Music is active, Network controls for Wi-Fi (shared with Control Center), simulated Bluetooth with an empty device state, and Airplane Mode, Power & Session controls for read-only battery status, Caffeine, 5/15/30/60 minute auto-lock, password change with old/new password verification, WebAuthn fingerprint enrollment, and account details with Lock now, and System controls for device details, wallpaper storage summary, and a password/fingerprint-confirmed full site reset that erases all app data and uploaded wallpapers before reloading to first-visit onboarding.
+- **Settings** — Opens the single-instance Settings window with a collapsible icon sidebar, Appearance controls (Light/Dark previews, built-in/system wallpapers, OPFS user wallpapers with upload/select/delete, fit modes, and slideshow controls), Dock controls (auto-hide, magnification, icon size, and preference reset), Display & Sound controls for brightness, Night Light strength/color temperature with live preview and scheduling, system volume, and Music player volume while Music is active, Network controls for Wi-Fi (shared with Control Center), simulated Bluetooth with an empty device state, and Airplane Mode, Power & Session controls for read-only battery status, Caffeine, 5/15/30/60 minute auto-lock, password change with old/new password verification, WebAuthn fingerprint enrollment, and account details with Lock now, and System controls for device details, wallpaper storage summary, and a password/fingerprint-confirmed full site reset that erases all app data and uploaded wallpapers before reloading to first-visit onboarding, and an About page with the app version from `package.json`, the MIT project license, direct runtime and development libraries, and bundled resource credits in collapsible accordion sections.
 - **Browser (KSE)** — Simulates a search browser with tabs, project pages, and offline error pages.
 - **Browser extras** — Adds fake latency, an offline Snake game, and playful search actions.
 - **Code** — Provides a virtual editor with file explorer, syntax highlighting, and integrated terminals.
@@ -87,7 +87,7 @@ Good to know:
 - `pnpm install` sets `core.hooksPath` to `.githooks`; the pre-commit hook runs `pnpm check`.
 - Tests use Vitest in Node by default with global test APIs (`vitest.config.ts` sets `globals: true`); interactive DOM tests opt into jsdom per file and use `@testing-library/react` + `@testing-library/user-event`. Zustand stores reset automatically after each test.
 - Coverage thresholds (statements/lines 99%, branches 97.5%, functions 99%) are enforced by `pnpm test:coverage`, `pnpm check`, and CI, excluding shadcn UI primitives and `src/main.tsx`.
-- The bundled Music tracks in `public/music/` are HoliznaCC0 — *Public Domain Lofi* (CC0); credits also appear in the Music UI.
+- The bundled Music tracks in `public/music/` are HoliznaCC0 — *Public Domain Lofi* (CC0); credits also appear in the Music UI and Settings → About.
 
 Add shadcn components with `pnpm exec shadcn add <component>`.
 
@@ -117,7 +117,7 @@ src/
     onboarding/      first-visit password, theme, and Wi-Fi onboarding flow
     osd/             unified setting-change and Now Playing OSD
     session/         lock, logout, shutdown, auto-lock, session actions host (screens, actions components)
-    settings/        Collapsible Settings sidebar, Appearance page (theme previews, wallpapers, fit, slideshow, upload, delete), Display & Sound page (brightness, Night Light, volume), Network page (Wi-Fi, Bluetooth, Airplane Mode), Power & Session page (battery, Caffeine, auto-lock, password change, fingerprint unlock, account and Lock now), and System page (device/about, storage summary, password/fingerprint-confirmed full reset)
+    settings/        Collapsible Settings sidebar, Appearance page (theme previews, wallpapers, fit, slideshow, upload, delete), Display & Sound page (brightness, Night Light, volume), Network page (Wi-Fi, Bluetooth, Airplane Mode), Power & Session page (battery, Caffeine, auto-lock, password change, fingerprint unlock, account and Lock now), System page (device, storage summary, password/fingerprint-confirmed full reset), and About page (version, MIT license, direct libraries, and resource credits)
     terminal/        lazy xterm.js easter egg
     theme/           night light, brightness
     top-bar/         top bar with status and control-center components (quick settings using the shared Wi-Fi panel)
@@ -125,12 +125,14 @@ src/
   hooks/             shared hooks (`use-mobile`, `use-xterm`, `use-theme`, `use-terminal-host`, `use-battery`, `use-fingerprint-support`, `use-wifi-connected`, `use-wallpaper-url`, `use-wallpaper-slideshow`, `use-night-light-schedule`, `use-countdown`)
   layouts/           desktop shell composition and lazy app content registry
   lib/               framework-free domain logic shared across features and stores
+    app-info.ts      Kyra OS name, version read from package.json, and MIT license metadata
     browser/         browser, projects
     code/            virtual workspace files and editor session helpers
     common/          date, initials, markdown, DOM, and OPFS helpers
     library/         reading list data and shelf/filter/sort helpers
+    licenses/        project license, direct dependency credits, and bundled resource credits
     mail/            platforms, seeded emails, folder/search helpers
-    music/           CC0 track catalog, queue, volume, formatting, state, audio engine
+    music/           CC0 track catalog, queue, volume, formatting, state, audio engine, Web Audio spectrum analyzer
     session/         password validation/hashing, auth proof verification, profile, session, WebAuthn fingerprint helpers
     skills/          skill data and generated JSON/YAML/Markdown files
     system/          network, theme, night light, solar, geolocation, site data reset
@@ -160,4 +162,4 @@ public/              wallpaper images, bundled music tracks, and static assets
 
 ## License
 
-No license file is present in this repository. All rights reserved unless the maintainer adds one.
+Released under the MIT License. See [LICENSE](LICENSE).
