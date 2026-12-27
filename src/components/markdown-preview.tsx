@@ -20,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { decodeHash, slugifyHeading } from "@/lib/common/markdown"
+import { decodeHash, rehypeHeadingAnchors } from "@/lib/common/markdown"
 import { cn } from "@/lib/utils"
 
 type MarkdownPreviewProps = {
@@ -82,7 +82,7 @@ function getAlignClass(node?: ExtraProps["node"]): string | undefined {
 type ReadmeHeadingProps = React.ComponentProps<"h2"> &
   ExtraProps & { tag: HeadingTag; level: HeadingLevel }
 
-/** Renders a markdown heading with a GitHub-style anchor id and alignment. */
+/** Renders a markdown heading with the precomputed GitHub-style anchor id. */
 function MarkdownHeading({
   tag: Tag,
   level,
@@ -91,7 +91,7 @@ function MarkdownHeading({
   className,
   ...props
 }: ReadmeHeadingProps) {
-  const id = slugifyHeading(getTextContent(children))
+  const id = typeof node?.properties?.id === "string" ? node.properties.id : ""
   return (
     <Tag
       {...props}
@@ -104,7 +104,7 @@ function MarkdownHeading({
 }
 
 const REMARK_PLUGINS = [remarkGfm]
-const REHYPE_PLUGINS = [rehypeRaw, rehypeSanitize]
+const REHYPE_PLUGINS = [rehypeRaw, rehypeSanitize, rehypeHeadingAnchors]
 
 const STATIC_COMPONENTS: Components = {
   h1: (props) => <MarkdownHeading tag="h1" level={1} {...props} />,

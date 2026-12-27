@@ -210,6 +210,32 @@ describe("MarkdownPreview", () => {
     expect(emoji).not.toHaveAttribute("id")
   })
 
+  it("assigns unique GitHub-style anchors to duplicate headings", () => {
+    render(
+      <MarkdownPreview
+        markdown={[
+          "# Setup",
+          "",
+          "## Setup",
+          "",
+          "### Search & Advanced",
+          "",
+          "## Setup",
+        ].join("\n")}
+      />
+    )
+
+    const headings = screen.getAllByRole("heading", { name: "Setup" })
+    expect(headings.map((heading) => heading.id)).toEqual([
+      "setup",
+      "setup-1",
+      "setup-2",
+    ])
+    expect(
+      screen.getByRole("heading", { name: "Search & Advanced" })
+    ).toHaveAttribute("id", "search--advanced")
+  })
+
   it("renders linked images as anchors when no navigation handler is given", () => {
     const { container } = render(
       <MarkdownPreview
