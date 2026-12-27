@@ -43,7 +43,7 @@
 - **Desktop shell** — Provides a desktop workspace with wallpaper, top bar, dock with persisted pinned/unpinned drag and context-menu reordering, configurable auto-hide, magnification, and icon size, a searchable Applications `CommandDialog` for every app, and window management that keeps windows above the dock when auto-hide is off, with a global Close All Windows / Reset Dock Order menu on the Applications button.
 - **Control center** — Offers quick controls for network, appearance, audio, power, system status, and a single-instance Settings window.
 - **Theme & OSD** — Supports light, dark, and system themes with night light, brightness, and setting notifications.
-- **Settings** — Opens the single-instance Settings window with a collapsible icon sidebar, Appearance controls (Light/Dark previews, built-in/system wallpapers, OPFS user wallpapers with upload/select/delete, fit modes, and slideshow controls), Dock controls (auto-hide, magnification, icon size, and preference reset), Display & Sound controls for brightness, Night Light strength/color temperature with live preview and scheduling, system volume, and Music player volume while Music is active, Network controls for Wi-Fi (shared with Control Center), simulated Bluetooth with an empty device state, and Airplane Mode, Power & Session controls for read-only battery status, Caffeine, 5/15/30/60 minute auto-lock, password change with old/new password verification, WebAuthn fingerprint enrollment, and account details with Lock now, and System controls for device details, wallpaper storage summary, and a password/fingerprint-confirmed full site reset that erases all app data and uploaded wallpapers before reloading to first-visit onboarding, and an About page with the app version from `package.json`, published GitHub release notes fetched from the Releases API with loading/empty/error states, the MIT project license, direct runtime and development libraries, and bundled resource credits in collapsible accordion sections.
+- **Settings** — Opens the single-instance Settings window with a collapsible icon sidebar, Appearance controls (Light/Dark previews, built-in/system wallpapers, OPFS user wallpapers with upload/select/delete, fit modes, and slideshow controls), Dock controls (auto-hide, magnification, icon size, and preference reset), Display & Sound controls for brightness, Night Light strength/color temperature with live preview and scheduling, system volume, and Music player volume while Music is active, Network controls for Wi-Fi (shared with Control Center), simulated Bluetooth with an empty device state, and Airplane Mode, Power & Session controls for read-only battery status, Caffeine, 5/15/30/60 minute auto-lock, password change with old/new password verification, WebAuthn fingerprint enrollment, and account details with Lock now, and System controls for device details, wallpaper storage summary, and a password/fingerprint-confirmed full site reset that erases all app data and uploaded wallpapers before reloading to first-visit onboarding, and an About page with the app version from `package.json`, published GitHub release notes fetched from the Releases API with loading/empty/error states (notes may lag behind the deployed build until a release is published), the MIT project license, direct runtime and development libraries, and bundled resource credits in collapsible accordion sections.
 - **Browser (KSE)** — Simulates a search browser with tabs, project pages, and offline error pages.
 - **Browser extras** — Adds fake latency, an offline Snake game, and playful search actions.
 - **Code** — Provides a virtual editor with file explorer, syntax highlighting, and integrated terminals.
@@ -69,17 +69,17 @@ No environment variables are required.
 
 ## Scripts
 
-| Script                             | Description                                       |
-| ---------------------------------- | ------------------------------------------------- |
-| `pnpm dev`                         | Start the Vite dev server                         |
-| `pnpm build`                       | Type-check (`tsc -b`) and build to `dist/`        |
-| `pnpm preview`                     | Preview the production build                      |
-| `pnpm format` / `pnpm format:check` | Format / check formatting with Prettier          |
-| `pnpm lint`                        | Run ESLint                                        |
-| `pnpm test` / `pnpm test:watch`    | Run Vitest once / in watch mode                   |
-| `pnpm test:coverage`               | Run Vitest with V8 coverage report and thresholds |
-| `pnpm typecheck`                   | Type-check source files with `tsc -b`             |
-| `pnpm check`                       | Format check, typecheck, lint, coverage, build    |
+| Script                              | Description                                       |
+| ----------------------------------- | ------------------------------------------------- |
+| `pnpm dev`                          | Start the Vite dev server                         |
+| `pnpm build`                        | Type-check (`tsc -b`) and build to `dist/`        |
+| `pnpm preview`                      | Preview the production build                      |
+| `pnpm format` / `pnpm format:check` | Format / check formatting with Prettier           |
+| `pnpm lint`                         | Run ESLint                                        |
+| `pnpm test` / `pnpm test:watch`     | Run Vitest once / in watch mode                   |
+| `pnpm test:coverage`                | Run Vitest with V8 coverage report and thresholds |
+| `pnpm typecheck`                    | Type-check source files with `tsc -b`             |
+| `pnpm check`                        | Format check, typecheck, lint, coverage, build    |
 
 Good to know:
 
@@ -87,7 +87,7 @@ Good to know:
 - `pnpm install` sets `core.hooksPath` to `.githooks`; the pre-commit hook runs `pnpm check`.
 - Tests use Vitest in Node by default with global test APIs (`vitest.config.ts` sets `globals: true`); interactive DOM tests opt into jsdom per file and use `@testing-library/react` + `@testing-library/user-event`. Zustand stores reset automatically after each test.
 - Coverage thresholds (statements/lines 99%, branches 97.5%, functions 99%) are enforced by `pnpm test:coverage`, `pnpm check`, and CI, excluding shadcn UI primitives and `src/main.tsx`.
-- The bundled Music tracks in `public/music/` are HoliznaCC0 — *Public Domain Lofi* (CC0); credits also appear in the Music UI and Settings → About.
+- The bundled Music tracks in `public/music/` are HoliznaCC0 — _Public Domain Lofi_ (CC0); credits also appear in the Music UI and Settings → About.
 
 Add shadcn components with `pnpm exec shadcn add <component>`.
 

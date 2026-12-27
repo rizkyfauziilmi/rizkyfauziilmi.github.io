@@ -159,7 +159,7 @@ export function ReleaseNotesSection() {
     <SettingsSection
       id="release-notes"
       title="Release notes"
-      description="Published releases fetched from the project's GitHub repository."
+      description="Published releases fetched from the project's GitHub repository. Notes may lag behind this build until a release is published."
       action={
         <Button
           type="button"
@@ -209,7 +209,16 @@ export function ReleaseNotesSection() {
         </Empty>
       ) : null}
       {state.status === "ready" ? (
-        <ReleaseList releases={state.releases} />
+        <>
+          {state.releases.some((release) =>
+            isCurrentRelease(release.tagName)
+          ) ? null : (
+            <p className="text-xs text-muted-foreground">
+              No published release matches this build (v{APP_VERSION}) yet.
+            </p>
+          )}
+          <ReleaseList releases={state.releases} />
+        </>
       ) : null}
     </SettingsSection>
   )

@@ -99,6 +99,9 @@ describe("ReleaseNotesSection", () => {
     expect(
       screen.queryByText("No release notes were provided.")
     ).not.toBeInTheDocument()
+    expect(
+      screen.queryByText(/No published release matches this build/)
+    ).not.toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: /v0\.61\.0-beta\.1/ }))
     expect(
       await screen.findByText("No release notes were provided.")
@@ -117,6 +120,33 @@ describe("ReleaseNotesSection", () => {
       screen.getByRole("button", { name: "Refresh release notes" })
     )
     expect(refresh).toHaveBeenCalledOnce()
+  })
+
+  it("explains when no published release matches the current build", () => {
+    mocks.useGithubReleases.mockReturnValue({
+      state: {
+        status: "ready",
+        releases: [
+          {
+            id: 1,
+            tagName: "v0.61.0",
+            name: "v0.61.0",
+            body: "",
+            publishedAt: null,
+            htmlUrl: "https://github.com/owner/repo/releases/tag/v0.61.0",
+            prerelease: false,
+          },
+        ],
+      },
+      refresh,
+    })
+    render(<ReleaseNotesSection />)
+
+    expect(
+      screen.getByText(
+        `No published release matches this build (v${APP_VERSION}) yet.`
+      )
+    ).toBeInTheDocument()
   })
 
   it("shows an empty state with a refresh action", async () => {
