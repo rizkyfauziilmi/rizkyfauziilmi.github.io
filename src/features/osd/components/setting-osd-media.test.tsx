@@ -116,6 +116,95 @@ describe("SettingOsd media card", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument()
   })
 
+  it("dismisses the media card while loading a different track and restarts the timer on playing", () => {
+    renderOsd()
+    playTrack(0)
+    expect(screen.getByRole("status")).toHaveTextContent(track.title)
+
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
+    act(() => {
+      useMusicStore.setState({ currentId: TRACKS[1].id })
+      useMusicPlaybackStore.setState({ status: "loading" })
+    })
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+
+    act(() => {
+      useMusicPlaybackStore.setState({ status: "playing" })
+    })
+    expect(screen.getByRole("status")).toHaveTextContent(TRACKS[1].title)
+
+    act(() => {
+      vi.advanceTimersByTime(4499)
+    })
+    expect(screen.getByRole("status")).toBeInTheDocument()
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+  })
+
+  it("clears a hovered media card on loading and does not keep the next card held", () => {
+    renderOsd()
+    playTrack(0)
+    fireEvent.pointerEnter(screen.getByRole("status"))
+
+    act(() => {
+      useMusicStore.setState({ currentId: TRACKS[1].id })
+      useMusicPlaybackStore.setState({ status: "loading" })
+    })
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+
+    act(() => {
+      useMusicPlaybackStore.setState({ status: "playing" })
+    })
+    expect(screen.getByRole("status")).toHaveTextContent(TRACKS[1].title)
+
+    act(() => {
+      vi.advanceTimersByTime(4500)
+    })
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+  })
+
+  it("keeps a setting card visible when playback enters loading", () => {
+    renderOsd()
+    act(() => {
+      useSettingsStore.setState({ volume: 42 })
+    })
+    expect(screen.getByRole("status")).toHaveTextContent("System volume")
+
+    act(() => {
+      useMusicPlaybackStore.setState({ status: "loading" })
+    })
+    expect(screen.getByRole("status")).toHaveTextContent("System volume")
+    expect(screen.getByText("42%")).toBeInTheDocument()
+  })
+
+  it("dismisses the media card when resuming the same track enters loading", () => {
+    renderOsd()
+    playTrack(0)
+    expect(screen.getByRole("status")).toHaveTextContent(track.title)
+
+    act(() => {
+      useMusicPlaybackStore.setState({ status: "paused" })
+    })
+    act(() => {
+      useMusicPlaybackStore.setState({ status: "loading" })
+    })
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+
+    act(() => {
+      useMusicPlaybackStore.setState({ status: "playing" })
+    })
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+  })
+
   it("does not re-show the media card when resuming the same track", () => {
     renderOsd()
     playTrack(0)
