@@ -3,7 +3,10 @@ import { act, renderHook } from "@testing-library/react"
 
 import { ThemeProvider } from "@/components/theme-provider"
 import { useTheme } from "@/hooks/use-theme"
+import { getSolarTimes } from "@/lib/system/solar"
 import { COLOR_SCHEME_QUERY, type Theme } from "@/lib/system/theme"
+import { useClockStore } from "@/store/clock"
+import { useSettingsStore } from "@/store/settings"
 
 function mockMatchMedia(initialMatches: boolean) {
   const listeners = new Set<() => void>()
@@ -57,6 +60,7 @@ describe("ThemeProvider", () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     Object.defineProperty(window, "matchMedia", {
       configurable: true,
       writable: true,
@@ -122,6 +126,78 @@ describe("ThemeProvider", () => {
     expect(result.current.resolvedTheme).toBe("light")
     expect(document.documentElement).toHaveClass("light")
     expect(document.documentElement).not.toHaveClass("dark")
+  })
+
+  it("resolves the automatic theme from the shared solar day and night phases", () => {
+    const day = new Date(2026, 2, 20, 12)
+    const longitude = -day.getTimezoneOffset() / 4
+    useSettingsStore.setState({
+      solarLocation: { latitude: 0, longitude },
+    })
+    useClockStore.getState().setManualTime(day)
+    window.localStorage.setItem("theme", "sunrise-to-sunset")
+
+    const { result } = renderHook(() => useTheme(), {
+      wrapper: createWrapper(),
+    })
+
+    expect(result.current.theme).toBe("sunrise-to-sunset")
+    expect(result.current.resolvedTheme).toBe("light")
+    expect(document.documentElement).toHaveClass("light")
+
+    act(() => {
+      useClockStore.getState().setManualTime(new Date(2026, 2, 20, 23, 0))
+    })
+    expect(result.current.resolvedTheme).toBe("dark")
+    expect(document.documentElement).toHaveClass("dark")
+  })
+
+  it("switches the automatic theme at the next solar transition", () => {
+    vi.useFakeTimers()
+    const day = new Date(2026, 2, 20, 12)
+    const longitude = -day.getTimezoneOffset() / 4
+    const solar = getSolarTimes(day, 0, longitude)!
+    vi.setSystemTime(new Date(solar.sunrise.getTime() - 60_000))
+    useSettingsStore.setState({
+      solarLocation: { latitude: 0, longitude },
+    })
+    window.localStorage.setItem("theme", "sunrise-to-sunset")
+
+    const { result, unmount } = renderHook(() => useTheme(), {
+      wrapper: createWrapper(),
+    })
+    expect(result.current.resolvedTheme).toBe("dark")
+
+    act(() => {
+      vi.advanceTimersByTime(60_000)
+    })
+    expect(result.current.resolvedTheme).toBe("light")
+    expect(document.documentElement).toHaveClass("light")
+    unmount()
+  })
+
+  it("falls back to the system theme when solar times are unavailable", () => {
+    const media = mockMatchMedia(true)
+    useSettingsStore.setState({ solarLocation: { latitude: 80, longitude: 0 } })
+    useClockStore.getState().setManualTime(new Date(2026, 5, 21, 12))
+    window.localStorage.setItem("theme", "sunrise-to-sunset")
+
+    const { result } = renderHook(() => useTheme(), {
+      wrapper: createWrapper(),
+    })
+    expect(result.current.theme).toBe("sunrise-to-sunset")
+    expect(result.current.resolvedTheme).toBe("dark")
+    expect(document.documentElement).toHaveClass("dark")
+
+    media.setMatches(false)
+    const day = new Date(2026, 2, 20, 12)
+    const longitude = -day.getTimezoneOffset() / 4
+    act(() => {
+      useClockStore.getState().setManualTime(day)
+      useSettingsStore.getState().setSolarLocation({ latitude: 0, longitude })
+    })
+    expect(result.current.resolvedTheme).toBe("light")
+    expect(document.documentElement).toHaveClass("light")
   })
 
   it("syncs theme changes from other tabs and ignores unrelated storage events", () => {

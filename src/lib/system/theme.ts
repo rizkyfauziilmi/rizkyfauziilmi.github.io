@@ -1,9 +1,9 @@
-export type Theme = "dark" | "light" | "system"
+export type Theme = "dark" | "light" | "system" | "sunrise-to-sunset"
 export type ResolvedTheme = "dark" | "light"
 
 /** Media query used to resolve the `system` theme preference. */
 export const COLOR_SCHEME_QUERY = "(prefers-color-scheme: dark)"
-const THEME_VALUES: Theme[] = ["dark", "light", "system"]
+const THEME_VALUES: Theme[] = ["dark", "light", "system", "sunrise-to-sunset"]
 
 /** Type guard for persisted theme values. */
 export function isTheme(value: string | null): value is Theme {

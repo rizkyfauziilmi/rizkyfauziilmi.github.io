@@ -1,4 +1,8 @@
-import { getSolarTimes, type SolarCoordinates } from "@/lib/system/solar"
+import {
+  getCustomScheduleState,
+  type ScheduleState,
+} from "@/lib/system/schedule"
+import { getSolarPhase, type SolarCoordinates } from "@/lib/system/solar"
 
 /** Default night-light tint strength percentage. */
 export const DEFAULT_NIGHT_LIGHT_STRENGTH = 80
@@ -23,15 +27,6 @@ export const DEFAULT_NIGHT_LIGHT_END = "06:00"
 
 /** How night light activation is controlled. */
 export type NightLightSchedule = "manual" | "sunset-to-sunrise" | "custom"
-
-/** Persisted coordinates for the sunset-to-sunrise schedule. */
-export type NightLightLocation = SolarCoordinates
-
-/** Computed activation state and next boundary for automatic schedules. */
-export type NightLightScheduleState = {
-  active: boolean
-  nextTransition: Date
-}
 
 /** Clamps and rounds a strength percentage; invalid values use the default. */
 export function clampNightLightStrength(value: number) {
@@ -94,119 +89,26 @@ export function getNightLightColor(kelvin: number) {
   return `rgb(${r} ${g} ${b})`
 }
 
-/** Parses a 24-hour `HH:mm` string into minutes since midnight. */
-export function parseClockTime(value: string) {
-  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value)
-  if (!match) return null
-  return Number(match[1]) * 60 + Number(match[2])
-}
-
-/** Returns whether both times are valid and differ by at least one minute. */
-export function isCustomScheduleValid(start: string, end: string) {
-  const startMinutes = parseClockTime(start)
-  const endMinutes = parseClockTime(end)
-  return (
-    startMinutes !== null && endMinutes !== null && startMinutes !== endMinutes
-  )
-}
-
-/** Returns whether a minute-of-day falls inside a daily schedule window. */
-export function isWithinSchedule(
-  nowMinutes: number,
-  startMinutes: number,
-  endMinutes: number
-) {
-  if (startMinutes === endMinutes) return false
-  if (startMinutes < endMinutes) {
-    return nowMinutes >= startMinutes && nowMinutes < endMinutes
-  }
-  return nowMinutes >= startMinutes || nowMinutes < endMinutes
-}
-
-function createBoundary(date: Date, minutes: number, dayOffset: number) {
-  return new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate() + dayOffset,
-    Math.floor(minutes / 60),
-    minutes % 60
-  )
-}
-
-/** Computes custom schedule activity and the next boundary after `now`. */
-export function getCustomScheduleState(
-  now: Date,
-  start: string,
-  end: string
-): NightLightScheduleState | null {
-  const startMinutes = parseClockTime(start)
-  const endMinutes = parseClockTime(end)
-  if (
-    startMinutes === null ||
-    endMinutes === null ||
-    startMinutes === endMinutes
-  ) {
-    return null
-  }
-
-  const nowMinutes = now.getHours() * 60 + now.getMinutes()
-  const active = isWithinSchedule(nowMinutes, startMinutes, endMinutes)
-  const transitions = [
-    createBoundary(now, startMinutes, 0),
-    createBoundary(now, endMinutes, 0),
-    createBoundary(now, startMinutes, 1),
-    createBoundary(now, endMinutes, 1),
-  ]
-    .filter((boundary) => boundary.getTime() > now.getTime())
-    .sort((a, b) => a.getTime() - b.getTime())
-
-  return { active, nextTransition: transitions[0] }
-}
-
-/** Computes sunset-to-sunrise activity and the next solar transition. */
-export function getSunScheduleState(
-  now: Date,
-  location: NightLightLocation
-): NightLightScheduleState | null {
-  const today = getSolarTimes(now, location.latitude, location.longitude)
-  if (!today) return null
-
-  if (now < today.sunrise) {
-    return { active: true, nextTransition: today.sunrise }
-  }
-  if (now < today.sunset) {
-    return { active: false, nextTransition: today.sunset }
-  }
-
-  const tomorrow = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() + 1,
-    12
-  )
-  const tomorrowTimes = getSolarTimes(
-    tomorrow,
-    location.latitude,
-    location.longitude
-  )
-  if (!tomorrowTimes) return null
-
-  return { active: true, nextTransition: tomorrowTimes.sunrise }
-}
-
 /** Resolves the active state and next transition for any schedule mode. */
 export function getNightLightScheduleState(
   now: Date,
   schedule: NightLightSchedule,
   start: string,
   end: string,
-  location: NightLightLocation | null
-): NightLightScheduleState | null {
+  location: SolarCoordinates | null
+): ScheduleState | null {
   if (schedule === "custom") {
     return getCustomScheduleState(now, start, end)
   }
   if (schedule === "sunset-to-sunrise") {
-    return location ? getSunScheduleState(now, location) : null
+    if (!location) return null
+    const solar = getSolarPhase(now, location)
+    return solar
+      ? {
+          active: solar.phase === "night",
+          nextTransition: solar.nextTransition,
+        }
+      : null
   }
   return null
 }

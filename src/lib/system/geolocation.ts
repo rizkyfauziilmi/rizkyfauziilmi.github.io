@@ -1,4 +1,4 @@
-import type { NightLightLocation } from "@/lib/system/night-light"
+import type { SolarCoordinates } from "@/lib/system/solar"
 
 /** Error message shown when the browser lacks geolocation support. */
 export const LOCATION_UNAVAILABLE_MESSAGE =
@@ -28,7 +28,7 @@ function getGeolocationErrorMessage(code?: number) {
  * Requests the device's current coordinates from the browser Geolocation API.
  * Resolves with latitude/longitude or rejects with a user-facing error.
  */
-export function requestCurrentLocation(): Promise<NightLightLocation> {
+export function requestCurrentLocation(): Promise<SolarCoordinates> {
   if (typeof navigator === "undefined" || !navigator.geolocation) {
     return Promise.reject(new Error(LOCATION_UNAVAILABLE_MESSAGE))
   }
