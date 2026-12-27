@@ -54,8 +54,17 @@ export function writeWallpaperFile(filename: string, blob: Blob) {
     const directory = await getWallpaperDirectory()
     const handle = await directory.getFileHandle(filename, { create: true })
     const writable = await handle.createWritable()
-    await writable.write(blob)
-    await writable.close()
+    try {
+      await writable.write(blob)
+      await writable.close()
+    } catch (error) {
+      try {
+        await writable.abort()
+      } catch {
+        // Preserve the original write/close failure.
+      }
+      throw error
+    }
   })
 }
 
