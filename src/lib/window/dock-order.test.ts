@@ -1,31 +1,34 @@
-import { DOCK_APPS, type AppId } from "@/lib/window/apps"
+import { APPS, type AppId } from "@/lib/window/apps"
 import {
   DEFAULT_DOCK_ORDER,
+  DEFAULT_UNPINNED_DOCK_ORDER,
   getOrderedDockApps,
+  isDefaultDockLayout,
   isDefaultDockOrder,
   moveDockApp,
   normalizeDockOrder,
+  normalizeUnpinnedDockOrder,
 } from "@/lib/window/dock-order"
 
 describe("dock order", () => {
-  it("uses the default order containing every dock app", () => {
+  it("uses the default pinned order containing every default-pinned app", () => {
     expect(DEFAULT_DOCK_ORDER).toEqual([
       "browser",
       "finder",
       "terminal",
       "code",
       "mail",
-      "music",
-      "library",
     ])
     expect([...DEFAULT_DOCK_ORDER].sort()).toEqual(
-      DOCK_APPS.map((app) => app.id).sort()
+      APPS.filter((app) => app.pinToDock)
+        .map((app) => app.id)
+        .sort()
     )
     expect(normalizeDockOrder(undefined)).toEqual(DEFAULT_DOCK_ORDER)
     expect(normalizeDockOrder("corrupt")).toEqual(DEFAULT_DOCK_ORDER)
   })
 
-  it("drops unknown and duplicate ids and appends missing apps", () => {
+  it("drops unknown and duplicate ids without appending missing apps", () => {
     expect(
       normalizeDockOrder([
         "terminal",
@@ -36,15 +39,40 @@ describe("dock order", () => {
         42,
         null,
       ])
-    ).toEqual([
-      "terminal",
-      "finder",
-      "browser",
-      "code",
+    ).toEqual(["terminal", "finder", "settings"])
+    expect(normalizeDockOrder([])).toEqual([])
+  })
+
+  it("normalizes unpinned apps as the catalog complement of pinned apps", () => {
+    expect(DEFAULT_UNPINNED_DOCK_ORDER).toEqual([
       "library",
-      "mail",
       "music",
+      "settings",
     ])
+    expect(normalizeUnpinnedDockOrder(undefined, DEFAULT_DOCK_ORDER)).toEqual(
+      DEFAULT_UNPINNED_DOCK_ORDER
+    )
+    expect(
+      normalizeUnpinnedDockOrder(
+        ["settings", "settings", "finder", "music", "missing", 7],
+        DEFAULT_DOCK_ORDER
+      )
+    ).toEqual(["settings", "music", "library"])
+    expect(normalizeUnpinnedDockOrder([], undefined)).toEqual(
+      DEFAULT_UNPINNED_DOCK_ORDER
+    )
+  })
+
+  it("detects whether both dock sections match their defaults", () => {
+    expect(
+      isDefaultDockLayout(DEFAULT_DOCK_ORDER, DEFAULT_UNPINNED_DOCK_ORDER)
+    ).toBe(true)
+    expect(
+      isDefaultDockLayout(DEFAULT_DOCK_ORDER, ["music", "library", "settings"])
+    ).toBe(false)
+    expect(
+      isDefaultDockLayout(["finder", "browser"], DEFAULT_UNPINNED_DOCK_ORDER)
+    ).toBe(false)
   })
 
   it("moves apps with clamping and returns the same reference for no-ops", () => {
@@ -55,8 +83,6 @@ describe("dock order", () => {
       "code",
       "finder",
       "mail",
-      "music",
-      "library",
     ])
     expect(order).toEqual(DEFAULT_DOCK_ORDER)
     expect(moveDockApp(order, "finder", 99)).toEqual([
@@ -64,8 +90,6 @@ describe("dock order", () => {
       "terminal",
       "code",
       "mail",
-      "music",
-      "library",
       "finder",
     ])
     expect(moveDockApp(order, "finder", -5)).toEqual([
@@ -74,8 +98,6 @@ describe("dock order", () => {
       "terminal",
       "code",
       "mail",
-      "music",
-      "library",
     ])
     expect(moveDockApp(order, "finder", 1.9)).toBe(order)
     expect(moveDockApp(order, "browser", 0)).toBe(order)
@@ -103,7 +125,8 @@ describe("dock order", () => {
       "Mail",
     ])
     expect(isDefaultDockOrder(DEFAULT_DOCK_ORDER)).toBe(true)
-    expect(isDefaultDockOrder([...DEFAULT_DOCK_ORDER, "settings"])).toBe(true)
+    expect(isDefaultDockOrder([...DEFAULT_DOCK_ORDER, "settings"])).toBe(false)
+    expect(isDefaultDockOrder([...DEFAULT_DOCK_ORDER, "browser"])).toBe(true)
     expect(isDefaultDockOrder(order)).toBe(false)
   })
 })

@@ -1,22 +1,31 @@
 import * as React from "react"
 import { motion, Reorder, useMotionValue, useReducedMotion } from "motion/react"
-import { Trash2 } from "lucide-react"
+import { LayoutGrid, Trash2 } from "lucide-react"
 
 import { getAppIcon } from "@/components/app-icon"
 import { Card } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { AppDrawer } from "@/features/dock/components/app-drawer"
 import { DockItem } from "@/features/dock/components/dock-item"
-import { useDockReorder } from "@/features/dock/hooks/use-dock-reorder"
+import {
+  DOCK_SEPARATOR_VALUE,
+  useDockReorder,
+} from "@/features/dock/hooks/use-dock-reorder"
 import { useDockVisibility } from "@/features/dock/hooks/use-dock-visibility"
 import { getDockInstances } from "@/features/dock/lib/dock"
+import {
+  getAppDefinition,
+  type AppDefinition,
+  type AppId,
+} from "@/lib/window/apps"
 import { cn } from "@/lib/utils"
 import { useWindowStore } from "@/store/windows"
 
 /**
- * Desktop dock with pointer-proximity magnification and persisted app
- * reordering. Hides when windows overlap it and stays locked visible while an
- * app is being dragged.
+ * Desktop dock with pointer-proximity magnification, an applications drawer,
+ * and persisted pinned and unpinned app ordering. The separator is a reorder
+ * sentinel so apps can cross it even when one side has no visible apps.
  */
 export function Dock() {
   const mouseX = useMotionValue(Number.POSITIVE_INFINITY)
@@ -24,9 +33,18 @@ export function Dock() {
   const focusedId = useWindowStore((state) => state.focusedId)
   const bounds = useWindowStore((state) => state.bounds)
   const reduceMotion = useReducedMotion()
+  const [drawerOpen, setDrawerOpen] = React.useState(false)
+  const pointerInsideRef = React.useRef(false)
+  const pointerXRef = React.useRef<number | null>(null)
+  const layoutAnimationsRef = React.useRef(new Set<string>())
+  const hiddenRef = React.useRef(false)
+  const draggingRef = React.useRef(false)
+  const drawerOpenRef = React.useRef(false)
   const {
-    apps,
-    appIds,
+    pinnedIds,
+    unpinnedIds,
+    reorderValues,
+    order,
     isDragging,
     announcement,
     canReset,
@@ -34,13 +52,126 @@ export function Dock() {
     updateDrag,
     finishDrag,
     moveApp,
+    moveUnpinnedApp,
+    pinApp,
+    unpinApp,
     resetOrder,
-  } = useDockReorder()
+  } = useDockReorder(windows)
   const { cardRef, hidden } = useDockVisibility(windows, bounds, isDragging)
 
+  const resumeMagnification = React.useCallback(() => {
+    if (
+      layoutAnimationsRef.current.size > 0 ||
+      !pointerInsideRef.current ||
+      pointerXRef.current === null ||
+      hiddenRef.current ||
+      draggingRef.current ||
+      drawerOpenRef.current
+    ) {
+      return
+    }
+    mouseX.set(pointerXRef.current)
+  }, [mouseX])
+
   React.useEffect(() => {
+    hiddenRef.current = hidden
+    draggingRef.current = isDragging
     if (hidden) mouseX.set(Number.POSITIVE_INFINITY)
-  }, [hidden, mouseX])
+  }, [hidden, isDragging, mouseX])
+
+  React.useEffect(() => {
+    const wasOpen = drawerOpenRef.current
+    drawerOpenRef.current = drawerOpen
+    if (drawerOpen) {
+      mouseX.set(Number.POSITIVE_INFINITY)
+    } else if (wasOpen) {
+      resumeMagnification()
+    }
+  }, [drawerOpen, mouseX, resumeMagnification])
+
+  const startLayoutAnimation = React.useCallback((value: string) => {
+    layoutAnimationsRef.current.add(value)
+  }, [])
+
+  const completeLayoutAnimation = React.useCallback(
+    (value: string) => {
+      layoutAnimationsRef.current.delete(value)
+      resumeMagnification()
+    },
+    [resumeMagnification]
+  )
+
+  React.useEffect(() => {
+    const active = layoutAnimationsRef.current
+    if (active.size === 0) return
+    const values = new Set(reorderValues)
+    let pruned = false
+    for (const value of active) {
+      if (!values.has(value)) {
+        active.delete(value)
+        pruned = true
+      }
+    }
+    if (pruned) resumeMagnification()
+  }, [reorderValues, resumeMagnification])
+
+  const renderApp = (app: AppDefinition, pinned: boolean) => {
+    const pinnedIndex = pinnedIds.indexOf(app.id)
+    const unpinnedIndex = unpinnedIds.indexOf(app.id)
+    return (
+      <Reorder.Item
+        key={app.id}
+        value={app.id}
+        as="li"
+        tabIndex={-1}
+        data-dock-app={app.id}
+        onDragStart={() => {
+          startDrag(app.id)
+          mouseX.set(Number.POSITIVE_INFINITY)
+        }}
+        onDragEnd={(event) =>
+          finishDrag(app.id, event.type === "pointercancel")
+        }
+        onLayoutAnimationStart={() => startLayoutAnimation(app.id)}
+        onLayoutAnimationComplete={() => completeLayoutAnimation(app.id)}
+        whileDrag={reduceMotion ? undefined : { scale: 1.06, zIndex: 30 }}
+        transition={reduceMotion ? { duration: 0 } : undefined}
+        style={{ originY: 1 }}
+        className="flex cursor-grab items-end justify-center active:cursor-grabbing"
+      >
+        <DockItem
+          label={app.label}
+          icon={getAppIcon(app.id)}
+          mouseX={mouseX}
+          instances={getDockInstances(windows, focusedId, app.id)}
+          pinned={pinned}
+          reorder={
+            pinned
+              ? {
+                  canMoveLeft: pinnedIndex > 0,
+                  canMoveRight: pinnedIndex < pinnedIds.length - 1,
+                  canReset,
+                  onMoveLeft: () => moveApp(app.id, pinnedIndex - 1),
+                  onMoveRight: () => moveApp(app.id, pinnedIndex + 1),
+                  onResetOrder: resetOrder,
+                }
+              : {
+                  canMoveLeft: unpinnedIndex > 0,
+                  canMoveRight: unpinnedIndex < unpinnedIds.length - 1,
+                  canReset,
+                  onMoveLeft: () => moveUnpinnedApp(app.id, unpinnedIndex - 1),
+                  onMoveRight: () => moveUnpinnedApp(app.id, unpinnedIndex + 1),
+                  onResetOrder: resetOrder,
+                }
+          }
+          onSelect={() => useWindowStore.getState().toggleAppMinimize(app.id)}
+          onNewWindow={() => useWindowStore.getState().openWindow(app.id)}
+          onTogglePin={() => (pinned ? unpinApp(app.id) : pinApp(app.id))}
+          onQuit={() => useWindowStore.getState().quitApp(app.id)}
+        />
+      </Reorder.Item>
+    )
+  }
 
   return (
     <motion.div
@@ -53,9 +184,23 @@ export function Dock() {
         ref={cardRef}
         variant="dock"
         onMouseMove={(event) => {
-          if (!hidden && !isDragging) mouseX.set(event.clientX)
+          pointerInsideRef.current = true
+          pointerXRef.current = event.clientX
+          if (
+            hidden ||
+            isDragging ||
+            drawerOpen ||
+            layoutAnimationsRef.current.size > 0
+          ) {
+            return
+          }
+          mouseX.set(event.clientX)
         }}
-        onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
+        onMouseLeave={() => {
+          pointerInsideRef.current = false
+          pointerXRef.current = null
+          mouseX.set(Number.POSITIVE_INFINITY)
+        }}
         aria-hidden={hidden}
         inert={hidden}
         className={cn(
@@ -67,62 +212,54 @@ export function Dock() {
           <Reorder.Group
             as="ul"
             axis="x"
-            values={appIds}
+            values={reorderValues}
             onReorder={updateDrag}
             aria-label="Dock"
             className="flex items-end gap-1.5"
-            onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
+            onMouseLeave={() => {
+              pointerInsideRef.current = false
+              pointerXRef.current = null
+              mouseX.set(Number.POSITIVE_INFINITY)
+            }}
           >
-            {apps.map((app, index) => (
-              <Reorder.Item
-                key={app.id}
-                value={app.id}
-                as="li"
-                tabIndex={-1}
-                data-dock-app={app.id}
-                onDragStart={() => {
-                  startDrag(app.id)
-                  mouseX.set(Number.POSITIVE_INFINITY)
-                }}
-                onDragEnd={(event) =>
-                  finishDrag(app.id, event.type === "pointercancel")
-                }
-                whileDrag={
-                  reduceMotion ? undefined : { scale: 1.06, zIndex: 30 }
-                }
-                transition={reduceMotion ? { duration: 0 } : undefined}
-                style={{ originY: 1 }}
-                className="flex cursor-grab items-end justify-center active:cursor-grabbing"
-              >
-                <DockItem
-                  label={app.label}
-                  icon={getAppIcon(app.id)}
-                  mouseX={mouseX}
-                  instances={getDockInstances(windows, focusedId, app.id)}
-                  reorder={{
-                    canMoveLeft: index > 0,
-                    canMoveRight: index < appIds.length - 1,
-                    canReset,
-                    onMoveLeft: () => moveApp(app.id, index - 1),
-                    onMoveRight: () => moveApp(app.id, index + 1),
-                    onResetOrder: resetOrder,
-                  }}
-                  onSelect={() =>
-                    useWindowStore.getState().toggleAppMinimize(app.id)
-                  }
-                  onNewWindow={() =>
-                    useWindowStore.getState().openWindow(app.id)
-                  }
-                  onQuit={() => useWindowStore.getState().quitApp(app.id)}
-                />
-              </Reorder.Item>
-            ))}
-            <li aria-hidden="true" className="mx-1 mb-1 self-end">
-              <Separator
-                orientation="vertical"
-                className="h-10 bg-foreground/10"
+            <li className="flex items-end justify-center">
+              <DockItem
+                label="Applications"
+                icon={LayoutGrid}
+                mouseX={mouseX}
+                onSelect={() => setDrawerOpen(true)}
               />
             </li>
+            {reorderValues.map((value) => {
+              if (value === DOCK_SEPARATOR_VALUE) {
+                return (
+                  <Reorder.Item
+                    key={DOCK_SEPARATOR_VALUE}
+                    value={DOCK_SEPARATOR_VALUE}
+                    as="li"
+                    drag={false}
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    data-dock-separator=""
+                    onLayoutAnimationStart={() =>
+                      startLayoutAnimation(DOCK_SEPARATOR_VALUE)
+                    }
+                    onLayoutAnimationComplete={() =>
+                      completeLayoutAnimation(DOCK_SEPARATOR_VALUE)
+                    }
+                    className="mx-1 mb-1 self-end"
+                  >
+                    <Separator
+                      orientation="vertical"
+                      className="h-10 bg-foreground/10"
+                    />
+                  </Reorder.Item>
+                )
+              }
+              const app = getAppDefinition(value as AppId)
+              if (!app) return null
+              return renderApp(app, pinnedIds.includes(app.id))
+            })}
             <li className="flex items-end justify-center">
               <DockItem label="Trash" icon={Trash2} mouseX={mouseX} dangerous />
             </li>
@@ -130,6 +267,13 @@ export function Dock() {
           <span role="status" aria-live="polite" className="sr-only">
             {announcement}
           </span>
+          <AppDrawer
+            open={drawerOpen}
+            onOpenChange={setDrawerOpen}
+            pinnedOrder={order}
+            onPin={pinApp}
+            onUnpin={unpinApp}
+          />
         </TooltipProvider>
       </Card>
     </motion.div>

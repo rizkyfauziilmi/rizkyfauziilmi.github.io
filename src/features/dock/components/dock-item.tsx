@@ -4,19 +4,18 @@ import type { LucideIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from "@/components/ui/context-menu"
-import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import {
+  AppContextMenu,
+  type DockItemReorderActions,
+} from "@/features/dock/components/app-context-menu"
 import type { DockInstance } from "@/features/dock/lib/dock"
 import { cn } from "@/lib/utils"
+
+export type { DockItemReorderActions }
 
 const BASE_ITEM_WIDTH = 44
 const MAX_ITEM_WIDTH = 68
@@ -24,19 +23,9 @@ const MAX_SCALE = MAX_ITEM_WIDTH / BASE_ITEM_WIDTH
 const MAGNIFY_RANGE = 60
 const MAX_INDICATOR_DOTS = 4
 
-/** Context-menu actions for moving an app within the dock. */
-export type DockItemReorderActions = {
-  canMoveLeft: boolean
-  canMoveRight: boolean
-  canReset: boolean
-  onMoveLeft: () => void
-  onMoveRight: () => void
-  onResetOrder: () => void
-}
-
 /**
  * Single dock icon with distance-based magnification, tooltip, window
- * indicators, and an optional context menu for window and reorder actions.
+ * indicators, and a shared context menu for app and reorder actions.
  */
 export function DockItem({
   label,
@@ -44,9 +33,11 @@ export function DockItem({
   mouseX,
   instances = [],
   dangerous = false,
+  pinned = false,
   reorder,
   onSelect,
   onNewWindow,
+  onTogglePin,
   onQuit,
 }: {
   label: string
@@ -54,9 +45,11 @@ export function DockItem({
   mouseX: MotionValue<number>
   instances?: DockInstance[]
   dangerous?: boolean
+  pinned?: boolean
   reorder?: DockItemReorderActions
   onSelect?: () => void
   onNewWindow?: () => void
+  onTogglePin?: () => void
   onQuit?: () => void
 }) {
   const ref = React.useRef<HTMLDivElement>(null)
@@ -65,8 +58,19 @@ export function DockItem({
     active && instances.every((instance) => instance.minimized)
 
   const distance = useTransform(mouseX, (value) => {
-    const bounds = ref.current?.getBoundingClientRect()
-    if (!bounds || !Number.isFinite(value)) return Infinity
+    const element = ref.current
+    if (!element || !Number.isFinite(value)) return Infinity
+    const offsetParent = element.offsetParent as HTMLElement | null
+    if (offsetParent) {
+      // Use layout offsets so reorder layout animations don't feed their
+      // temporary transforms back into the magnification width.
+      const centerX =
+        offsetParent.getBoundingClientRect().x +
+        element.offsetLeft +
+        element.getBoundingClientRect().width / 2
+      return value - centerX
+    }
+    const bounds = element.getBoundingClientRect()
     return value - bounds.x - bounds.width / 2
   })
   const widthSync = useTransform(
@@ -108,48 +112,27 @@ export function DockItem({
     </motion.div>
   )
 
+  const hasContextMenu = Boolean(
+    onNewWindow || onTogglePin || reorder || (active && onQuit)
+  )
+
   return (
     <motion.div
       ref={ref}
       style={{ width }}
       className="relative flex h-11 shrink-0 items-end justify-center focus-within:z-10 hover:z-10"
     >
-      {onNewWindow && onQuit ? (
-        <ContextMenu>
-          <ContextMenuTrigger className="flex items-end justify-center">
-            {icon}
-          </ContextMenuTrigger>
-          <ContextMenuContent>
-            <ContextMenuItem onClick={onNewWindow}>New Window</ContextMenuItem>
-            {reorder && (
-              <>
-                <ContextMenuSeparator />
-                <ContextMenuItem
-                  disabled={!reorder.canMoveLeft}
-                  onClick={reorder.onMoveLeft}
-                >
-                  Move Left
-                </ContextMenuItem>
-                <ContextMenuItem
-                  disabled={!reorder.canMoveRight}
-                  onClick={reorder.onMoveRight}
-                >
-                  Move Right
-                </ContextMenuItem>
-                <ContextMenuItem
-                  disabled={!reorder.canReset}
-                  onClick={reorder.onResetOrder}
-                >
-                  Reset Dock Order
-                </ContextMenuItem>
-              </>
-            )}
-            <ContextMenuSeparator />
-            <ContextMenuItem variant="destructive" onClick={onQuit}>
-              Quit
-            </ContextMenuItem>
-          </ContextMenuContent>
-        </ContextMenu>
+      {hasContextMenu ? (
+        <AppContextMenu
+          hasInstances={active}
+          pinned={pinned}
+          onNewWindow={onNewWindow}
+          onTogglePin={onTogglePin}
+          onQuit={onQuit}
+          reorder={reorder}
+        >
+          {icon}
+        </AppContextMenu>
       ) : (
         icon
       )}

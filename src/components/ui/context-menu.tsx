@@ -28,6 +28,7 @@ function ContextMenuTrigger({
 
 function ContextMenuContent({
   className,
+  positionerClassName,
   align = "start",
   alignOffset = 4,
   side = "right",
@@ -37,11 +38,12 @@ function ContextMenuContent({
   Pick<
     ContextMenuPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset"
-  >) {
+  > & { positionerClassName?: string }) {
   return (
     <ContextMenuPrimitive.Portal>
       <ContextMenuPrimitive.Positioner
-        className="isolate z-50 outline-none"
+        data-slot="context-menu-positioner"
+        className={cn("isolate z-50 outline-none", positionerClassName)}
         align={align}
         alignOffset={alignOffset}
         side={side}

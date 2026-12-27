@@ -13,18 +13,22 @@ function Harness({
   mouseX = Number.POSITIVE_INFINITY,
   instances = [],
   dangerous = false,
+  pinned = false,
   reorder,
   onSelect,
   onNewWindow,
+  onTogglePin,
   onQuit,
 }: {
   label?: string
   mouseX?: number
   instances?: Array<{ id: string; minimized: boolean; focused: boolean }>
   dangerous?: boolean
+  pinned?: boolean
   reorder?: DockItemReorderActions
   onSelect?: () => void
   onNewWindow?: () => void
+  onTogglePin?: () => void
   onQuit?: () => void
 }) {
   const x = useMotionValue(mouseX)
@@ -43,9 +47,11 @@ function Harness({
           mouseX={x}
           instances={instances}
           dangerous={dangerous}
+          pinned={pinned}
           reorder={reorder}
           onSelect={onSelect}
           onNewWindow={onNewWindow}
+          onTogglePin={onTogglePin}
           onQuit={onQuit}
         />
       </div>
@@ -108,6 +114,8 @@ describe("DockItem", () => {
     expect(
       container.querySelector('[data-window-indicator="minimized"]')
     ).toBeInTheDocument()
+    fireEvent.contextMenu(button)
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument()
   })
 
   it("magnifies based on pointer distance and resets on infinity", async () => {
@@ -129,11 +137,19 @@ describe("DockItem", () => {
     await user.click(screen.getByRole("button", { name: "Clear pointer" }))
   })
 
-  it("invokes context menu actions for new window and quit", async () => {
+  it("invokes context menu actions for new window, pin toggle, and quit", async () => {
     const user = userEvent.setup()
     const onNewWindow = vi.fn()
+    const onTogglePin = vi.fn()
     const onQuit = vi.fn()
-    render(<Harness onNewWindow={onNewWindow} onQuit={onQuit} />)
+    render(
+      <Harness
+        instances={[{ id: "a", minimized: false, focused: true }]}
+        onNewWindow={onNewWindow}
+        onTogglePin={onTogglePin}
+        onQuit={onQuit}
+      />
+    )
     const button = screen.getByRole("button", { name: "Finder" })
 
     fireEvent.contextMenu(button)
@@ -143,8 +159,42 @@ describe("DockItem", () => {
     expect(onNewWindow).toHaveBeenCalledTimes(1)
 
     fireEvent.contextMenu(button)
-    await user.click(await screen.findByRole("menuitem", { name: "Quit" }))
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Pin to Dock" })
+    )
+    expect(onTogglePin).toHaveBeenCalledTimes(1)
+
+    fireEvent.contextMenu(button)
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Quit Window" })
+    )
     expect(onQuit).toHaveBeenCalledTimes(1)
+  })
+
+  it("shows unpin for pinned apps and hides quit without instances", async () => {
+    const user = userEvent.setup()
+    const onTogglePin = vi.fn()
+    render(
+      <Harness
+        pinned
+        onNewWindow={vi.fn()}
+        onTogglePin={onTogglePin}
+        onQuit={vi.fn()}
+      />
+    )
+    const button = screen.getByRole("button", { name: "Finder" })
+
+    fireEvent.contextMenu(button)
+    expect(
+      await screen.findByRole("menuitem", { name: "New Window" })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("menuitem", { name: "Quit Window" })
+    ).not.toBeInTheDocument()
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Unpin from Dock" })
+    )
+    expect(onTogglePin).toHaveBeenCalledTimes(1)
   })
 
   it("exposes reorder menu actions with boundary and reset disabled states", async () => {
@@ -161,7 +211,13 @@ describe("DockItem", () => {
       onResetOrder,
     }
     const { rerender } = render(
-      <Harness reorder={reorder} onNewWindow={vi.fn()} onQuit={vi.fn()} />
+      <Harness
+        pinned
+        reorder={reorder}
+        onNewWindow={vi.fn()}
+        onTogglePin={vi.fn()}
+        onQuit={vi.fn()}
+      />
     )
     const button = screen.getByRole("button", { name: "Finder" })
 
@@ -179,6 +235,7 @@ describe("DockItem", () => {
 
     rerender(
       <Harness
+        pinned
         reorder={{
           ...reorder,
           canMoveLeft: true,
@@ -186,6 +243,7 @@ describe("DockItem", () => {
           canReset: true,
         }}
         onNewWindow={vi.fn()}
+        onTogglePin={vi.fn()}
         onQuit={vi.fn()}
       />
     )

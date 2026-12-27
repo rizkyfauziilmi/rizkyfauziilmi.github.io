@@ -16,18 +16,19 @@ export type AppDefinition = {
   id: AppId
   label: string
   instanceMode: WindowInstanceMode
-  showInDock: boolean
+  /** Whether the app is pinned to the dock by default. */
+  pinToDock: boolean
   /** When true, the app window is gated behind an active Wi-Fi connection. */
   needWifi: boolean
 }
 
-/** App catalog, default window titles, and dock visibility. */
+/** App catalog, default window titles, and default dock pinning. */
 export const APPS: AppDefinition[] = [
   {
     id: "finder",
     label: "Finder",
     instanceMode: "multiple",
-    showInDock: true,
+    pinToDock: true,
     needWifi: false,
     // TODO: file explorer for portfolio sections; folders open projects, experience, and skills.
   },
@@ -35,49 +36,49 @@ export const APPS: AppDefinition[] = [
     id: "browser",
     label: "Browser",
     instanceMode: "multiple",
-    showInDock: true,
+    pinToDock: true,
     needWifi: true,
   },
   {
     id: "code",
     label: "Code",
     instanceMode: "multiple",
-    showInDock: true,
+    pinToDock: true,
     needWifi: false,
   },
   {
     id: "terminal",
     label: "Terminal",
     instanceMode: "multiple",
-    showInDock: true,
+    pinToDock: true,
     needWifi: false,
   },
   {
     id: "library",
     label: "Library",
     instanceMode: "multiple",
-    showInDock: true,
+    pinToDock: false,
     needWifi: true,
   },
   {
     id: "mail",
     label: "Mail",
     instanceMode: "multiple",
-    showInDock: true,
+    pinToDock: true,
     needWifi: false,
   },
   {
     id: "music",
     label: "Music",
     instanceMode: "multiple",
-    showInDock: true,
+    pinToDock: false,
     needWifi: true,
   },
   {
     id: "settings",
     label: "Settings",
     instanceMode: "single",
-    showInDock: false,
+    pinToDock: false,
     needWifi: false,
   },
 ]
@@ -86,6 +87,3 @@ export const APPS: AppDefinition[] = [
 export function getAppDefinition(appId: AppId): AppDefinition | undefined {
   return APPS.find((app) => app.id === appId)
 }
-
-/** Apps rendered as items in the desktop dock. */
-export const DOCK_APPS: AppDefinition[] = APPS.filter((app) => app.showInDock)

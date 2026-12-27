@@ -8,13 +8,12 @@ import { useDockStore } from "@/store/dock"
 import { useWindowStore } from "@/store/windows"
 
 const defaultLabels = [
+  "Applications",
   "Browser",
   "Finder",
   "Terminal",
   "Code",
   "Mail",
-  "Music",
-  "Library",
   "Trash",
 ]
 
@@ -42,7 +41,7 @@ describe("Dock", () => {
     }
   })
 
-  it("renders every app and toggles its window minimized and focused", async () => {
+  it("renders pinned apps and toggles its window minimized and focused", async () => {
     const user = userEvent.setup()
     render(<Dock />)
 
@@ -53,9 +52,11 @@ describe("Dock", () => {
         .getAllByRole("button")
         .map((button) => button.getAttribute("aria-label"))
     ).toEqual(defaultLabels)
-    expect(
-      screen.queryByRole("button", { name: "Settings" })
-    ).not.toBeInTheDocument()
+    for (const hidden of ["Music", "Library", "Settings"]) {
+      expect(
+        screen.queryByRole("button", { name: hidden })
+      ).not.toBeInTheDocument()
+    }
 
     const finder = screen.getByRole("button", { name: "Finder" })
     await user.click(finder)
@@ -84,7 +85,9 @@ describe("Dock", () => {
     expect(windows()).toHaveLength(2)
 
     fireEvent.contextMenu(finder)
-    await user.click(await screen.findByRole("menuitem", { name: "Quit" }))
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Quit Window" })
+    )
     expect(windows()).toHaveLength(0)
   })
 
@@ -107,13 +110,12 @@ describe("Dock", () => {
     ).toHaveAttribute("aria-disabled", "true")
     await user.click(screen.getByRole("menuitem", { name: "Move Left" }))
     expect(labels()).toEqual([
+      "Applications",
       "Finder",
       "Browser",
       "Terminal",
       "Code",
       "Mail",
-      "Music",
-      "Library",
       "Trash",
     ])
     expect(useDockStore.getState().order).toEqual([
@@ -122,11 +124,9 @@ describe("Dock", () => {
       "terminal",
       "code",
       "mail",
-      "music",
-      "library",
     ])
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Finder moved to position 1 of 7"
+      "Finder moved to position 1 of 5"
     )
 
     fireEvent.contextMenu(screen.getByRole("button", { name: "Finder" }))
@@ -136,15 +136,24 @@ describe("Dock", () => {
     await user.click(screen.getByRole("menuitem", { name: "Move Right" }))
     expect(labels()).toEqual(defaultLabels)
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Finder moved to position 2 of 7"
+      "Finder moved to position 2 of 5"
     )
 
     fireEvent.contextMenu(screen.getByRole("button", { name: "Finder" }))
     await user.click(
       await screen.findByRole("menuitem", { name: "Move Right" })
     )
+    expect(labels()).toEqual([
+      "Applications",
+      "Browser",
+      "Terminal",
+      "Finder",
+      "Code",
+      "Mail",
+      "Trash",
+    ])
 
-    fireEvent.contextMenu(screen.getByRole("button", { name: "Library" }))
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Mail" }))
     expect(
       await screen.findByRole("menuitem", { name: "Move Right" })
     ).toHaveAttribute("aria-disabled", "true")
@@ -161,6 +170,167 @@ describe("Dock", () => {
       container.querySelector(
         '[data-dock-app="finder"] [data-window-indicator="focused"]'
       )
+    ).toBeInTheDocument()
+  })
+
+  it("shows running unpinned apps before Trash and hides them when closed", async () => {
+    const user = userEvent.setup()
+    render(<Dock />)
+    const list = screen.getByRole("list", { name: "Dock" })
+    const labels = () =>
+      within(list)
+        .getAllByRole("button")
+        .map((button) => button.getAttribute("aria-label"))
+    const appIds = () =>
+      Array.from(list.querySelectorAll("[data-dock-app]")).map((item) =>
+        item.getAttribute("data-dock-app")
+      )
+
+    expect(labels()).toEqual(defaultLabels)
+
+    act(() => {
+      useWindowStore.getState().openWindow("library")
+      useWindowStore.getState().openWindow("music")
+      useWindowStore.getState().openWindow("settings")
+    })
+    expect(labels()).toEqual([
+      "Applications",
+      "Browser",
+      "Finder",
+      "Terminal",
+      "Code",
+      "Mail",
+      "Library",
+      "Music",
+      "Settings",
+      "Trash",
+    ])
+    expect(appIds()).toEqual([
+      ...DEFAULT_DOCK_ORDER,
+      "library",
+      "music",
+      "settings",
+    ])
+
+    await user.click(screen.getByRole("button", { name: "Settings" }))
+    expect(windows().find((win) => win.appId === "settings")?.minimized).toBe(
+      true
+    )
+    expect(screen.getByRole("button", { name: "Settings" })).toBeInTheDocument()
+
+    act(() => {
+      useWindowStore.getState().quitApp("settings")
+      useWindowStore.getState().quitApp("music")
+      useWindowStore.getState().quitApp("library")
+    })
+    expect(labels()).toEqual(defaultLabels)
+  })
+
+  it("reorders running unpinned apps from the context menu", async () => {
+    const user = userEvent.setup()
+    render(<Dock />)
+    act(() => {
+      useWindowStore.getState().openWindow("music")
+      useWindowStore.getState().openWindow("settings")
+    })
+
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Settings" }))
+    expect(
+      await screen.findByRole("menuitem", { name: "Move Left" })
+    ).not.toHaveAttribute("aria-disabled", "true")
+    expect(
+      screen.getByRole("menuitem", { name: "Move Right" })
+    ).toHaveAttribute("aria-disabled", "true")
+    await user.click(screen.getByRole("menuitem", { name: "Move Left" }))
+
+    expect(useDockStore.getState().unpinnedOrder).toEqual([
+      "library",
+      "settings",
+      "music",
+    ])
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Settings moved to position 1 of 2"
+    )
+    const list = screen.getByRole("list", { name: "Dock" })
+    expect(
+      within(list)
+        .getAllByRole("button")
+        .map((button) => button.getAttribute("aria-label"))
+        .slice(-4)
+    ).toEqual(["Mail", "Settings", "Music", "Trash"])
+  })
+
+  it("pins and unpins apps from the dock context menu", async () => {
+    const user = userEvent.setup()
+    render(<Dock />)
+    act(() => useWindowStore.getState().openWindow("settings"))
+
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Settings" }))
+    expect(
+      await screen.findByRole("menuitem", { name: "Quit Window" })
+    ).toBeInTheDocument()
+    expect(screen.getByRole("menuitem", { name: "Move Left" })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    )
+    await user.click(screen.getByRole("menuitem", { name: "Pin to Dock" }))
+    expect(useDockStore.getState().order).toEqual([
+      ...DEFAULT_DOCK_ORDER,
+      "settings",
+    ])
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Settings pinned to position 6 of 6"
+    )
+
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Settings" }))
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Unpin from Dock" })
+    )
+    expect(useDockStore.getState().order).toEqual(DEFAULT_DOCK_ORDER)
+    expect(screen.getByRole("status")).toHaveTextContent("Settings unpinned")
+    expect(screen.getByRole("button", { name: "Settings" })).toBeInTheDocument()
+  })
+
+  it("opens the applications drawer, pins from it, and launches apps", async () => {
+    const user = userEvent.setup()
+    render(<Dock />)
+    const dock = screen.getByRole("list", { name: "Dock" })
+
+    await user.click(screen.getByRole("button", { name: "Applications" }))
+    const dialog = await screen.findByRole("dialog", { name: "Applications" })
+    const drawerList = within(dialog).getByRole("listbox", {
+      name: "Applications",
+    })
+    fireEvent.contextMenu(
+      within(drawerList).getByRole("option", { name: "Settings" })
+    )
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Pin to Dock" })
+    )
+    expect(useDockStore.getState().order).toEqual([
+      ...DEFAULT_DOCK_ORDER,
+      "settings",
+    ])
+    expect(
+      screen.queryByRole("dialog", { name: "Applications" })
+    ).not.toBeInTheDocument()
+    expect(
+      within(dock).getByRole("button", { name: "Settings" })
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Applications" }))
+    const reopened = await screen.findByRole("dialog", {
+      name: "Applications",
+    })
+    await user.click(within(reopened).getByRole("option", { name: "Music" }))
+    expect(
+      screen.queryByRole("dialog", { name: "Applications" })
+    ).not.toBeInTheDocument()
+    expect(
+      Object.values(useWindowStore.getState().windows).map((win) => win.appId)
+    ).toEqual(["music"])
+    expect(
+      within(dock).getByRole("button", { name: "Music" })
     ).toBeInTheDocument()
   })
 
@@ -184,7 +354,7 @@ describe("Dock", () => {
       screen
         .getByRole("list", { name: "Dock" })
         .querySelectorAll("[data-dock-app]")
-    ).toHaveLength(7)
+    ).toHaveLength(5)
   })
 
   it("tracks pointer movement and resets proximity when leaving", () => {
