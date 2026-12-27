@@ -39,7 +39,7 @@ describe("AboutPage", () => {
       screen.getByRole("heading", { name: "Licenses & credits" })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("button", { name: /Runtime libraries.*31 direct/ })
+      screen.getByRole("button", { name: /Runtime libraries.*35 direct/ })
     ).toBeInTheDocument()
     expect(
       screen.getByRole("button", { name: /Development libraries.*20 direct/ })
