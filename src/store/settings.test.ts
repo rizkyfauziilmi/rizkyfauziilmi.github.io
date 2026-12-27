@@ -170,6 +170,104 @@ describe("useSettingsStore", () => {
     })
   })
 
+  it("normalizes persisted device settings and rejects corrupt values", async () => {
+    window.localStorage.setItem(
+      "settings",
+      JSON.stringify({
+        state: {
+          wifi: "yes",
+          bluetooth: true,
+          airplane: 0,
+          nightLight: true,
+          caffeine: "no",
+          wifiNetworkId: "unknown-network",
+          unlockedWifiIds: ["quiz-master", "quiz-master", "unknown", 42],
+          wifiAutoConnect: "yes",
+          lastWifiNetworkId: 42,
+          volume: "loud",
+          brightness: null,
+          nightLightStrength: "bright",
+          nightLightTemperature: "warm",
+          nightLightSchedule: "bogus",
+          nightLightScheduleStart: "25:00",
+          nightLightScheduleEnd: "05:30",
+          solarLocation: { latitude: 200, longitude: 10 },
+        },
+        version: 1,
+      })
+    )
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState()).toMatchObject({
+      wifi: true,
+      bluetooth: true,
+      airplane: false,
+      nightLight: true,
+      caffeine: false,
+      wifiNetworkId: null,
+      unlockedWifiIds: ["quiz-master"],
+      wifiAutoConnect: false,
+      lastWifiNetworkId: null,
+      volume: 66,
+      brightness: 100,
+      nightLightStrength: 80,
+      nightLightTemperature: 3500,
+      nightLightSchedule: "manual",
+      nightLightScheduleStart: "19:00",
+      nightLightScheduleEnd: "05:30",
+      solarLocation: null,
+    })
+
+    window.localStorage.setItem(
+      "settings",
+      JSON.stringify({
+        state: {
+          wifiNetworkId: "quiz-master",
+          unlockedWifiIds: "not-an-array",
+          lastWifiNetworkId: "kyranet",
+          volume: 250.6,
+          brightness: -5,
+          nightLightStrength: 999,
+          nightLightTemperature: 9999,
+          nightLightSchedule: "custom",
+          nightLightScheduleStart: "21:30",
+          nightLightScheduleEnd: "05:45",
+          solarLocation: { latitude: 1.5, longitude: 2.5 },
+        },
+        version: 1,
+      })
+    )
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState()).toMatchObject({
+      wifiNetworkId: "quiz-master",
+      unlockedWifiIds: [],
+      lastWifiNetworkId: "kyranet",
+      volume: 100,
+      brightness: 0,
+      nightLightStrength: 100,
+      nightLightTemperature: 6500,
+      nightLightSchedule: "custom",
+      nightLightScheduleStart: "21:30",
+      nightLightScheduleEnd: "05:45",
+      solarLocation: { latitude: 1.5, longitude: 2.5 },
+    })
+
+    window.localStorage.setItem(
+      "settings",
+      JSON.stringify({
+        state: {
+          nightLightSchedule: "sunset-to-sunrise",
+          solarLocation: "bad",
+        },
+        version: 1,
+      })
+    )
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState()).toMatchObject({
+      nightLightSchedule: "sunset-to-sunrise",
+      solarLocation: null,
+    })
+  })
+
   it("migrates the night-light location to the shared solar location", async () => {
     window.localStorage.setItem(
       "settings",
