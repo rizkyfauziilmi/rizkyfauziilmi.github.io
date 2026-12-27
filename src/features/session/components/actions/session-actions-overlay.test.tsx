@@ -163,9 +163,14 @@ describe("SessionActionsOverlay", () => {
       expect(badge).toHaveTextContent("9:00 AM")
 
       act(() => {
+        useClockStore.getState().setShowSeconds(true)
+      })
+      expect(badge).toHaveTextContent("9:00:00 AM")
+
+      act(() => {
         useClockStore.getState().setManualTime(new Date(2026, 0, 1, 21, 30, 0))
       })
-      expect(badge).toHaveTextContent("9:30 PM")
+      expect(badge).toHaveTextContent("9:30:00 PM")
     } finally {
       vi.useRealTimers()
     }

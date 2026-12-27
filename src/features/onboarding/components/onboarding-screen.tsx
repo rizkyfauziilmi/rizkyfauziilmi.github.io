@@ -41,7 +41,7 @@ const STEP_CONTENT: Record<
   },
   "date-time": {
     title: "Date & time",
-    description: "Choose a clock format and how the desktop keeps time.",
+    description: "Choose date and time formats and how the desktop keeps time.",
   },
   wifi: {
     title: "Connect to Wi-Fi",
@@ -79,6 +79,12 @@ export function OnboardingScreen() {
   const [timeFormat, setTimeFormat] = React.useState<TimeFormat>(
     () => useClockStore.getState().timeFormat
   )
+  const [showSeconds, setShowSeconds] = React.useState(
+    () => useClockStore.getState().showSeconds
+  )
+  const [dateFormat, setDateFormat] = React.useState(
+    () => useClockStore.getState().dateFormat
+  )
   const [timeSource, setTimeSource] = React.useState<ClockMode>(
     () => useClockStore.getState().clockMode
   )
@@ -110,6 +116,8 @@ export function OnboardingScreen() {
   const applyDateTimeDraft = (manualTarget: Date | null) => {
     const applied = useClockStore.getState().applyClockPreferences({
       timeFormat,
+      showSeconds,
+      dateFormat,
       clockMode: timeSource,
       manualTarget: manualTarget ?? undefined,
     })
@@ -205,10 +213,14 @@ export function OnboardingScreen() {
           {step === "date-time" ? (
             <OnboardingDateTimeStep
               timeFormat={timeFormat}
+              showSeconds={showSeconds}
+              dateFormat={dateFormat}
               source={timeSource}
               date={manualDate}
               time={manualTime}
               onTimeFormatChange={setTimeFormat}
+              onShowSecondsChange={setShowSeconds}
+              onDateFormatChange={setDateFormat}
               onSourceChange={setTimeSource}
               onDateChange={setManualDate}
               onTimeChange={setManualTime}

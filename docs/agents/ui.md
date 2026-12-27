@@ -4,8 +4,8 @@ Read this before React/UI, styling, design-system, or performance work.
 
 ## shadcn / Base UI Primitives
 
-- `components.json` uses the `base-nova` style over `@base-ui/react`. Add primitives with `pnpm exec shadcn add <component>` (ask before adding dependencies).
-- Use `Button`, `InputGroup`, `Input`, `Textarea`, and existing `src/components/ui/*` primitives for interactive controls instead of styled raw HTML.
+- `components.json` uses the `base-nova` style over `@base-ui/react`. Add primitives with `pnpm exec shadcn add <component>` (ask before adding dependencies). It also registers the `@reui` registry (`https://reui.io/r/{style}/{name}.json`) for components shadcn lacks, such as ReUI `TimePicker` (`src/components/ui/time-picker.tsx`, wrapped by `TimeField`).
+- Use `Button`, `InputGroup`, `Input`, `Textarea`, `Select`, `Switch`, `ToggleGroup`, and existing `src/components/ui/*` primitives for interactive controls instead of styled raw HTML. Use single-select `ToggleGroup`/`ToggleGroupItem` for segmented choices (`TimeFormatPicker`, `TimeSourcePicker`, layout/fit pickers) instead of manual `Toggle` loops, and the shared `ShowSecondsSwitch` for the clock seconds toggle.
 - Use structural/semantic primitives when they fit: `Table*` for tables, `Checkbox` for checkboxes, `Separator` for `<hr>`/dividers, `Label` for labels, `Field`/`FieldDescription`/`FieldError` for form hints/errors, `Tooltip*` for custom hover tooltips, `ScrollArea*` for styled scroll containers, and `Item*`/`Empty*`/`Alert*` for row/empty/notice patterns. Prefer `Card`, `Badge`, `Sidebar`, etc. over hand-rolled `div`/`section`/`aside`/`button` markup with duplicated Tailwind classes.
 - Raw semantic HTML is still fine for layout/content wrappers, semantic landmarks, and integration mount points (terminal mount, motion frames) when it does not duplicate a primitive's styling or behavior.
 - In Markdown/HTML renderers and render-prop components, map semantic tags/controls to primitives while preserving required DOM/test contracts (`Table` still renders a `<table>`, `Checkbox` still exposes its hidden `type="checkbox"` input).

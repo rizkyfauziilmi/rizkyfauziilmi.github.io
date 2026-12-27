@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 
 import { DateTimePicker } from "@/components/date-time-picker"
 
+function getTimeTrigger() {
+  return within(screen.getByRole("group", { name: "Time" })).getByRole("button")
+}
+
 describe("DateTimePicker", () => {
-  it("renders date and time fields, applies errors, and changes time", () => {
+  it("renders date and time fields, applies errors, and changes time", async () => {
     const onDateChange = vi.fn()
     const onTimeChange = vi.fn()
     render(
@@ -20,18 +24,22 @@ describe("DateTimePicker", () => {
     )
 
     const dateButton = screen.getByLabelText("Date")
-    expect(dateButton).toHaveTextContent("Sunday 27 December 2026")
+    expect(dateButton).toHaveTextContent("27 Dec 2026")
     expect(dateButton).toHaveAttribute("aria-invalid", "true")
     expect(dateButton).toHaveAttribute("aria-describedby", "manual-error")
 
-    const hour = screen.getByLabelText("Time hour")
-    expect(hour).toHaveValue("09")
-    expect(screen.getByLabelText("Time period")).toHaveValue("AM")
-    fireEvent.change(hour, { target: { value: "10" } })
+    const timeTrigger = getTimeTrigger()
+    expect(timeTrigger).toHaveTextContent("09:05 AM")
+    expect(timeTrigger).toHaveAttribute("aria-invalid", "true")
+    expect(timeTrigger).toHaveAttribute("aria-describedby", "manual-error")
+
+    fireEvent.click(timeTrigger)
+    const hourList = await screen.findByRole("listbox", { name: "Hour" })
+    fireEvent.click(within(hourList).getByRole("option", { name: "10" }))
     expect(onTimeChange).toHaveBeenCalledWith("10:05")
   })
 
-  it("opens the calendar and updates the selected day", async () => {
+  it("opens the calendar, applies a custom date format, and updates the selected day", async () => {
     const onDateChange = vi.fn()
     render(
       <DateTimePicker
@@ -39,12 +47,15 @@ describe("DateTimePicker", () => {
         date={new Date(2026, 11, 27)}
         time="09:05"
         timeFormat="24h"
+        dateFormat="EEEE, d MMMM yyyy"
         onDateChange={onDateChange}
         onTimeChange={vi.fn()}
       />
     )
 
-    fireEvent.click(screen.getByLabelText("Date"))
+    const dateButton = screen.getByLabelText("Date")
+    expect(dateButton).toHaveTextContent("Sunday, 27 December 2026")
+    fireEvent.click(dateButton)
     expect(await screen.findByText("Choose date")).toBeInTheDocument()
 
     const days = document.querySelectorAll<HTMLButtonElement>(

@@ -43,6 +43,16 @@ export function useTimeFormat() {
   return useClockStore((state) => state.timeFormat)
 }
 
+/** Returns whether clock displays include seconds. */
+export function useShowSeconds() {
+  return useClockStore((state) => state.showSeconds)
+}
+
+/** Returns the active date-fns pattern for calendar date displays. */
+export function useDateFormat() {
+  return useClockStore((state) => state.dateFormat)
+}
+
 /** Returns the shared real-time snapshot without applying manual clock offsets. */
 export function useRealNow(): number {
   return React.useSyncExternalStore(subscribeRealClock, getRealClockSnapshot)

@@ -43,7 +43,7 @@
 - **Desktop shell** — Provides a desktop workspace with wallpaper, top bar, dock with persisted pinned/unpinned drag and context-menu reordering, configurable auto-hide, magnification, and icon size, a searchable Applications `CommandDialog` for every app, and window management that keeps windows above the dock when auto-hide is off, with a global Close All Windows / Reset Dock Order menu on the Applications button.
 - **Control center** — Offers quick controls for network, appearance, audio, power, system status, and a single-instance Settings window.
 - **Theme & OSD** — Supports light, dark, and system themes with night light, brightness, and setting notifications.
-- **Settings** — Opens the single-instance Settings window with a collapsible icon sidebar, Appearance controls (Light/Dark previews, built-in/system wallpapers, OPFS user wallpapers with upload/select/delete, fit modes, and slideshow controls), Dock controls (auto-hide, magnification, icon size, and preference reset), Date & Time controls (12/24-hour format and automatic or manually offset date/time), Display & Sound controls for brightness, Night Light strength/color temperature with live preview and scheduling, system volume, and Music player volume while Music is active, Network controls for Wi-Fi (shared with Control Center), simulated Bluetooth with an empty device state, and Airplane Mode, Power & Session controls for read-only battery status, Caffeine, 5/15/30/60 minute auto-lock, password change with old/new password verification, WebAuthn fingerprint enrollment, and account details with Lock now, and System controls for device details, wallpaper storage summary, and a password/fingerprint-confirmed full site reset that erases all app data and uploaded wallpapers before reloading to first-visit onboarding, and an About page with the app version from `package.json`, published GitHub release notes fetched from the Releases API with loading/empty/error states (notes may lag behind the deployed build until a release is published), the MIT project license, direct runtime and development libraries, and bundled resource credits in collapsible accordion sections.
+- **Settings** — Opens the single-instance Settings window with a collapsible icon sidebar, Appearance controls (Light/Dark previews, built-in/system wallpapers, OPFS user wallpapers with upload/select/delete, fit modes, and slideshow controls), Dock controls (auto-hide, magnification, icon size, and preference reset), Date & Time controls (12/24-hour format, show-seconds switch, preset and validated custom date-fns date formats, and automatic or manually offset date/time), Display & Sound controls for brightness, Night Light strength/color temperature with live preview and scheduling, system volume, and Music player volume while Music is active, Network controls for Wi-Fi (shared with Control Center), simulated Bluetooth with an empty device state, and Airplane Mode, Power & Session controls for read-only battery status, Caffeine, 5/15/30/60 minute auto-lock, password change with old/new password verification, WebAuthn fingerprint enrollment, and account details with Lock now, and System controls for device details, wallpaper storage summary, and a password/fingerprint-confirmed full site reset that erases all app data and uploaded wallpapers before reloading to first-visit onboarding, and an About page with the app version from `package.json`, published GitHub release notes fetched from the Releases API with loading/empty/error states (notes may lag behind the deployed build until a release is published), the MIT project license, direct runtime and development libraries, and bundled resource credits in collapsible accordion sections.
 - **Browser (KSE)** — Simulates a search browser with tabs, project pages, and offline error pages.
 - **Browser extras** — Adds fake latency, an offline Snake game, and playful search actions.
 - **Code** — Provides a virtual editor with file explorer, syntax highlighting, and integrated terminals.
@@ -52,7 +52,7 @@
 - **Library** — Keeps a personal reading journal with search, sorting, and book details, gated behind Wi-Fi with its own offline view.
 - **Music** — Plays global lofi music with live spectrum, queue controls, and system-wide Media Session controls; stays in the tray while offline with disabled playback controls and a signal-lost offline view.
 - **Wi-Fi app gate** — Browser, Library, and Music declare `needWifi` in the app catalog and show their own offline UI when Wi-Fi is off or disconnected; reconnecting restores their state.
-- **Onboarding & session** — Guides first visits through creating a password, choosing a theme, setting date & time format/source, and optionally connecting Wi-Fi, then secures the desktop with a password lock screen, optional WebAuthn fingerprint unlock, password changes, configurable auto-lock, logout, and shutdown.
+- **Onboarding & session** — Guides first visits through creating a password, choosing a theme, setting time/date formats, seconds display, and time source, and optionally connecting Wi-Fi, then secures the desktop with a password lock screen, optional WebAuthn fingerprint unlock, password changes, configurable auto-lock, logout, and shutdown.
 - **Crash isolation** — Isolates feature app, terminal pane, and desktop shell render errors with retry and recovery actions.
 - **Pending** — Plans Finder and mobile support.
 
@@ -89,7 +89,7 @@ Good to know:
 - Coverage thresholds (statements/lines 99%, branches 97.5%, functions 99%) are enforced by `pnpm test:coverage`, `pnpm check`, and CI, excluding shadcn UI primitives and `src/main.tsx`.
 - The bundled Music tracks in `public/music/` are HoliznaCC0 — _Public Domain Lofi_ (CC0); credits also appear in the Music UI and Settings → About.
 
-Add shadcn components with `pnpm exec shadcn add <component>`.
+Add shadcn components with `pnpm exec shadcn add <component>`. `components.json` also registers the `@reui` registry (`https://reui.io/r/{style}/{name}.json`) for components shadcn lacks, such as the ReUI time picker.
 
 ## Project structure
 
@@ -97,9 +97,10 @@ Add shadcn components with `pnpm exec shadcn add <component>`.
 src/
   components/        shared composite components
     theme-provider.tsx    shared ThemeProvider + context
-    time-field.tsx        shared 12/24-hour clock time picker (canonical HH:mm output)
+    date-format-picker.tsx shared preset/custom date-fns format picker with validation + sample
+    time-field.tsx        shared ReUI time picker (12/24-hour display, canonical HH:mm output)
     date-time-picker.tsx  shared calendar + time editor for manual date/time
-    clock-preferences.tsx shared time format and time source selectors
+    clock-preferences.tsx shared time format, show-seconds, and time source selectors
     theme-preview-card.tsx  shared Light/Dark desktop preview card
     app-icon.tsx          shared app-id to Lucide icon mapping
     wifi-signal-icon.tsx  shared Wi-Fi strength icon mapping
@@ -120,7 +121,7 @@ src/
     onboarding/      first-visit password, theme, date & time, and Wi-Fi onboarding flow
     osd/             unified setting-change and Now Playing OSD
     session/         lock, logout, shutdown, auto-lock, session actions host (screens, actions components)
-    settings/        Collapsible Settings sidebar, Appearance page (theme previews, wallpapers, fit, slideshow, upload, delete), Date & Time page (12/24-hour format, automatic/manual date-time), Display & Sound page (brightness, Night Light, volume), Network page (Wi-Fi, Bluetooth, Airplane Mode), Power & Session page (battery, Caffeine, auto-lock, password change, fingerprint unlock, account and Lock now), System page (device, storage summary, password/fingerprint-confirmed full reset), and About page (version, GitHub release notes, MIT license, direct libraries, and resource credits)
+    settings/        Collapsible Settings sidebar, Appearance page (theme previews, wallpapers, fit, slideshow, upload, delete), Date & Time page (12/24-hour format, show-seconds switch, preset/custom date format, automatic/manual date-time), Display & Sound page (brightness, Night Light, volume), Network page (Wi-Fi, Bluetooth, Airplane Mode), Power & Session page (battery, Caffeine, auto-lock, password change, fingerprint unlock, account and Lock now), System page (device, storage summary, password/fingerprint-confirmed full reset), and About page (version, GitHub release notes, MIT license, direct libraries, and resource credits)
     terminal/        lazy xterm.js easter egg
     theme/           night light, brightness
     top-bar/         top bar with status and control-center components (quick settings using the shared Wi-Fi panel)
@@ -140,7 +141,7 @@ src/
     music/           CC0 track catalog, queue, volume, formatting, state, audio engine, Web Audio spectrum analyzer
     session/         password validation/hashing, auth proof verification, profile, session, WebAuthn fingerprint helpers
     skills/          skill data and generated JSON/YAML/Markdown files
-    system/          network, theme, os clock, night light, solar, geolocation, site data reset
+    system/          network, theme, os clock, date-format validation, night light, solar, geolocation, site data reset
     terminal/        terminal shell
     wallpapers/      built-in/system catalog, fit modes, slideshow helpers, persisted state, storage summary, validation, and tracked OPFS storage helpers
     window/          apps, window geometry/layout

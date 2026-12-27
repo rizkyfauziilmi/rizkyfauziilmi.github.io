@@ -24,7 +24,7 @@ describe("OS clock helpers", () => {
         manualOffsetMs: 60_000,
       })
     ).toEqual({
-      timeFormat: "24h",
+      ...DEFAULT_CLOCK_PREFERENCES,
       clockMode: "manual",
       manualOffsetMs: 60_000,
     })
@@ -33,6 +33,57 @@ describe("OS clock helpers", () => {
         timeFormat: "24h",
         clockMode: "automatic",
         manualOffsetMs: 60_000,
+      })
+    ).toEqual(DEFAULT_CLOCK_PREFERENCES)
+  })
+
+  it("normalizes custom date formats and falls back to the default", () => {
+    expect(
+      normalizeClockPreferences({
+        timeFormat: "24h",
+        dateFormat: "  yyyy-MM-dd  ",
+        clockMode: "automatic",
+        manualOffsetMs: 0,
+      })
+    ).toEqual({
+      ...DEFAULT_CLOCK_PREFERENCES,
+      dateFormat: "yyyy-MM-dd",
+    })
+    expect(
+      normalizeClockPreferences({
+        timeFormat: "24h",
+        dateFormat: "YYYY",
+        clockMode: "automatic",
+        manualOffsetMs: 0,
+      })
+    ).toEqual(DEFAULT_CLOCK_PREFERENCES)
+  })
+
+  it("normalizes the show-seconds preference in both clock modes", () => {
+    expect(
+      normalizeClockPreferences({
+        showSeconds: true,
+        clockMode: "automatic",
+      })
+    ).toEqual({ ...DEFAULT_CLOCK_PREFERENCES, showSeconds: true })
+    expect(
+      normalizeClockPreferences({
+        timeFormat: "12h",
+        showSeconds: true,
+        clockMode: "manual",
+        manualOffsetMs: 60_000,
+      })
+    ).toEqual({
+      ...DEFAULT_CLOCK_PREFERENCES,
+      timeFormat: "12h",
+      showSeconds: true,
+      clockMode: "manual",
+      manualOffsetMs: 60_000,
+    })
+    expect(
+      normalizeClockPreferences({
+        showSeconds: "yes",
+        clockMode: "automatic",
       })
     ).toEqual(DEFAULT_CLOCK_PREFERENCES)
   })

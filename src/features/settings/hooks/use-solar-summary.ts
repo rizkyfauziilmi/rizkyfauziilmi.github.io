@@ -1,6 +1,6 @@
 import * as React from "react"
 
-import { useTimeFormat } from "@/hooks/use-clock"
+import { useShowSeconds, useTimeFormat } from "@/hooks/use-clock"
 import type { NightLightLocation } from "@/lib/system/night-light"
 import { formatSolarSummary, getSolarTimes } from "@/lib/system/solar"
 import { getClockNow, useClockStore } from "@/store/clock"
@@ -20,6 +20,7 @@ type SolarSummaryState = {
  */
 export function useSolarSummary(location: NightLightLocation | null) {
   const timeFormat = useTimeFormat()
+  const showSeconds = useShowSeconds()
   const clockMode = useClockStore((state) => state.clockMode)
   const manualOffsetMs = useClockStore((state) => state.manualOffsetMs)
   const [state, setState] = React.useState<SolarSummaryState | null>(null)
@@ -36,7 +37,7 @@ export function useSolarSummary(location: NightLightLocation | null) {
       setState({
         location,
         summary: times
-          ? formatSolarSummary(times, timeFormat)
+          ? formatSolarSummary(times, timeFormat, showSeconds)
           : UNAVAILABLE_SUMMARY,
       })
     }
@@ -44,7 +45,7 @@ export function useSolarSummary(location: NightLightLocation | null) {
     update()
     const interval = window.setInterval(update, SOLAR_SUMMARY_REFRESH_MS)
     return () => window.clearInterval(interval)
-  }, [location, timeFormat, clockMode, manualOffsetMs])
+  }, [location, timeFormat, showSeconds, clockMode, manualOffsetMs])
 
   if (!location || state?.location !== location) return null
   return state.summary

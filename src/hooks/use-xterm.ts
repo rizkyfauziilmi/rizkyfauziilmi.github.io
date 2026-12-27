@@ -18,7 +18,12 @@ import {
   SPECTRUM_TUI_SEEK_STEP_SECONDS,
   SPECTRUM_TUI_VOLUME_STEP,
 } from "@/lib/terminal/spectrum-tui"
-import { getClockNow, getTimeFormat } from "@/store/clock"
+import {
+  getClockNow,
+  getDateFormat,
+  getShowSeconds,
+  getTimeFormat,
+} from "@/store/clock"
 import { useMusicPlaybackStore } from "@/store/music-playback"
 import { useMusicStore } from "@/store/music"
 import { useSettingsStore } from "@/store/settings"
@@ -267,6 +272,8 @@ export function useXterm({
         now: new Date(getClockNow()),
         realNow: new Date(),
         timeFormat: getTimeFormat(),
+        showSeconds: getShowSeconds(),
+        dateFormat: getDateFormat(),
         theme: readActiveTheme(),
       })
       if (!result) return

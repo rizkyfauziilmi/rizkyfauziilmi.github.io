@@ -1,5 +1,12 @@
 // @vitest-environment jsdom
-import { act, render, screen, waitFor } from "@testing-library/react"
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { ThemeProvider } from "@/components/theme-provider"
@@ -249,19 +256,48 @@ describe("OnboardingScreen", () => {
     )
     expect(useClockStore.getState()).toMatchObject({
       timeFormat: "24h",
+      showSeconds: false,
+      dateFormat: "dd MMM yyyy",
       clockMode: "automatic",
       manualOffsetMs: 0,
     })
+    expect(screen.getByLabelText("Custom format")).toHaveValue("dd MMM yyyy")
+    expect(
+      screen.getByRole("switch", { name: "Show seconds" })
+    ).toHaveAttribute("aria-checked", "false")
 
     await user.click(screen.getByRole("button", { name: "12-hour" }))
+    await user.click(screen.getByRole("switch", { name: "Show seconds" }))
     await user.click(screen.getByRole("button", { name: "Manual" }))
-    await user.selectOptions(screen.getByLabelText("Time hour"), "08")
-    await user.selectOptions(screen.getByLabelText("Time minute"), "45")
-    await user.selectOptions(screen.getByLabelText("Time period"), "PM")
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Time" })).getByRole("button")
+    )
+    const hourList = await screen.findByRole("listbox", { name: "Hour" })
+    fireEvent.click(within(hourList).getByRole("option", { name: "08" }))
+    fireEvent.click(
+      within(screen.getByRole("listbox", { name: "Minute" })).getByRole(
+        "option",
+        { name: "45" }
+      )
+    )
+    fireEvent.click(
+      within(screen.getByRole("listbox", { name: "AM/PM" })).getByRole(
+        "option",
+        { name: "PM" }
+      )
+    )
+    fireEvent.click(screen.getByRole("button", { name: "OK" }))
+    fireEvent.change(screen.getByLabelText("Custom format"), {
+      target: { value: "yyyy-MM-dd" },
+    })
 
-    expect(screen.getByText(/8:45 PM/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/\d{4}-\d{2}-\d{2}, 8:45:00 PM/)
+    ).toBeInTheDocument()
     expect(useClockStore.getState()).toMatchObject({
       timeFormat: "24h",
+      showSeconds: false,
+      dateFormat: "dd MMM yyyy",
       clockMode: "automatic",
       manualOffsetMs: 0,
     })
@@ -276,14 +312,21 @@ describe("OnboardingScreen", () => {
       "aria-pressed",
       "true"
     )
+    expect(
+      screen.getByRole("switch", { name: "Show seconds" })
+    ).toHaveAttribute("aria-checked", "true")
     expect(screen.getByRole("button", { name: "Manual" })).toHaveAttribute(
       "aria-pressed",
       "true"
     )
-    expect(screen.getByLabelText("Time hour")).toHaveValue("08")
-    expect(screen.getByLabelText("Time minute")).toHaveValue("45")
-    expect(screen.getByLabelText("Time period")).toHaveValue("PM")
-    expect(useClockStore.getState().clockMode).toBe("automatic")
+    expect(
+      within(screen.getByRole("group", { name: "Time" })).getByRole("button")
+    ).toHaveTextContent("8:45 PM")
+    expect(screen.getByLabelText("Custom format")).toHaveValue("yyyy-MM-dd")
+    expect(useClockStore.getState()).toMatchObject({
+      dateFormat: "dd MMM yyyy",
+      clockMode: "automatic",
+    })
 
     await user.click(screen.getByRole("button", { name: "Next" }))
 
@@ -293,6 +336,8 @@ describe("OnboardingScreen", () => {
     ).toBeInTheDocument()
     expect(useClockStore.getState()).toMatchObject({
       timeFormat: "12h",
+      showSeconds: true,
+      dateFormat: "yyyy-MM-dd",
       clockMode: "manual",
     })
     const committed = new Date(getClockNow())
@@ -306,6 +351,8 @@ describe("OnboardingScreen", () => {
 
     expect(useClockStore.getState()).toMatchObject({
       timeFormat: "12h",
+      showSeconds: true,
+      dateFormat: "yyyy-MM-dd",
       clockMode: "automatic",
       manualOffsetMs: 0,
     })

@@ -1,121 +1,124 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react"
+import * as React from "react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 
 import { TimeField } from "@/components/time-field"
 import type { TimeFormat } from "@/lib/system/os-clock"
 
-function renderField(
-  value: string,
-  timeFormat: TimeFormat,
-  onChange = vi.fn<(value: string) => void>()
-) {
-  const result = render(
+function StatefulTimeField({
+  initialValue,
+  timeFormat,
+  onChange,
+  disabled = false,
+}: {
+  initialValue: string
+  timeFormat: TimeFormat
+  onChange: (value: string) => void
+  disabled?: boolean
+}) {
+  const [value, setValue] = React.useState(initialValue)
+  return (
     <TimeField
       id="schedule"
       label="Start"
       value={value}
       timeFormat={timeFormat}
-      onChange={onChange}
+      disabled={disabled}
+      onChange={(next) => {
+        setValue(next)
+        onChange(next)
+      }}
       className="custom-class"
       aria-describedby="schedule-help"
     />
   )
-  return { ...result, onChange }
+}
+
+function renderStateful(
+  initialValue: string,
+  timeFormat: TimeFormat,
+  disabled = false
+) {
+  const onChange = vi.fn<(value: string) => void>()
+  render(
+    <StatefulTimeField
+      initialValue={initialValue}
+      timeFormat={timeFormat}
+      onChange={onChange}
+      disabled={disabled}
+    />
+  )
+  return onChange
+}
+
+function getTrigger(label = "Start") {
+  return within(screen.getByRole("group", { name: label })).getByRole("button")
+}
+
+async function openPicker(label = "Start") {
+  fireEvent.click(getTrigger(label))
+  await screen.findByRole("listbox", { name: "Hour" })
+}
+
+function pickColumn(column: string, option: string) {
+  const listbox = screen.getByRole("listbox", { name: column })
+  fireEvent.click(within(listbox).getByRole("option", { name: option }))
 }
 
 describe("TimeField", () => {
-  it("renders 24-hour selects and emits canonical HH:mm values", () => {
-    const { onChange } = renderField("00:05", "24h")
+  it("renders 24-hour picker columns and emits canonical HH:mm values", async () => {
+    const onChange = renderStateful("00:05", "24h")
 
-    const hour = screen.getByLabelText("Start hour")
-    const minute = screen.getByLabelText("Start minute")
-    expect(hour).toHaveValue("00")
-    expect(minute).toHaveValue("05")
-    expect(screen.queryByLabelText("Start period")).not.toBeInTheDocument()
-    expect(hour).toHaveAttribute("aria-describedby", "schedule-help")
+    const trigger = getTrigger("Start")
+    expect(trigger).toHaveTextContent("00:05")
+    expect(trigger).toHaveAttribute("aria-describedby", "schedule-help")
     expect(screen.getByRole("group", { name: "Start" })).toHaveClass(
       "custom-class"
     )
 
-    fireEvent.change(hour, { target: { value: "13" } })
+    await openPicker()
+    expect(
+      screen.queryByRole("listbox", { name: "AM/PM" })
+    ).not.toBeInTheDocument()
+    pickColumn("Hour", "13")
     expect(onChange).toHaveBeenLastCalledWith("13:05")
+    expect(getTrigger("Start")).toHaveTextContent("13:05")
 
-    fireEvent.change(minute, { target: { value: "30" } })
-    expect(onChange).toHaveBeenLastCalledWith("00:30")
+    pickColumn("Minute", "30")
+    expect(onChange).toHaveBeenLastCalledWith("13:30")
+    expect(getTrigger("Start")).toHaveTextContent("13:30")
+
+    fireEvent.click(screen.getByRole("button", { name: "OK" }))
+    expect(
+      screen.queryByRole("listbox", { name: "Hour" })
+    ).not.toBeInTheDocument()
   })
 
-  it("displays 12-hour values with periods and converts changes back to 24-hour", () => {
-    const { onChange, rerender } = renderField("00:15", "12h")
+  it("displays 12-hour values with periods and converts changes back to 24-hour", async () => {
+    const onChange = renderStateful("00:15", "12h")
 
-    const hour = screen.getByLabelText("Start hour")
-    const minute = screen.getByLabelText("Start minute")
-    const period = screen.getByLabelText("Start period")
-    expect(hour).toHaveValue("12")
-    expect(minute).toHaveValue("15")
-    expect(period).toHaveValue("AM")
+    expect(getTrigger("Start")).toHaveTextContent("12:15 AM")
+    await openPicker()
+    expect(screen.getByRole("listbox", { name: "AM/PM" })).toBeInTheDocument()
 
-    fireEvent.change(period, { target: { value: "PM" } })
+    pickColumn("AM/PM", "PM")
     expect(onChange).toHaveBeenLastCalledWith("12:15")
+    expect(getTrigger("Start")).toHaveTextContent("12:15 PM")
 
-    rerender(
-      <TimeField
-        id="schedule"
-        label="Start"
-        value="12:15"
-        timeFormat="12h"
-        onChange={onChange}
-      />
-    )
-    fireEvent.change(screen.getByLabelText("Start hour"), {
-      target: { value: "01" },
-    })
+    pickColumn("Hour", "01")
     expect(onChange).toHaveBeenLastCalledWith("13:15")
+    expect(getTrigger("Start")).toHaveTextContent("1:15 PM")
 
-    rerender(
-      <TimeField
-        id="schedule"
-        label="Start"
-        value="13:15"
-        timeFormat="12h"
-        onChange={onChange}
-      />
-    )
-    fireEvent.change(screen.getByLabelText("Start minute"), {
-      target: { value: "05" },
-    })
+    pickColumn("Minute", "05")
     expect(onChange).toHaveBeenLastCalledWith("13:05")
 
-    rerender(
-      <TimeField
-        id="schedule"
-        label="Start"
-        value="21:30"
-        timeFormat="12h"
-        onChange={onChange}
-      />
-    )
-    expect(screen.getByLabelText("Start hour")).toHaveValue("09")
-    expect(screen.getByLabelText("Start minute")).toHaveValue("30")
-    expect(screen.getByLabelText("Start period")).toHaveValue("PM")
+    pickColumn("Hour", "12")
+    expect(onChange).toHaveBeenLastCalledWith("12:05")
+    expect(getTrigger("Start")).toHaveTextContent("12:05 PM")
 
-    fireEvent.change(screen.getByLabelText("Start hour"), {
-      target: { value: "12" },
-    })
-    expect(onChange).toHaveBeenLastCalledWith("12:30")
-
-    rerender(
-      <TimeField
-        id="schedule"
-        label="Start"
-        value="12:30"
-        timeFormat="12h"
-        onChange={onChange}
-      />
-    )
-    fireEvent.change(screen.getByLabelText("Start period"), {
-      target: { value: "AM" },
-    })
-    expect(onChange).toHaveBeenLastCalledWith("00:30")
+    pickColumn("AM/PM", "AM")
+    expect(onChange).toHaveBeenLastCalledWith("00:05")
+    expect(getTrigger("Start")).toHaveTextContent("12:05 AM")
   })
 
   it("falls back to midnight for malformed values and supports disabled mode", () => {
@@ -130,11 +133,10 @@ describe("TimeField", () => {
       />
     )
 
-    expect(screen.getByLabelText("End hour")).toHaveValue("12")
-    expect(screen.getByLabelText("End minute")).toHaveValue("00")
-    expect(screen.getByLabelText("End period")).toHaveValue("AM")
-    expect(screen.getByLabelText("End hour")).toBeDisabled()
-    expect(screen.getByLabelText("End minute")).toBeDisabled()
-    expect(screen.getByLabelText("End period")).toBeDisabled()
+    const trigger = getTrigger("End")
+    expect(trigger).toHaveTextContent("12:00 AM")
+    expect(trigger).toBeDisabled()
+    fireEvent.click(trigger)
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
   })
 })

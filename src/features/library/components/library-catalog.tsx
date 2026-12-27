@@ -30,7 +30,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group"
-import { Toggle } from "@/components/ui/toggle"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { BookCard } from "@/features/library/components/book-card"
 import type { Book } from "@/lib/library/books"
 import {
@@ -128,32 +128,35 @@ export function LibraryCatalog({
             {books.length === 1 ? "1 book" : `${books.length} books`}
           </span>
           <div className="flex items-center gap-1">
-            <div
-              role="group"
+            <ToggleGroup
               aria-label="Catalog layout"
+              value={[layout]}
+              onValueChange={(values) => {
+                const next = values[0] as LibraryLayout | undefined
+                if (next && next !== layout) onLayoutChange(next)
+              }}
+              spacing={0}
               className="flex items-center gap-0.5"
             >
-              <Toggle
+              <ToggleGroupItem
+                value="grid"
                 size="sm"
-                pressed={layout === "grid"}
-                onPressedChange={() => onLayoutChange("grid")}
                 aria-label="Grid layout"
                 title="Grid layout"
                 className="size-7 min-w-7 rounded-md px-0 text-muted-foreground aria-pressed:text-foreground"
               >
                 <LayoutGrid aria-hidden="true" />
-              </Toggle>
-              <Toggle
+              </ToggleGroupItem>
+              <ToggleGroupItem
+                value="list"
                 size="sm"
-                pressed={layout === "list"}
-                onPressedChange={() => onLayoutChange("list")}
                 aria-label="List layout"
                 title="List layout"
                 className="size-7 min-w-7 rounded-md px-0 text-muted-foreground aria-pressed:text-foreground"
               >
                 <List aria-hidden="true" />
-              </Toggle>
-            </div>
+              </ToggleGroupItem>
+            </ToggleGroup>
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={

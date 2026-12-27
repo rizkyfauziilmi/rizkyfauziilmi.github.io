@@ -248,9 +248,9 @@ describe("terminal shell", () => {
     expect(result.output).toContain("usage: skills")
   })
 
-  it("formats date from the supplied clock", () => {
+  it("formats date from the supplied clock and date format", () => {
     const result = run(createInitialShellState(), "date")
-    expect(result.output).toContain("2026-12-23 12:34:56 UTC")
+    expect(result.output).toContain("23 Dec 2026 12:34:56 UTC")
 
     const twelveHour = handleTerminalInput(
       createInitialShellState(),
@@ -258,11 +258,26 @@ describe("terminal shell", () => {
       {
         now: FIXED_NOW,
         timeFormat: "12h",
+        dateFormat: "yyyy-MM-dd",
         username: TEST_USERNAME,
         theme: "dark",
       }
     )
     expect(twelveHour.output).toContain("2026-12-23 12:34:56 PM UTC")
+
+    const withoutSeconds = handleTerminalInput(
+      createInitialShellState(),
+      "date\r",
+      {
+        now: FIXED_NOW,
+        timeFormat: "24h",
+        showSeconds: false,
+        dateFormat: "yyyy-MM-dd",
+        username: TEST_USERNAME,
+        theme: "dark",
+      }
+    )
+    expect(withoutSeconds.output).toContain("2026-12-23 12:34 UTC")
   })
 
   it("returns effects for theme, open, and exit", () => {

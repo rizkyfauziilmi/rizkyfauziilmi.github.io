@@ -4,7 +4,7 @@ import { CircleAlert, Info } from "lucide-react"
 import { TimeField } from "@/components/time-field"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Switch } from "@/components/ui/switch"
-import { Toggle } from "@/components/ui/toggle"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { NightLightPreview } from "@/features/settings/components/night-light-preview"
 import { SettingSlider } from "@/features/settings/components/setting-slider"
 import { SettingsSection } from "@/features/settings/components/settings-section"
@@ -143,26 +143,29 @@ export function NightLightSettings() {
             Automatically turn Night Light on and off.
           </p>
         </div>
-        <div
-          role="group"
+        <ToggleGroup
           aria-labelledby="night-light-schedule-heading"
-          className="flex flex-wrap gap-1.5"
+          value={[schedule]}
+          onValueChange={(values) => {
+            const next = values[0] as NightLightSchedule | undefined
+            if (next && next !== schedule) handleScheduleChange(next)
+          }}
+          disabled={locating}
+          className="flex-wrap gap-1.5"
         >
           {SCHEDULE_OPTIONS.map((option) => (
-            <Toggle
+            <ToggleGroupItem
               key={option.id}
+              value={option.id}
               variant="outline"
               size="sm"
-              pressed={schedule === option.id}
-              disabled={locating}
-              onPressedChange={() => handleScheduleChange(option.id)}
               aria-label={option.label}
               className="aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
             >
               {option.label}
-            </Toggle>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
 
         {locating ? (
           <p role="status" className="text-xs text-muted-foreground">

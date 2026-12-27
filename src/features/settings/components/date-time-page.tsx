@@ -1,15 +1,27 @@
 import * as React from "react"
 
 import { DateTimePicker } from "@/components/date-time-picker"
+import { DateFormatPicker } from "@/components/date-format-picker"
 import {
+  ShowSecondsSwitch,
   TimeFormatPicker,
   TimeSourcePicker,
 } from "@/components/clock-preferences"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { useClockNow, useTimeFormat } from "@/hooks/use-clock"
-import { formatClockTime, formatTriggerLabel } from "@/lib/common/date"
+import {
+  useClockNow,
+  useDateFormat,
+  useShowSeconds,
+  useTimeFormat,
+} from "@/hooks/use-clock"
+import {
+  formatClockTime,
+  formatDate,
+  formatTriggerLabel,
+} from "@/lib/common/date"
+import { validateDateFormat } from "@/lib/system/date-format"
 import {
   createLocalDateTimeFromDay,
   type ClockMode,
@@ -19,7 +31,10 @@ import { SettingsSection } from "@/features/settings/components/settings-section
 
 function TimeFormatSettings() {
   const timeFormat = useTimeFormat()
+  const showSeconds = useShowSeconds()
+  const dateFormat = useDateFormat()
   const setTimeFormat = useClockStore((state) => state.setTimeFormat)
+  const setShowSeconds = useClockStore((state) => state.setShowSeconds)
   const now = new Date(useClockNow())
 
   return (
@@ -29,15 +44,56 @@ function TimeFormatSettings() {
       description="Choose how clock times appear across the desktop."
     >
       <TimeFormatPicker value={timeFormat} onChange={setTimeFormat} />
+      <ShowSecondsSwitch
+        id="settings-show-seconds"
+        checked={showSeconds}
+        onCheckedChange={setShowSeconds}
+      />
       <p
         aria-live="polite"
         className="text-xs text-muted-foreground tabular-nums"
       >
         Preview:{" "}
         <span className="font-medium text-foreground">
-          {formatTriggerLabel(now, timeFormat)}
-        </span>{" "}
-        · {formatClockTime(now, timeFormat, { seconds: true })}
+          {formatTriggerLabel(now, timeFormat, dateFormat, showSeconds)}
+        </span>
+      </p>
+    </SettingsSection>
+  )
+}
+
+function DateFormatSettings() {
+  const dateFormat = useDateFormat()
+  const setDateFormat = useClockStore((state) => state.setDateFormat)
+  const [draft, setDraft] = React.useState(dateFormat)
+  const now = new Date(useClockNow())
+  const validation = validateDateFormat(draft)
+  const activePattern = validation.valid ? validation.pattern : dateFormat
+
+  return (
+    <SettingsSection
+      id="date-format"
+      title="Date format"
+      description="Pick a preset or enter a custom date-fns pattern for calendar dates."
+    >
+      <DateFormatPicker
+        id="settings-date-format"
+        value={draft}
+        onChange={(next) => {
+          setDraft(next)
+          if (validateDateFormat(next).valid) {
+            setDateFormat(next)
+          }
+        }}
+      />
+      <p
+        aria-live="polite"
+        className="text-xs text-muted-foreground tabular-nums"
+      >
+        Date preview:{" "}
+        <span className="font-medium text-foreground">
+          {formatDate(now, activePattern)}
+        </span>
       </p>
     </SettingsSection>
   )
@@ -56,6 +112,7 @@ function DateTimeSourceSettings() {
   const setAutomaticTime = useClockStore((state) => state.setAutomaticTime)
   const saveManualTime = useClockStore((state) => state.setManualTime)
   const timeFormat = useTimeFormat()
+  const dateFormat = useDateFormat()
   const [initialManual] = React.useState(currentManualDraft)
   const [manualEditorOpen, setManualEditorOpen] = React.useState(
     clockMode === "manual"
@@ -117,6 +174,7 @@ function DateTimeSourceSettings() {
             date={manualDate}
             time={manualTime}
             timeFormat={timeFormat}
+            dateFormat={dateFormat}
             onDateChange={(date) => {
               setManualDate(date)
               setError(null)
@@ -134,7 +192,7 @@ function DateTimeSourceSettings() {
             Selected:{" "}
             <span className="font-medium text-foreground">
               {selectedManualTime
-                ? formatTriggerLabel(selectedManualTime, timeFormat)
+                ? formatTriggerLabel(selectedManualTime, timeFormat, dateFormat)
                 : "Invalid date or time"}
             </span>
           </p>
@@ -165,7 +223,7 @@ function DateTimeSourceSettings() {
   )
 }
 
-/** Settings page for global time format and automatic or manual OS time. */
+/** Settings page for global time/date formats and automatic or manual OS time. */
 export function DateTimePage() {
   return (
     <ScrollArea className="h-full">
@@ -173,12 +231,14 @@ export function DateTimePage() {
         <header className="flex flex-col gap-1">
           <h1 className="cn-font-heading text-lg font-semibold">Date & Time</h1>
           <p className="text-sm text-muted-foreground">
-            Set the clock format and choose where the desktop gets its time.
+            Set the time and date formats and choose where the desktop gets its
+            time.
           </p>
         </header>
 
         <div className="flex flex-col gap-4">
           <TimeFormatSettings />
+          <DateFormatSettings />
           <DateTimeSourceSettings />
         </div>
       </div>

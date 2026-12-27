@@ -69,5 +69,13 @@ describe("solar helpers", () => {
         "12h"
       )
     ).toBe("Sunset 6:45 PM · Sunrise 5:07 AM")
+    const withSeconds = {
+      sunrise: new Date(2026, 0, 1, 5, 7, 9),
+      sunset: new Date(2026, 0, 1, 18, 45, 30),
+    }
+    expect(formatLocalClock(withSeconds.sunset, "24h", true)).toBe("18:45:30")
+    expect(formatSolarSummary(withSeconds, "24h", true)).toBe(
+      "Sunset 18:45:30 · Sunrise 05:07:09"
+    )
   })
 })

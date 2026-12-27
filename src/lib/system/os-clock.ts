@@ -1,3 +1,8 @@
+import {
+  DEFAULT_DATE_FORMAT,
+  normalizeDateFormat,
+} from "@/lib/system/date-format"
+
 export const TIME_FORMATS = ["12h", "24h"] as const
 
 /** Display preference for clock times; stored and computed values stay 24-hour. */
@@ -7,6 +12,10 @@ export type ClockMode = "automatic" | "manual"
 
 export type ClockPreferences = {
   timeFormat: TimeFormat
+  /** Whether clock displays include seconds. */
+  showSeconds: boolean
+  /** Validated date-fns pattern for calendar date displays. */
+  dateFormat: string
   clockMode: ClockMode
   /** Constant offset added to the browser clock while manual mode is active. */
   manualOffsetMs: number
@@ -14,6 +23,8 @@ export type ClockPreferences = {
 
 export const DEFAULT_CLOCK_PREFERENCES: ClockPreferences = {
   timeFormat: "24h",
+  showSeconds: false,
+  dateFormat: DEFAULT_DATE_FORMAT,
   clockMode: "automatic",
   manualOffsetMs: 0,
 }
@@ -41,14 +52,27 @@ export function normalizeClockPreferences(value: unknown): ClockPreferences {
   const timeFormat = isTimeFormat(raw.timeFormat)
     ? raw.timeFormat
     : DEFAULT_CLOCK_PREFERENCES.timeFormat
+  const showSeconds =
+    typeof raw.showSeconds === "boolean"
+      ? raw.showSeconds
+      : DEFAULT_CLOCK_PREFERENCES.showSeconds
+  const dateFormat = normalizeDateFormat(raw.dateFormat)
   if (raw.clockMode === "manual" && isValidOffset(raw.manualOffsetMs)) {
     return {
       timeFormat,
+      showSeconds,
+      dateFormat,
       clockMode: "manual",
       manualOffsetMs: raw.manualOffsetMs,
     }
   }
-  return { timeFormat, clockMode: "automatic", manualOffsetMs: 0 }
+  return {
+    timeFormat,
+    showSeconds,
+    dateFormat,
+    clockMode: "automatic",
+    manualOffsetMs: 0,
+  }
 }
 
 /** Resolves the simulated OS wall clock from browser time and preferences. */

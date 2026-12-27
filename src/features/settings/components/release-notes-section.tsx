@@ -27,6 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { SettingsSection } from "@/features/settings/components/settings-section"
 import { useGithubReleases } from "@/features/settings/hooks/use-github-releases"
+import { useDateFormat } from "@/hooks/use-clock"
 import { APP_VERSION } from "@/lib/app-info"
 import { formatReleaseDate } from "@/lib/common/date"
 import {
@@ -58,6 +59,7 @@ function ReleaseNotesSkeleton() {
 }
 
 function ReleaseList({ releases }: { releases: GithubRelease[] }) {
+  const dateFormat = useDateFormat()
   return (
     <div className="flex flex-col gap-3">
       <Accordion
@@ -66,7 +68,7 @@ function ReleaseList({ releases }: { releases: GithubRelease[] }) {
       >
         {releases.map((release, index) => {
           const date = release.publishedAt
-            ? formatReleaseDate(release.publishedAt)
+            ? formatReleaseDate(release.publishedAt, dateFormat)
             : ""
           return (
             <AccordionItem key={release.id} value={release.id}>

@@ -324,7 +324,7 @@ describe("LibraryCatalog", () => {
   it("switches between grid and list catalog layouts", async () => {
     const user = userEvent.setup()
     const onLayoutChange = vi.fn()
-    render(
+    const { rerender } = render(
       <LibraryCatalog
         shelf="all"
         books={READING_BOOKS}
@@ -348,7 +348,27 @@ describe("LibraryCatalog", () => {
     await user.click(list)
     expect(onLayoutChange).toHaveBeenLastCalledWith("list")
 
-    await user.click(grid)
+    rerender(
+      <LibraryCatalog
+        shelf="all"
+        books={READING_BOOKS}
+        stats={stats}
+        query=""
+        sort="added"
+        layout="list"
+        selectedId={firstBook.id}
+        onQueryChange={noop}
+        onSortChange={noop}
+        onLayoutChange={onLayoutChange}
+        onSelect={noop}
+      />
+    )
+    expect(screen.getByRole("button", { name: "List layout" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
+
+    await user.click(screen.getByRole("button", { name: "Grid layout" }))
     expect(onLayoutChange).toHaveBeenLastCalledWith("grid")
   })
 

@@ -1,6 +1,4 @@
-import { format } from "date-fns"
-
-import { formatClockTime } from "@/lib/common/date"
+import { formatClockTime, formatDate } from "@/lib/common/date"
 import type { AppId } from "@/lib/window/apps"
 import { WORKSPACE_FILES } from "@/lib/code/workspace"
 import { SKILL_FILES, SKILL_FILE_BY_PATH } from "@/lib/skills/files"
@@ -53,6 +51,8 @@ export type TerminalInputContext = {
   /** Real elapsed-time instant used by uptime measurements. */
   realNow?: Date
   timeFormat?: TimeFormat
+  showSeconds?: boolean
+  dateFormat?: string
   username: string
   theme: ResolvedTheme
   startedAt?: Date
@@ -841,11 +841,12 @@ function runCommand(
         now.getUTCMinutes(),
         now.getUTCSeconds()
       )
-      const formatted = `${format(utcWallClock, "yyyy-MM-dd")} ${formatClockTime(
+      const formatted = `${formatDate(
         utcWallClock,
-        context.timeFormat ?? "24h",
-        { seconds: true }
-      )} UTC`
+        context.dateFormat
+      )} ${formatClockTime(utcWallClock, context.timeFormat ?? "24h", {
+        seconds: context.showSeconds ?? true,
+      })} UTC`
       return result([formatted])
     }
     case "echo":

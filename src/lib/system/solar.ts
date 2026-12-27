@@ -41,14 +41,19 @@ export function getSolarTimes(
 }
 
 /** Formats a local clock time in the selected display format. */
-export function formatLocalClock(date: Date, timeFormat: TimeFormat = "24h") {
-  return formatClockTime(date, timeFormat)
+export function formatLocalClock(
+  date: Date,
+  timeFormat: TimeFormat = "24h",
+  showSeconds = false
+) {
+  return formatClockTime(date, timeFormat, { seconds: showSeconds })
 }
 
 /** Formats a daily solar window for display in Settings. */
 export function formatSolarSummary(
   times: SolarTimes,
-  timeFormat: TimeFormat = "24h"
+  timeFormat: TimeFormat = "24h",
+  showSeconds = false
 ) {
-  return `Sunset ${formatLocalClock(times.sunset, timeFormat)} · Sunrise ${formatLocalClock(times.sunrise, timeFormat)}`
+  return `Sunset ${formatLocalClock(times.sunset, timeFormat, showSeconds)} · Sunrise ${formatLocalClock(times.sunrise, timeFormat, showSeconds)}`
 }

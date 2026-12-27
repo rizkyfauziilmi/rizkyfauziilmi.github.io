@@ -43,10 +43,13 @@ function ThemeFilterBadge({
       variant="outline"
       interactive
       render={
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="auto"
           aria-label={`Filter by theme ${theme}`}
           title={`Filter by theme ${theme}`}
+          className="h-5 gap-1 rounded-4xl px-2 py-0.5 text-xs font-medium"
         />
       }
       onClick={() => onNavigate(getThemeFilterUrl(theme))}

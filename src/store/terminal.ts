@@ -29,6 +29,8 @@ export type TerminalProcessContext = {
   now?: Date
   realNow?: Date
   timeFormat?: TimeFormat
+  showSeconds?: boolean
+  dateFormat?: string
   theme: ResolvedTheme
 }
 
@@ -157,6 +159,8 @@ export const useTerminalStore = create<TerminalStore>()(
           now: context.now,
           realNow: context.realNow,
           timeFormat: context.timeFormat,
+          showSeconds: context.showSeconds,
+          dateFormat: context.dateFormat,
           username: session.username,
           theme: context.theme,
           startedAt: new Date(session.startedAt),

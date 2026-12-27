@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { act, render, screen } from "@testing-library/react"
 
-import { useClockNow, useRealNow, useTimeFormat } from "@/hooks/use-clock"
+import {
+  useClockNow,
+  useDateFormat,
+  useRealNow,
+  useShowSeconds,
+  useTimeFormat,
+} from "@/hooks/use-clock"
 import { useCountdown } from "@/hooks/use-countdown"
 import { formatClockTime } from "@/lib/common/date"
 import { useClockStore } from "@/store/clock"
@@ -9,9 +15,12 @@ import { useClockStore } from "@/store/clock"
 function ClockProbe() {
   const now = useClockNow()
   const format = useTimeFormat()
+  const showSeconds = useShowSeconds()
+  const dateFormat = useDateFormat()
   return (
     <p data-testid="clock">
-      {now}|{format}|{formatClockTime(new Date(now), format, { seconds: true })}
+      {now}|{format}|{String(showSeconds)}|{dateFormat}|{" "}
+      {formatClockTime(new Date(now), format, { seconds: showSeconds })}
     </p>
   )
 }
@@ -42,7 +51,7 @@ describe("shared OS clock hooks", () => {
     )
 
     expect(screen.getByTestId("clock")).toHaveTextContent(
-      `${start}|24h|09:05:07`
+      `${start}|24h|false|dd MMM yyyy| 09:05`
     )
     expect(screen.getByTestId("countdown")).toHaveTextContent("5000")
     expect(vi.getTimerCount()).toBe(1)
@@ -51,7 +60,13 @@ describe("shared OS clock hooks", () => {
       vi.advanceTimersByTime(1_000)
     })
     expect(screen.getByTestId("clock")).toHaveTextContent(
-      `${start + 1_000}|24h|09:05:08`
+      `${start + 1_000}|24h|false|dd MMM yyyy| 09:05`
+    )
+    act(() => {
+      useClockStore.getState().setShowSeconds(true)
+    })
+    expect(screen.getByTestId("clock")).toHaveTextContent(
+      `${start + 1_000}|24h|true|dd MMM yyyy| 09:05:08`
     )
     expect(screen.getByTestId("countdown")).toHaveTextContent("4000")
 
@@ -75,16 +90,18 @@ describe("shared OS clock hooks", () => {
 
     act(() => {
       useClockStore.getState().setTimeFormat("12h")
+      useClockStore.getState().setShowSeconds(true)
+      useClockStore.getState().setDateFormat("yyyy-MM-dd")
     })
     expect(screen.getByTestId("clock")).toHaveTextContent(
-      `${start}|12h|9:05:07 AM`
+      `${start}|12h|true|yyyy-MM-dd| 9:05:07 AM`
     )
 
     act(() => {
       useClockStore.getState().setManualTime(target)
     })
     expect(screen.getByTestId("clock")).toHaveTextContent(
-      `${target.getTime()}|12h|3:30:00 PM`
+      `${target.getTime()}|12h|true|yyyy-MM-dd| 3:30:00 PM`
     )
     expect(screen.getByTestId("real")).toHaveTextContent(String(start))
     expect(screen.getByTestId("countdown")).toHaveTextContent("5000")
@@ -93,7 +110,7 @@ describe("shared OS clock hooks", () => {
       vi.advanceTimersByTime(1_000)
     })
     expect(screen.getByTestId("clock")).toHaveTextContent(
-      `${target.getTime() + 1_000}|12h|3:30:01 PM`
+      `${target.getTime() + 1_000}|12h|true|yyyy-MM-dd| 3:30:01 PM`
     )
     expect(screen.getByTestId("real")).toHaveTextContent(String(start + 1_000))
     expect(screen.getByTestId("countdown")).toHaveTextContent("4000")
@@ -102,7 +119,7 @@ describe("shared OS clock hooks", () => {
       useClockStore.getState().setAutomaticTime()
     })
     expect(screen.getByTestId("clock")).toHaveTextContent(
-      `${start + 1_000}|12h|9:05:08 AM`
+      `${start + 1_000}|12h|true|yyyy-MM-dd| 9:05:08 AM`
     )
     expect(screen.getByTestId("countdown")).toHaveTextContent("4000")
   })

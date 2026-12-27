@@ -1,7 +1,12 @@
 import * as React from "react"
 import { CalendarDays, Clock } from "lucide-react"
 
-import { useClockNow, useTimeFormat } from "@/hooks/use-clock"
+import {
+  useClockNow,
+  useDateFormat,
+  useShowSeconds,
+  useTimeFormat,
+} from "@/hooks/use-clock"
 
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
@@ -28,8 +33,8 @@ import {
 } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
 import {
+  formatClockTime,
   formatSelectedDate,
-  formatTime,
   formatTriggerLabel,
   formatWeekdayName,
 } from "@/lib/common/date"
@@ -37,6 +42,8 @@ import {
 /** Calendar popover with a live clock and selectable date. */
 export function CalendarMenu() {
   const timeFormat = useTimeFormat()
+  const showSeconds = useShowSeconds()
+  const dateFormat = useDateFormat()
   const now = new Date(useClockNow())
   const today = now
   const dayKey = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`
@@ -45,10 +52,17 @@ export function CalendarMenu() {
   )
   const selectedDay = selected === undefined ? today : (selected ?? undefined)
 
-  const currentTime = formatTime(now, timeFormat)
-  const triggerLabel = formatTriggerLabel(now, timeFormat)
+  const currentTime = formatClockTime(now, timeFormat, {
+    seconds: showSeconds,
+  })
+  const triggerLabel = formatTriggerLabel(
+    now,
+    timeFormat,
+    dateFormat,
+    showSeconds
+  )
   const selectedLabel = selectedDay
-    ? formatSelectedDate(selectedDay)
+    ? formatSelectedDate(selectedDay, dateFormat)
     : "No date selected"
 
   return (

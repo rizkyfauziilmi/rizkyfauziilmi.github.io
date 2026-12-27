@@ -11,6 +11,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { formatSelectedDate } from "@/lib/common/date"
+import { DEFAULT_DATE_FORMAT } from "@/lib/system/date-format"
 import type { TimeFormat } from "@/lib/system/os-clock"
 
 type DateTimePickerProps = {
@@ -20,6 +21,7 @@ type DateTimePickerProps = {
   /** Canonical 24-hour `HH:mm` time. */
   time: string
   timeFormat: TimeFormat
+  dateFormat?: string
   onDateChange: (date: Date) => void
   onTimeChange: (time: string) => void
   disabled?: boolean
@@ -35,6 +37,7 @@ export function DateTimePicker({
   date,
   time,
   timeFormat,
+  dateFormat = DEFAULT_DATE_FORMAT,
   onDateChange,
   onTimeChange,
   disabled = false,
@@ -63,7 +66,9 @@ export function DateTimePicker({
             }
           >
             <CalendarDays aria-hidden="true" />
-            <span className="truncate">{formatSelectedDate(date)}</span>
+            <span className="truncate">
+              {formatSelectedDate(date, dateFormat)}
+            </span>
           </PopoverTrigger>
           <PopoverContent align="start" className="w-auto p-0">
             <PopoverTitle className="sr-only">Choose date</PopoverTitle>
@@ -86,6 +91,7 @@ export function DateTimePicker({
         value={time}
         timeFormat={timeFormat}
         disabled={disabled}
+        invalid={Boolean(error)}
         onChange={onTimeChange}
         aria-describedby={errorId}
       />
