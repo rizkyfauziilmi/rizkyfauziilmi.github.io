@@ -7,6 +7,7 @@ import {
   toggleConfirmation,
 } from "@/features/session/components/actions/session-actions-overlay"
 import { MACHINE, USER } from "@/lib/session/profile"
+import { useClockStore } from "@/store/clock"
 
 function renderOverlay(
   open: boolean,
@@ -38,7 +39,9 @@ describe("SessionActionsOverlay", () => {
     expect(
       screen.getByText(new RegExp(`${USER.username}@${MACHINE.hostname}`))
     ).toBeInTheDocument()
-    expect(screen.getByText(/\d{1,2}:\d{2} (AM|PM)/)).toBeInTheDocument()
+    expect(
+      screen.getByText(new RegExp(`${USER.username}@${MACHINE.hostname}`))
+    ).toHaveTextContent(/\d{2}:\d{2}/)
     expect(screen.getByRole("button", { name: "Lock" })).toBeInTheDocument()
     expect(screen.getByText("Secure session")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Logout" })).toBeInTheDocument()
@@ -144,13 +147,39 @@ describe("SessionActionsOverlay", () => {
     input.remove()
   })
 
+  it("renders chosen 12-hour format and manual clock changes immediately", () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date("2026-01-01T09:00:00"))
+      renderOverlay(true)
+      const badge = screen.getByText(
+        new RegExp(`${USER.username}@${MACHINE.hostname}`)
+      )
+      expect(badge).toHaveTextContent("09:00")
+
+      act(() => {
+        useClockStore.getState().setTimeFormat("12h")
+      })
+      expect(badge).toHaveTextContent("9:00 AM")
+
+      act(() => {
+        useClockStore.getState().setManualTime(new Date(2026, 0, 1, 21, 30, 0))
+      })
+      expect(badge).toHaveTextContent("9:30 PM")
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("confirms shutdown with the s shortcut and ticks the clock", () => {
     vi.useFakeTimers()
     try {
       vi.setSystemTime(new Date("2026-01-01T09:00:00"))
       const onShutdown = vi.fn()
       renderOverlay(true, { onShutdown })
-      expect(screen.getByText(/9:00 AM/)).toBeInTheDocument()
+      expect(
+        screen.getByText(new RegExp(`${USER.username}@${MACHINE.hostname}`))
+      ).toHaveTextContent("09:00")
 
       fireEvent.keyDown(window, { key: "S" })
       expect(onShutdown).not.toHaveBeenCalled()
@@ -167,7 +196,9 @@ describe("SessionActionsOverlay", () => {
         vi.setSystemTime(new Date("2026-01-01T09:01:00"))
         vi.advanceTimersByTime(1000)
       })
-      expect(screen.getByText(/9:0[01] AM/)).toBeInTheDocument()
+      expect(
+        screen.getByText(new RegExp(`${USER.username}@${MACHINE.hostname}`))
+      ).toHaveTextContent(/09:0[01]/)
     } finally {
       vi.useRealTimers()
     }

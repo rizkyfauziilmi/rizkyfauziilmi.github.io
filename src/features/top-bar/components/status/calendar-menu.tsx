@@ -1,7 +1,7 @@
 import * as React from "react"
 import { CalendarDays, Clock } from "lucide-react"
 
-import { useClockNow } from "@/hooks/use-countdown"
+import { useClockNow, useTimeFormat } from "@/hooks/use-clock"
 
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
@@ -36,14 +36,19 @@ import {
 
 /** Calendar popover with a live clock and selectable date. */
 export function CalendarMenu() {
-  const [today] = React.useState(() => new Date())
+  const timeFormat = useTimeFormat()
   const now = new Date(useClockNow())
-  const [selected, setSelected] = React.useState<Date | undefined>(today)
+  const today = now
+  const dayKey = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`
+  const [selected, setSelected] = React.useState<Date | null | undefined>(
+    undefined
+  )
+  const selectedDay = selected === undefined ? today : (selected ?? undefined)
 
-  const currentTime = formatTime(now)
-  const triggerLabel = formatTriggerLabel(now)
-  const selectedLabel = selected
-    ? formatSelectedDate(selected)
+  const currentTime = formatTime(now, timeFormat)
+  const triggerLabel = formatTriggerLabel(now, timeFormat)
+  const selectedLabel = selectedDay
+    ? formatSelectedDate(selectedDay)
     : "No date selected"
 
   return (
@@ -88,9 +93,10 @@ export function CalendarMenu() {
 
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_1px_200px]">
               <Calendar
+                key={dayKey}
                 mode="single"
-                selected={selected}
-                onSelect={setSelected}
+                selected={selectedDay}
+                onSelect={(date) => setSelected(date ?? null)}
                 defaultMonth={today}
                 showOutsideDays
                 variant="accent"

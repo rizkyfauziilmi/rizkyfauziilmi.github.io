@@ -1,8 +1,12 @@
+import { format } from "date-fns"
+
+import { formatClockTime } from "@/lib/common/date"
 import type { AppId } from "@/lib/window/apps"
 import { WORKSPACE_FILES } from "@/lib/code/workspace"
 import { SKILL_FILES, SKILL_FILE_BY_PATH } from "@/lib/skills/files"
 import { SKILL_CATEGORIES, type SkillCategory } from "@/lib/skills/skills"
 import { MACHINE, USER } from "@/lib/session/profile"
+import type { TimeFormat } from "@/lib/system/os-clock"
 import type { ResolvedTheme, Theme } from "@/lib/system/theme"
 
 const RESET = "\x1b[0m"
@@ -44,7 +48,11 @@ export type TerminalShellState = {
 
 /** Ambient values injected so shell commands stay deterministic and testable. */
 export type TerminalInputContext = {
+  /** Simulated OS wall-clock instant used by `date` and other clock output. */
   now?: Date
+  /** Real elapsed-time instant used by uptime measurements. */
+  realNow?: Date
+  timeFormat?: TimeFormat
   username: string
   theme: ResolvedTheme
   startedAt?: Date
@@ -147,8 +155,9 @@ function buildNeofetchInfo(
 /** Renders the ASCII logo and system info side by side. */
 function buildNeofetch(username: string, context: TerminalInputContext) {
   const now = context.now ?? new Date()
+  const elapsedNow = context.realNow ?? now
   const logoLines = NEOFETCH_LOGO.map((line) => cyan(line))
-  const infoLines = buildNeofetchInfo(username, context, now)
+  const infoLines = buildNeofetchInfo(username, context, elapsedNow)
   const rowCount = Math.max(logoLines.length, infoLines.length)
   // Blank logo padding keeps info aligned when info outlasts the logo rows.
   const blankLogo = " ".repeat(NEOFETCH_LOGO_WIDTH + NEOFETCH_COLUMN_GAP.length)
@@ -822,7 +831,21 @@ function runCommand(
       return result([MACHINE.paths.home])
     case "date": {
       const now = context.now ?? new Date()
-      const formatted = `${now.toISOString().replace("T", " ").slice(0, 19)} UTC`
+      // Render the UTC fields through local formatters so UTC stays stable
+      // while the time format follows the OS preference.
+      const utcWallClock = new Date(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate(),
+        now.getUTCHours(),
+        now.getUTCMinutes(),
+        now.getUTCSeconds()
+      )
+      const formatted = `${format(utcWallClock, "yyyy-MM-dd")} ${formatClockTime(
+        utcWallClock,
+        context.timeFormat ?? "24h",
+        { seconds: true }
+      )} UTC`
       return result([formatted])
     }
     case "echo":

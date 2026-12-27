@@ -1,6 +1,7 @@
 import { create } from "zustand"
 import { persist, type PersistStorage } from "zustand/middleware"
 
+import type { TimeFormat } from "@/lib/system/os-clock"
 import type { ResolvedTheme } from "@/lib/system/theme"
 import {
   appendTranscript,
@@ -26,6 +27,8 @@ export type TerminalSession = {
 /** Runtime values that are not persisted with the terminal session. */
 export type TerminalProcessContext = {
   now?: Date
+  realNow?: Date
+  timeFormat?: TimeFormat
   theme: ResolvedTheme
 }
 
@@ -152,6 +155,8 @@ export const useTerminalStore = create<TerminalStore>()(
         }
         const result = handleTerminalInput(session.shell, data, {
           now: context.now,
+          realNow: context.realNow,
+          timeFormat: context.timeFormat,
           username: session.username,
           theme: context.theme,
           startedAt: new Date(session.startedAt),

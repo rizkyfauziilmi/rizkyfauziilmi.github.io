@@ -3,6 +3,7 @@ import * as React from "react"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { AboutPage } from "@/features/settings/components/about-page"
 import { AppearancePage } from "@/features/settings/components/appearance-page"
+import { DateTimePage } from "@/features/settings/components/date-time-page"
 import { DisplaySoundPage } from "@/features/settings/components/display-sound-page"
 import { DockPage } from "@/features/settings/components/dock-page"
 import { NetworkPage } from "@/features/settings/components/network-page"
@@ -20,6 +21,7 @@ const SETTINGS_PAGES: Record<
   appearance: AppearancePage,
   dock: DockPage,
   "display-sound": DisplaySoundPage,
+  "date-time": DateTimePage,
   network: NetworkPage,
   "power-session": PowerSessionPage,
   about: AboutPage,

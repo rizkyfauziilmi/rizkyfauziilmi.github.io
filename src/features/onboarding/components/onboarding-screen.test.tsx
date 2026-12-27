@@ -12,6 +12,7 @@ import {
 } from "@/lib/session/password"
 import type { UserWallpaper } from "@/lib/wallpapers/catalog"
 import { useAuthStore } from "@/store/auth"
+import { getClockNow, useClockStore } from "@/store/clock"
 import { useSessionStore } from "@/store/session"
 import { useSettingsStore } from "@/store/settings"
 import { useWallpapersStore } from "@/store/wallpapers"
@@ -78,6 +79,7 @@ async function advanceToWifi(
 ) {
   await fillPasswordStep(user, password)
   await user.click(screen.getByRole("button", { name: "Next" }))
+  await user.click(screen.getByRole("button", { name: "Next" }))
 }
 
 describe("OnboardingScreen", () => {
@@ -98,7 +100,7 @@ describe("OnboardingScreen", () => {
   it("renders the onboarding card over the wallpaper and turns Wi-Fi off on mount", async () => {
     renderOnboarding()
 
-    expect(screen.getByText("Step 1 of 3")).toBeInTheDocument()
+    expect(screen.getByText("Step 1 of 4")).toBeInTheDocument()
     expect(
       screen.getByRole("heading", { name: "Create your password" })
     ).toBeInTheDocument()
@@ -169,7 +171,7 @@ describe("OnboardingScreen", () => {
     await user.type(screen.getByLabelText("Confirm password"), "rizky0806")
     await user.click(screen.getByRole("button", { name: "Next" }))
 
-    expect(screen.getByText("Step 2 of 3")).toBeInTheDocument()
+    expect(screen.getByText("Step 2 of 4")).toBeInTheDocument()
     expect(
       screen.getByRole("heading", { name: "Choose your theme" })
     ).toBeInTheDocument()
@@ -199,7 +201,12 @@ describe("OnboardingScreen", () => {
     expect(document.documentElement).toHaveClass("dark")
 
     await user.click(screen.getByRole("button", { name: "Next" }))
-    expect(screen.getByText("Step 3 of 3")).toBeInTheDocument()
+    expect(screen.getByText("Step 3 of 4")).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Date & time" })
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Next" }))
+    expect(screen.getByText("Step 4 of 4")).toBeInTheDocument()
     expect(
       screen.getByRole("heading", { name: "Connect to Wi-Fi" })
     ).toBeInTheDocument()
@@ -219,6 +226,92 @@ describe("OnboardingScreen", () => {
       wifiNetworkId: null,
     })
     expect(window.localStorage.getItem("theme")).toBe("dark")
+  })
+
+  it("keeps date and time choices as a draft until Next and commits them atomically", async () => {
+    const user = userEvent.setup()
+    renderOnboarding()
+
+    await fillPasswordStep(user)
+    await user.click(screen.getByRole("button", { name: "Next" }))
+
+    expect(screen.getByText("Step 3 of 4")).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Date & time" })
+    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "24-hour" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
+    expect(screen.getByRole("button", { name: "Automatic" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
+    expect(useClockStore.getState()).toMatchObject({
+      timeFormat: "24h",
+      clockMode: "automatic",
+      manualOffsetMs: 0,
+    })
+
+    await user.click(screen.getByRole("button", { name: "12-hour" }))
+    await user.click(screen.getByRole("button", { name: "Manual" }))
+    await user.selectOptions(screen.getByLabelText("Time hour"), "08")
+    await user.selectOptions(screen.getByLabelText("Time minute"), "45")
+    await user.selectOptions(screen.getByLabelText("Time period"), "PM")
+
+    expect(screen.getByText(/8:45 PM/)).toBeInTheDocument()
+    expect(useClockStore.getState()).toMatchObject({
+      timeFormat: "24h",
+      clockMode: "automatic",
+      manualOffsetMs: 0,
+    })
+
+    await user.click(screen.getByRole("button", { name: "Back" }))
+    expect(
+      screen.getByRole("heading", { name: "Choose your theme" })
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Next" }))
+
+    expect(screen.getByRole("button", { name: "12-hour" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
+    expect(screen.getByRole("button", { name: "Manual" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
+    expect(screen.getByLabelText("Time hour")).toHaveValue("08")
+    expect(screen.getByLabelText("Time minute")).toHaveValue("45")
+    expect(screen.getByLabelText("Time period")).toHaveValue("PM")
+    expect(useClockStore.getState().clockMode).toBe("automatic")
+
+    await user.click(screen.getByRole("button", { name: "Next" }))
+
+    expect(screen.getByText("Step 4 of 4")).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Connect to Wi-Fi" })
+    ).toBeInTheDocument()
+    expect(useClockStore.getState()).toMatchObject({
+      timeFormat: "12h",
+      clockMode: "manual",
+    })
+    const committed = new Date(getClockNow())
+    expect(committed.getHours()).toBe(20)
+    expect(committed.getMinutes()).toBe(45)
+
+    await user.click(screen.getByRole("button", { name: "Back" }))
+    expect(screen.getByText("Step 3 of 4")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Automatic" }))
+    await user.click(screen.getByRole("button", { name: "Next" }))
+
+    expect(useClockStore.getState()).toMatchObject({
+      timeFormat: "12h",
+      clockMode: "automatic",
+      manualOffsetMs: 0,
+    })
+    expect(
+      screen.getByRole("heading", { name: "Connect to Wi-Fi" })
+    ).toBeInTheDocument()
   })
 
   it("connects Wi-Fi and keeps it when finishing setup", async () => {
@@ -280,7 +373,9 @@ describe("OnboardingScreen", () => {
 
     await user.click(screen.getByRole("button", { name: "Back" }))
     await user.click(screen.getByRole("button", { name: "Back" }))
+    await user.click(screen.getByRole("button", { name: "Back" }))
     await fillPasswordStep(user, "rizky0806")
+    await user.click(screen.getByRole("button", { name: "Next" }))
     await user.click(screen.getByRole("button", { name: "Next" }))
     await user.click(screen.getByRole("button", { name: "Finish setup" }))
 
@@ -350,7 +445,7 @@ describe("OnboardingScreen", () => {
     const first = renderOnboarding()
     const user = userEvent.setup()
     await fillPasswordStep(user, "rizky0806")
-    expect(screen.getByText("Step 2 of 3")).toBeInTheDocument()
+    expect(screen.getByText("Step 2 of 4")).toBeInTheDocument()
     expect(
       first.container.querySelector('[data-slot="skeleton"]')
     ).not.toBeNull()
@@ -375,7 +470,7 @@ describe("OnboardingScreen", () => {
         callsBefore
       )
     )
-    expect(screen.getByText("Step 2 of 3")).toBeInTheDocument()
+    expect(screen.getByText("Step 2 of 4")).toBeInTheDocument()
     second.unmount()
   })
 })

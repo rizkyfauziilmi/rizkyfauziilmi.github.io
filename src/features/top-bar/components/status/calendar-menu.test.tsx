@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 
 import { CalendarMenu } from "@/features/top-bar/components/status/calendar-menu"
+import { useClockStore } from "@/store/clock"
 
 describe("CalendarMenu", () => {
   beforeEach(() => {
@@ -39,6 +40,31 @@ describe("CalendarMenu", () => {
 
     unmount()
     expect(clearInterval).toHaveBeenCalled()
+  })
+
+  it("follows format and manual clock changes immediately", async () => {
+    render(<CalendarMenu />)
+    const trigger = screen.getByRole("button", { name: "Open calendar" })
+
+    expect(trigger).toHaveTextContent("24 Dec, 09:05")
+
+    act(() => {
+      useClockStore.getState().setTimeFormat("12h")
+    })
+    expect(trigger).toHaveTextContent("24 Dec, 9:05 AM")
+
+    act(() => {
+      useClockStore.getState().setManualTime(new Date(2026, 11, 25, 14, 30, 0))
+    })
+    expect(trigger).toHaveTextContent("25 Dec, 2:30 PM")
+
+    fireEvent.click(trigger)
+    await act(async () => {
+      vi.advanceTimersByTime(100)
+    })
+
+    expect(screen.getByText("2:30:00 PM")).toBeInTheDocument()
+    expect(screen.getByText("Friday 25 December 2026")).toBeInTheDocument()
   })
 
   it("clears the selected date when the active day is clicked", async () => {

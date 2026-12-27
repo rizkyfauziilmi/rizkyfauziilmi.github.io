@@ -1,15 +1,15 @@
 import * as React from "react"
 import { CircleAlert, Info } from "lucide-react"
 
+import { TimeField } from "@/components/time-field"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Toggle } from "@/components/ui/toggle"
 import { NightLightPreview } from "@/features/settings/components/night-light-preview"
 import { SettingSlider } from "@/features/settings/components/setting-slider"
 import { SettingsSection } from "@/features/settings/components/settings-section"
 import { useSolarSummary } from "@/features/settings/hooks/use-solar-summary"
+import { useTimeFormat } from "@/hooks/use-clock"
 import {
   LOCATION_PERMISSION_MESSAGE,
   requestCurrentLocation,
@@ -64,6 +64,7 @@ export function NightLightSettings() {
   const [locating, setLocating] = React.useState(false)
   const [locationError, setLocationError] = React.useState<string | null>(null)
   const requestIdRef = React.useRef(0)
+  const timeFormat = useTimeFormat()
   const solarSummary = useSolarSummary(location)
   const customScheduleValid = isCustomScheduleValid(scheduleStart, scheduleEnd)
 
@@ -194,24 +195,20 @@ export function NightLightSettings() {
         {schedule === "custom" ? (
           <div className="flex flex-col gap-2">
             <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="night-light-schedule-start">Start</Label>
-                <Input
-                  id="night-light-schedule-start"
-                  type="time"
-                  value={scheduleStart}
-                  onChange={(event) => setScheduleStart(event.target.value)}
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="night-light-schedule-end">End</Label>
-                <Input
-                  id="night-light-schedule-end"
-                  type="time"
-                  value={scheduleEnd}
-                  onChange={(event) => setScheduleEnd(event.target.value)}
-                />
-              </div>
+              <TimeField
+                id="night-light-schedule-start"
+                label="Start"
+                value={scheduleStart}
+                timeFormat={timeFormat}
+                onChange={setScheduleStart}
+              />
+              <TimeField
+                id="night-light-schedule-end"
+                label="End"
+                value={scheduleEnd}
+                timeFormat={timeFormat}
+                onChange={setScheduleEnd}
+              />
             </div>
             {customScheduleValid ? (
               <p className="text-xs text-muted-foreground">

@@ -251,6 +251,18 @@ describe("terminal shell", () => {
   it("formats date from the supplied clock", () => {
     const result = run(createInitialShellState(), "date")
     expect(result.output).toContain("2026-12-23 12:34:56 UTC")
+
+    const twelveHour = handleTerminalInput(
+      createInitialShellState(),
+      "date\r",
+      {
+        now: FIXED_NOW,
+        timeFormat: "12h",
+        username: TEST_USERNAME,
+        theme: "dark",
+      }
+    )
+    expect(twelveHour.output).toContain("2026-12-23 12:34:56 PM UTC")
   })
 
   it("returns effects for theme, open, and exit", () => {
@@ -533,6 +545,22 @@ describe("terminal shell", () => {
       "tail",
     ])
     expect(tokenizeTerminalInput('echo "open')).toEqual(["echo", "open"])
+  })
+
+  it("keeps neofetch uptime on real time when the OS clock is offset", () => {
+    const startedAt = new Date("2026-12-23T12:32:51.000Z")
+    const result = handleTerminalInput(
+      createInitialShellState(),
+      "neofetch\r",
+      {
+        now: new Date("2028-01-01T00:00:00.000Z"),
+        realNow: FIXED_NOW,
+        username: TEST_USERNAME,
+        theme: "dark",
+        startedAt,
+      }
+    )
+    expect(stripAnsi(result.output)).toContain("Uptime: 2m 5s")
   })
 
   it("reports zero uptime when no start time is supplied", () => {

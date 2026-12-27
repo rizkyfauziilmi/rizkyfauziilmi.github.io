@@ -1,7 +1,9 @@
 import * as React from "react"
 
+import { useTimeFormat } from "@/hooks/use-clock"
 import type { NightLightLocation } from "@/lib/system/night-light"
 import { formatSolarSummary, getSolarTimes } from "@/lib/system/solar"
+import { getClockNow, useClockStore } from "@/store/clock"
 
 const SOLAR_SUMMARY_REFRESH_MS = 60_000
 const UNAVAILABLE_SUMMARY =
@@ -17,6 +19,9 @@ type SolarSummaryState = {
  * refreshing once a minute so it rolls over at midnight while mounted.
  */
 export function useSolarSummary(location: NightLightLocation | null) {
+  const timeFormat = useTimeFormat()
+  const clockMode = useClockStore((state) => state.clockMode)
+  const manualOffsetMs = useClockStore((state) => state.manualOffsetMs)
   const [state, setState] = React.useState<SolarSummaryState | null>(null)
 
   React.useEffect(() => {
@@ -24,20 +29,22 @@ export function useSolarSummary(location: NightLightLocation | null) {
 
     const update = () => {
       const times = getSolarTimes(
-        new Date(),
+        new Date(getClockNow()),
         location.latitude,
         location.longitude
       )
       setState({
         location,
-        summary: times ? formatSolarSummary(times) : UNAVAILABLE_SUMMARY,
+        summary: times
+          ? formatSolarSummary(times, timeFormat)
+          : UNAVAILABLE_SUMMARY,
       })
     }
 
     update()
     const interval = window.setInterval(update, SOLAR_SUMMARY_REFRESH_MS)
     return () => window.clearInterval(interval)
-  }, [location])
+  }, [location, timeFormat, clockMode, manualOffsetMs])
 
   if (!location || state?.location !== location) return null
   return state.summary

@@ -60,7 +60,7 @@ describe("DesktopLayout", () => {
     useAuthStore.setState({ passwordHash: null, onboarded: false })
     renderShell()
 
-    expect(screen.getByText("Step 1 of 3")).toBeInTheDocument()
+    expect(screen.getByText("Step 1 of 4")).toBeInTheDocument()
     expect(
       screen.getByRole("heading", { name: "Create your password" })
     ).toBeInTheDocument()
