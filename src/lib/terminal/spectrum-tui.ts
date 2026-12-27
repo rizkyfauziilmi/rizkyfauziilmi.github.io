@@ -1,3 +1,6 @@
+import sliceAnsi from "slice-ansi"
+import stringWidth from "string-width"
+
 import type { RepeatMode } from "@/lib/music/queue"
 import { SPECTRUM_RANGE_LABEL } from "@/lib/music/spectrum"
 import { SPECTRUM_BASELINE } from "@/lib/music/spectrum-meter"
@@ -77,8 +80,9 @@ function clampLevel(value: number): number {
 
 function truncate(text: string, width: number): string {
   if (width <= 0) return ""
-  if (text.length <= width) return text
-  return `${text.slice(0, Math.max(0, width - 1))}…`
+  if (stringWidth(text) <= width) return text
+  if (width === 1) return "…"
+  return `${sliceAnsi(text, 0, width - 1)}…`
 }
 
 function styledPair(
@@ -89,9 +93,12 @@ function styledPair(
   rightTone: string
 ): string {
   const rightText = truncate(right, cols)
-  const reserve = rightText.length > 0 ? rightText.length + 1 : 0
+  const rightWidth = stringWidth(rightText)
+  const reserve = rightWidth > 0 ? rightWidth + 1 : 0
   const leftText = truncate(left, Math.max(0, cols - reserve))
-  const gap = " ".repeat(cols - leftText.length - rightText.length)
+  const gap = " ".repeat(
+    Math.max(0, cols - stringWidth(leftText) - stringWidth(rightText))
+  )
   return `${tone(leftTone, leftText)}${gap}${tone(rightTone, rightText)}`
 }
 
@@ -124,9 +131,41 @@ const KEY_ACTIONS = new Map<string, SpectrumTuiAction>([
   ["S", "toggle-shuffle"],
 ])
 
-/** Maps raw xterm input chunks to a spectrum TUI action. */
+const ESCAPE_KEYS = [...KEY_ACTIONS.keys()]
+  .filter((key) => key.length > 1)
+  .sort((a, b) => b.length - a.length)
+const SINGLE_KEYS = new Map(
+  [...KEY_ACTIONS].filter(([key]) => key.length === 1)
+)
+
+/**
+ * Maps a raw xterm input chunk to every recognized action in order. Escape
+ * sequences are matched first; a chunk containing unknown input yields none.
+ */
+export function parseSpectrumTuiInputs(data: string): SpectrumTuiAction[] {
+  if (!data) return []
+  const actions: SpectrumTuiAction[] = []
+  let index = 0
+  while (index < data.length) {
+    const rest = data.slice(index)
+    const escape = ESCAPE_KEYS.find((key) => rest.startsWith(key))
+    if (escape) {
+      actions.push(KEY_ACTIONS.get(escape)!)
+      index += escape.length
+      continue
+    }
+    const action = SINGLE_KEYS.get(data[index])
+    if (!action) return []
+    actions.push(action)
+    index += 1
+  }
+  return actions
+}
+
+/** Maps a single raw xterm input chunk to a spectrum TUI action. */
 export function parseSpectrumTuiInput(data: string): SpectrumTuiAction | null {
-  return KEY_ACTIONS.get(data) ?? null
+  const actions = parseSpectrumTuiInputs(data)
+  return actions.length > 0 ? actions[actions.length - 1] : null
 }
 
 /** Whether a raw xterm input chunk should close the spectrum TUI. */
@@ -136,8 +175,9 @@ export function isSpectrumTuiExitKey(data: string): boolean {
 
 function centerText(text: string, cols: number): string {
   const clipped = truncate(text, cols)
-  const left = Math.floor((cols - clipped.length) / 2)
-  return `${" ".repeat(left)}${clipped}${" ".repeat(cols - clipped.length - left)}`
+  const clippedWidth = stringWidth(clipped)
+  const left = Math.max(0, Math.floor((cols - clippedWidth) / 2))
+  return `${" ".repeat(left)}${clipped}${" ".repeat(Math.max(0, cols - clippedWidth - left))}`
 }
 
 function renderTooSmall(cols: number, rows: number): string[] {
@@ -192,7 +232,7 @@ function renderChartRow(
     cells.push(cell)
   }
   const content = cells.join(" ")
-  const used = content.length
+  const used = stringWidth(content)
   const left = Math.max(0, Math.floor((cols - used) / 2))
   const right = Math.max(0, cols - left - used)
   return `${" ".repeat(left)}${tone(

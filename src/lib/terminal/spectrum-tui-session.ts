@@ -18,7 +18,7 @@ import {
 } from "@/lib/music/spectrum-meter"
 import { spectrumGainScale } from "@/lib/music/volume"
 import {
-  parseSpectrumTuiInput,
+  parseSpectrumTuiInputs,
   renderSpectrumTui,
   renderSpectrumTuiFrame,
   SPECTRUM_TUI_ENTER,
@@ -124,21 +124,22 @@ export class SpectrumTuiSession {
   /** Handles raw terminal input while the TUI is active. */
   handleInput(data: string): void {
     if (!this.active) return
-    const action = parseSpectrumTuiInput(data)
-    if (!action) return
-    if (action === "exit") {
-      this.exit()
-      return
+    for (const action of parseSpectrumTuiInputs(data)) {
+      if (!this.active) return
+      if (action === "exit") {
+        this.exit()
+        return
+      }
+      if (
+        !this.options.getMusic().wifiConnected &&
+        OFFLINE_BLOCKED_CONTROLS.has(action)
+      ) {
+        this.notice = SPECTRUM_TUI_OFFLINE_MESSAGE
+        this.queueRender()
+        continue
+      }
+      this.options.onControl(action)
     }
-    if (
-      !this.options.getMusic().wifiConnected &&
-      OFFLINE_BLOCKED_CONTROLS.has(action)
-    ) {
-      this.notice = SPECTRUM_TUI_OFFLINE_MESSAGE
-      this.queueRender()
-      return
-    }
-    this.options.onControl(action)
   }
 
   /** Reflows bars and repaints after the xterm viewport changes size. */

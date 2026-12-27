@@ -480,6 +480,14 @@ describe("terminal shell", () => {
     expect(result.output).toContain("README")
     state = result.state
 
+    result = run(state, "cat README.md")
+    expect(result.output).toContain("Rizky Fauzi Ilmi")
+    state = result.state
+
+    result = run(state, "cat profile.ts")
+    expect(result.output).toContain("Software Engineer")
+    state = result.state
+
     result = run(state, "ls nope")
     expect(result.output).toContain("cannot access 'nope'")
     state = result.state

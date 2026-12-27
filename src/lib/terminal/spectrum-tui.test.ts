@@ -1,7 +1,10 @@
+import stringWidth from "string-width"
+
 import { SPECTRUM_BASELINE } from "@/lib/music/spectrum-meter"
 import {
   isSpectrumTuiExitKey,
   parseSpectrumTuiInput,
+  parseSpectrumTuiInputs,
   renderSpectrumTui,
   renderSpectrumTuiFrame,
   SPECTRUM_TUI_MIN_COLS,
@@ -73,12 +76,49 @@ describe("spectrum TUI", () => {
     }
   })
 
+  it("maps every recognized key in a combined input chunk", () => {
+    expect(parseSpectrumTuiInputs("ns")).toEqual(["next", "toggle-shuffle"])
+    expect(parseSpectrumTuiInputs("\x1b[A\x1b[B q")).toEqual([
+      "volume-up",
+      "volume-down",
+      "toggle-play",
+      "exit",
+    ])
+    expect(parseSpectrumTuiInputs("quit")).toEqual([])
+    expect(parseSpectrumTuiInputs("\x1b[Zq")).toEqual([])
+    expect(parseSpectrumTuiInput("ns")).toBe("toggle-shuffle")
+    expect(parseSpectrumTuiInput("nq")).toBe("exit")
+    expect(parseSpectrumTuiInputs("")).toEqual([])
+  })
+
   it("sizes bars to fill the terminal width", () => {
     expect(spectrumTuiBarCount(36)).toBe(17)
     expect(spectrumTuiBarCount(80)).toBe(39)
     expect(spectrumTuiBarCount(200)).toBe(99)
     expect(spectrumTuiBarCount(0)).toBe(1)
     expect(spectrumTuiBarCount(1)).toBe(1)
+  })
+
+  it("keeps wide and emoji metadata aligned to terminal columns", () => {
+    const cols = 36
+    const screen = renderSpectrumTui(
+      view({
+        cols,
+        rows: 12,
+        levels: [],
+        trackTitle: "日本語のトラック 🎵 とても長いタイトル",
+        trackArtist: "アーティスト名",
+        timeLabel: "12:34 / 56:78",
+      })
+    )
+    expect(screen).toHaveLength(12)
+    for (const row of screen) {
+      expect(stringWidth(stripAnsi(row))).toBe(cols)
+    }
+    const trackRow = stripAnsi(screen[1])
+    expect(trackRow).toContain("…")
+    expect(trackRow).toContain("12:34 / 56:78")
+    expect(trackRow.startsWith("日本語")).toBe(true)
   })
 
   it("stretches the chart across wide terminals", () => {
@@ -117,6 +157,11 @@ describe("spectrum TUI", () => {
     const tiny = renderSpectrumTui(view({ cols: 4, rows: 1 }))
     expect(tiny).toHaveLength(1)
     expect(visibleWidth(tiny[0])).toBe(4)
+    const singleColumn = renderSpectrumTui(view({ cols: 1, rows: 3 }))
+    expect(singleColumn).toHaveLength(3)
+    for (const row of singleColumn) {
+      expect(visibleWidth(row)).toBe(1)
+    }
   })
 
   it("renders header, track metadata, baseline chart, and footer at full size", () => {
