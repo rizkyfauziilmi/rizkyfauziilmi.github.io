@@ -1,6 +1,8 @@
 import * as React from "react"
 import { CalendarDays, Clock } from "lucide-react"
 
+import { useClockNow } from "@/hooks/use-countdown"
+
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Card, CardContent } from "@/components/ui/card"
@@ -35,13 +37,8 @@ import {
 /** Calendar popover with a live clock and selectable date. */
 export function CalendarMenu() {
   const [today] = React.useState(() => new Date())
-  const [now, setNow] = React.useState(today)
+  const now = new Date(useClockNow())
   const [selected, setSelected] = React.useState<Date | undefined>(today)
-
-  React.useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000)
-    return () => window.clearInterval(id)
-  }, [])
 
   const currentTime = formatTime(now)
   const triggerLabel = formatTriggerLabel(now)

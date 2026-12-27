@@ -37,6 +37,11 @@ function getClockSnapshot() {
   return currentTime
 }
 
+/** Returns the shared wall-clock timestamp in milliseconds. */
+export function useClockNow(): number {
+  return React.useSyncExternalStore(subscribeClock, getClockSnapshot)
+}
+
 /**
  * Returns milliseconds remaining until a target timestamp, updating while
  * mounted. Passing null avoids starting the shared clock timer.
