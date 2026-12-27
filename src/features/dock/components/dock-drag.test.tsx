@@ -147,6 +147,33 @@ describe("Dock drag wiring", () => {
     expect(pointer.get()).toBe(540)
   })
 
+  it("disables and re-enables dock magnification from preferences", () => {
+    const { container } = render(<Dock />)
+    const pointer = reorderMock.pointer!
+    const card = container.querySelector('[data-slot="card"]')!
+
+    fireEvent.mouseMove(card, { clientX: 500 })
+    expect(pointer.get()).toBe(500)
+
+    act(() => useDockStore.getState().setMagnification(false))
+    expect(pointer.get()).toBe(Number.POSITIVE_INFINITY)
+
+    fireEvent.mouseMove(card, { clientX: 540 })
+    expect(pointer.get()).toBe(Number.POSITIVE_INFINITY)
+
+    act(() => {
+      reorderMock.items.get("finder")?.onLayoutAnimationStart?.()
+      reorderMock.items.get("finder")?.onLayoutAnimationComplete?.()
+    })
+    expect(pointer.get()).toBe(Number.POSITIVE_INFINITY)
+
+    act(() => useDockStore.getState().setMagnification(true))
+    expect(pointer.get()).toBe(540)
+
+    fireEvent.mouseMove(card, { clientX: 560 })
+    expect(pointer.get()).toBe(560)
+  })
+
   it("pauses dock magnification while the app drawer is open", () => {
     const { container } = render(<Dock />)
     const pointer = reorderMock.pointer!

@@ -4,12 +4,17 @@ import {
   DEFAULT_DOCK_ORDER,
   DEFAULT_UNPINNED_DOCK_ORDER,
 } from "@/lib/window/dock-order"
+import {
+  DEFAULT_DOCK_PREFERENCES,
+  type DockIconSize,
+} from "@/lib/window/dock-preferences"
 import { useDockStore } from "@/store/dock"
 
 describe("useDockStore", () => {
   beforeEach(() => {
     window.localStorage.clear()
     useDockStore.getState().resetOrder()
+    useDockStore.getState().resetPreferences()
   })
 
   it("starts with default pinned and unpinned orders and updates both lists", () => {
@@ -145,8 +150,11 @@ describe("useDockStore", () => {
       state: {
         order: ["browser", "terminal", "finder", "code", "mail"],
         unpinnedOrder: ["settings", "library", "music"],
+        autoHide: true,
+        magnification: true,
+        iconSize: "medium",
       },
-      version: 2,
+      version: 3,
     })
 
     window.localStorage.setItem(
@@ -230,6 +238,117 @@ describe("useDockStore", () => {
       "music",
       "settings",
     ])
+    expect(useDockStore.getState()).toMatchObject(DEFAULT_DOCK_PREFERENCES)
+  })
+
+  it("manages dock preferences independently from app order", async () => {
+    useDockStore.getState().moveApp("finder", 2)
+    useDockStore.getState().pinApp("settings")
+    const order = useDockStore.getState().order
+    const unpinnedOrder = useDockStore.getState().unpinnedOrder
+
+    const before = useDockStore.getState()
+    useDockStore.getState().setAutoHide(true)
+    useDockStore.getState().setMagnification(true)
+    useDockStore.getState().setIconSize("medium")
+    useDockStore.getState().setIconSize("huge" as DockIconSize)
+    expect(useDockStore.getState()).toBe(before)
+
+    useDockStore.getState().setAutoHide(false)
+    useDockStore.getState().setMagnification(false)
+    useDockStore.getState().setIconSize("large")
+    expect(useDockStore.getState()).toMatchObject({
+      autoHide: false,
+      magnification: false,
+      iconSize: "large",
+    })
+    expect(useDockStore.getState().order).toEqual(order)
+    expect(useDockStore.getState().unpinnedOrder).toEqual(unpinnedOrder)
+    expect(
+      JSON.parse(window.localStorage.getItem("dock")!).state
+    ).toMatchObject({
+      autoHide: false,
+      magnification: false,
+      iconSize: "large",
+    })
+
+    useDockStore.getState().resetOrder()
+    expect(useDockStore.getState()).toMatchObject({
+      autoHide: false,
+      magnification: false,
+      iconSize: "large",
+    })
+
+    useDockStore.getState().setAutoHide(false)
+    useDockStore.getState().resetPreferences()
+    expect(useDockStore.getState()).toMatchObject(DEFAULT_DOCK_PREFERENCES)
+    expect(useDockStore.getState().order).toEqual(DEFAULT_DOCK_ORDER)
+    expect(useDockStore.getState().unpinnedOrder).toEqual(
+      DEFAULT_UNPINNED_DOCK_ORDER
+    )
+
+    const reset = useDockStore.getState()
+    useDockStore.getState().resetPreferences()
+    expect(useDockStore.getState()).toBe(reset)
+  })
+
+  it("migrates version 2 preferences with defaults and normalizes version 3 data", async () => {
+    window.localStorage.setItem(
+      "dock",
+      JSON.stringify({
+        state: {
+          order: ["browser", "terminal", "finder", "code", "mail"],
+          unpinnedOrder: ["settings", "library", "music"],
+        },
+        version: 2,
+      })
+    )
+    await useDockStore.persist.rehydrate()
+    expect(useDockStore.getState()).toMatchObject({
+      order: ["browser", "terminal", "finder", "code", "mail"],
+      unpinnedOrder: ["settings", "library", "music"],
+      ...DEFAULT_DOCK_PREFERENCES,
+    })
+
+    window.localStorage.setItem(
+      "dock",
+      JSON.stringify({
+        state: {
+          order: DEFAULT_DOCK_ORDER,
+          unpinnedOrder: DEFAULT_UNPINNED_DOCK_ORDER,
+          autoHide: false,
+          magnification: "yes",
+          iconSize: "small",
+        },
+        version: 3,
+      })
+    )
+    await useDockStore.persist.rehydrate()
+    expect(useDockStore.getState()).toMatchObject({
+      autoHide: false,
+      magnification: true,
+      iconSize: "small",
+    })
+
+    window.localStorage.setItem(
+      "dock",
+      JSON.stringify({
+        state: {
+          order: DEFAULT_DOCK_ORDER,
+          unpinnedOrder: DEFAULT_UNPINNED_DOCK_ORDER,
+          autoHide: true,
+          magnification: false,
+          iconSize: "large",
+        },
+        version: 4,
+      })
+    )
+    await useDockStore.persist.rehydrate()
+    expect(useDockStore.getState()).toMatchObject({
+      autoHide: true,
+      magnification: false,
+      iconSize: "large",
+    })
   })
 
   it("migrates version 0 orders by unpinning non-default apps in place", async () => {

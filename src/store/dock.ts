@@ -9,9 +9,16 @@ import {
   normalizeDockOrder,
   normalizeUnpinnedDockOrder,
 } from "@/lib/window/dock-order"
+import {
+  DEFAULT_DOCK_PREFERENCES,
+  isDockIconSize,
+  normalizeDockPreferences,
+  type DockIconSize,
+  type DockPreferences,
+} from "@/lib/window/dock-preferences"
 import { createPersistStorage } from "@/store/storage"
 
-type DockStore = {
+type DockStore = DockPreferences & {
   /** Pinned app ids in dock order. */
   order: AppId[]
   /** Every unpinned app id in order, including apps without open windows. */
@@ -23,11 +30,16 @@ type DockStore = {
   pinApp: (appId: AppId, toIndex?: number) => void
   unpinApp: (appId: AppId, toIndex?: number) => void
   resetOrder: () => void
+  setAutoHide: (autoHide: boolean) => void
+  setMagnification: (magnification: boolean) => void
+  setIconSize: (iconSize: DockIconSize) => void
+  resetPreferences: () => void
 }
 
-type PersistedDock = Pick<DockStore, "order" | "unpinnedOrder">
+type PersistedDock = Pick<DockStore, "order" | "unpinnedOrder"> &
+  Partial<DockPreferences>
 
-const DOCK_STORE_VERSION = 2
+const DOCK_STORE_VERSION = 3
 
 const defaultOrder = () => normalizeDockOrder(DEFAULT_DOCK_ORDER)
 const defaultUnpinnedOrder = () =>
@@ -58,6 +70,7 @@ function persistedUnpinnedOrder(persisted: unknown, order: AppId[]) {
 export const useDockStore = create<DockStore>()(
   persist(
     (set) => ({
+      ...DEFAULT_DOCK_PREFERENCES,
       order: defaultOrder(),
       unpinnedOrder: defaultUnpinnedOrder(),
       setOrder: (order) =>
@@ -145,12 +158,42 @@ export const useDockStore = create<DockStore>()(
         }),
       resetOrder: () =>
         set({ order: defaultOrder(), unpinnedOrder: defaultUnpinnedOrder() }),
+      setAutoHide: (autoHide) =>
+        set((state) => (state.autoHide === autoHide ? state : { autoHide })),
+      setMagnification: (magnification) =>
+        set((state) =>
+          state.magnification === magnification ? state : { magnification }
+        ),
+      setIconSize: (iconSize) => {
+        if (!isDockIconSize(iconSize)) return
+        set((state) => (state.iconSize === iconSize ? state : { iconSize }))
+      },
+      resetPreferences: () =>
+        set((state) =>
+          state.autoHide === DEFAULT_DOCK_PREFERENCES.autoHide &&
+          state.magnification === DEFAULT_DOCK_PREFERENCES.magnification &&
+          state.iconSize === DEFAULT_DOCK_PREFERENCES.iconSize
+            ? state
+            : { ...DEFAULT_DOCK_PREFERENCES }
+        ),
     }),
     {
       name: "dock",
       version: DOCK_STORE_VERSION,
       storage: createPersistStorage<PersistedDock>(),
-      partialize: ({ order, unpinnedOrder }) => ({ order, unpinnedOrder }),
+      partialize: ({
+        order,
+        unpinnedOrder,
+        autoHide,
+        magnification,
+        iconSize,
+      }) => ({
+        order,
+        unpinnedOrder,
+        autoHide,
+        magnification,
+        iconSize,
+      }),
       migrate: (persisted, version) => {
         const raw = persisted as Partial<PersistedDock> | undefined
         let order = persistedOrder(persisted)
@@ -163,12 +206,16 @@ export const useDockStore = create<DockStore>()(
         return {
           order,
           unpinnedOrder: normalizeUnpinnedDockOrder(unpinnedSource, order),
+          ...(version < 3
+            ? DEFAULT_DOCK_PREFERENCES
+            : normalizeDockPreferences(raw)),
         }
       },
       merge: (persisted, current) => {
         const order = persistedOrder(persisted)
         return {
           ...current,
+          ...normalizeDockPreferences(persisted),
           order,
           unpinnedOrder: persistedUnpinnedOrder(persisted, order),
         }

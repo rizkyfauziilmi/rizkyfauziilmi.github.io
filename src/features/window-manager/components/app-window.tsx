@@ -14,6 +14,7 @@ import {
   type Bounds,
 } from "@/lib/window/window-geometry"
 import { cn } from "@/lib/utils"
+import { useDockStore } from "@/store/dock"
 import {
   useWindowStore,
   type AppWindow as AppWindowState,
@@ -54,6 +55,7 @@ export function AppWindow({
   const closeWindow = useWindowStore((state) => state.closeWindow)
   const minimizeWindow = useWindowStore((state) => state.minimizeWindow)
   const toggleMaximize = useWindowStore((state) => state.toggleMaximize)
+  const containBottom = useDockStore((state) => !state.autoHide)
 
   return (
     <motion.div
@@ -78,7 +80,10 @@ export function AppWindow({
         ),
         bottom: Math.max(
           0,
-          bounds.height - Math.min(TITLE_BAR_HEIGHT, win.height)
+          bounds.height -
+            (containBottom
+              ? win.height
+              : Math.min(TITLE_BAR_HEIGHT, win.height))
         ),
       }}
       onDragStart={handleDragStart}

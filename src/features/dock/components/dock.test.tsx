@@ -390,6 +390,46 @@ describe("Dock", () => {
     ).toHaveLength(5)
   })
 
+  it("switches between overlay and in-flow layout with icon size presets", () => {
+    const { container } = render(<Dock />)
+    const wrapper = container.firstElementChild as HTMLElement
+    const finder = screen.getByRole("button", { name: "Finder" })
+    const separator = container.querySelector<HTMLElement>(
+      "[data-dock-separator]"
+    )
+    const separatorBar = separator?.querySelector<HTMLElement>(
+      '[data-slot="separator"]'
+    )
+    const separatorExtent = () =>
+      parseFloat(separator!.style.height) +
+      parseFloat(separator!.style.marginBottom)
+    expect(wrapper).toHaveClass("fixed", "inset-x-0", "bottom-3")
+    expect(finder).toHaveStyle({ width: "44px", height: "44px" })
+    expect(separatorBar).toHaveClass("h-full")
+    expect(separator).toHaveStyle({ height: "40px", marginBottom: "4px" })
+    expect(separatorExtent()).toBe(44)
+
+    act(() => {
+      useDockStore.getState().setAutoHide(false)
+    })
+    expect(wrapper).toHaveClass("relative", "w-full", "shrink-0")
+    expect(wrapper).not.toHaveClass("fixed")
+
+    act(() => {
+      useDockStore.getState().setIconSize("small")
+    })
+    expect(finder).toHaveStyle({ width: "36px", height: "36px" })
+    expect(separator).toHaveStyle({ height: "33px", marginBottom: "3px" })
+    expect(separatorExtent()).toBe(36)
+
+    act(() => {
+      useDockStore.getState().setIconSize("large")
+    })
+    expect(finder).toHaveStyle({ width: "52px", height: "52px" })
+    expect(separator).toHaveStyle({ height: "47px", marginBottom: "5px" })
+    expect(separatorExtent()).toBe(52)
+  })
+
   it("tracks pointer movement and resets proximity when leaving", () => {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       x: 100,
@@ -460,5 +500,10 @@ describe("Dock", () => {
 
     fireEvent.pointerMove(window, { clientX: 0, clientY: 0 })
     expect(card).toHaveAttribute("aria-hidden", "true")
+
+    act(() => {
+      useDockStore.getState().setAutoHide(false)
+    })
+    expect(card).toHaveAttribute("aria-hidden", "false")
   })
 })

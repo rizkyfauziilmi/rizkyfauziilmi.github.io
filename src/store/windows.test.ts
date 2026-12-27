@@ -1,5 +1,6 @@
 import type { AppId } from "@/lib/window/apps"
 
+import { useDockStore } from "@/store/dock"
 import { useEditorStore } from "@/store/editor"
 import { useLibraryStore } from "@/store/library"
 import { useWindowStore, type AppWindow } from "@/store/windows"
@@ -556,6 +557,47 @@ describe("window store", () => {
     const moved = useWindowStore.getState().windows[win.id]
     expect(moved.x).toBe(80 - moved.width)
     expect(moved.y).toBe(720 - 40)
+  })
+
+  it("keeps windows fully above the work area when dock auto-hide is off", () => {
+    const win = open("finder")
+    useDockStore.getState().setAutoHide(false)
+
+    useWindowStore.getState().moveWindow(win.id, win.x, 5000)
+    const moved = useWindowStore.getState().windows[win.id]
+    expect(moved.y).toBe(720 - moved.height)
+    expect(moved.y + moved.height).toBe(720)
+
+    useWindowStore
+      .getState()
+      .resizeWindow(win.id, { x: 0, y: 600, width: 400, height: 300 }, "s")
+    const resized = useWindowStore.getState().windows[win.id]
+    expect(resized.y).toBe(420)
+    expect(resized.y + resized.height).toBe(720)
+
+    useWindowStore.setState((state) => ({
+      windows: {
+        ...state.windows,
+        [win.id]: {
+          ...state.windows[win.id],
+          y: 600,
+          height: 300,
+        },
+      },
+    }))
+    useWindowStore.getState().toggleMaximize(win.id)
+    expect(useWindowStore.getState().windows[win.id].restore).toMatchObject({
+      y: 420,
+      height: 300,
+    })
+    useWindowStore.getState().toggleMaximize(win.id)
+    const restored = useWindowStore.getState().windows[win.id]
+    expect(restored.y).toBe(420)
+    expect(restored.y + restored.height).toBe(720)
+
+    useDockStore.getState().setAutoHide(true)
+    useWindowStore.getState().moveWindow(win.id, win.x, 5000)
+    expect(useWindowStore.getState().windows[win.id].y).toBe(720 - 40)
   })
 
   it("tracks pointer interaction state", () => {

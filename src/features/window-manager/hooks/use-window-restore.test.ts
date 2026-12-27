@@ -5,6 +5,7 @@ import type { PointerEvent as ReactPointerEvent } from "react"
 import type { WindowMotion } from "@/features/window-manager/hooks/use-window-motion"
 import { useWindowRestore } from "@/features/window-manager/hooks/use-window-restore"
 import type { AppId } from "@/lib/window/apps"
+import { useDockStore } from "@/store/dock"
 import { useWindowStore } from "@/store/windows"
 
 function openWindow(appId: AppId = "library") {
@@ -165,6 +166,27 @@ describe("useWindowRestore", () => {
       width: restored.width,
       height: restored.height,
     })
+  })
+
+  it("restores snapped windows above the dock when auto-hide is off", () => {
+    const win = openWindow()
+    useWindowStore.getState().snapWindow(win.id, "left")
+    useDockStore.getState().setAutoHide(false)
+    const { motion } = createMotion()
+    const startDrag = vi.fn()
+    const { result } = renderHook(() =>
+      useWindowRestore(win.id, motion, startDrag)
+    )
+
+    act(() => {
+      result.current.beginRestoreGesture(pointerDown(300, 100), "snap")
+    })
+    dispatchPointer("pointermove", { clientX: 340, clientY: 1000 })
+
+    const restored = useWindowStore.getState().windows[win.id]
+    expect(startDrag).toHaveBeenCalledTimes(1)
+    expect(restored.y).toBe(720 - restored.height)
+    expect(restored.y + restored.height).toBe(720)
   })
 
   it("uses the current rect when no restore rect exists and no width is known", () => {

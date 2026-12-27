@@ -3,6 +3,7 @@ import {
   Cog,
   MonitorCog,
   Palette,
+  PanelBottom,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
@@ -26,7 +27,12 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 export type SettingsTabId =
-  "appearance" | "display-sound" | "network" | "power-session" | "system"
+  | "appearance"
+  | "dock"
+  | "display-sound"
+  | "network"
+  | "power-session"
+  | "system"
 
 /** Settings sections available in the left rail. */
 export const SETTINGS_TABS: Array<{
@@ -35,6 +41,7 @@ export const SETTINGS_TABS: Array<{
   icon: LucideIcon
 }> = [
   { id: "appearance", label: "Appearance", icon: Palette },
+  { id: "dock", label: "Dock", icon: PanelBottom },
   { id: "display-sound", label: "Display & Sound", icon: MonitorCog },
   { id: "network", label: "Network", icon: Wifi },
   { id: "power-session", label: "Power & Session", icon: BatteryCharging },

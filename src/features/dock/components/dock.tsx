@@ -14,12 +14,14 @@ import {
 } from "@/features/dock/hooks/use-dock-reorder"
 import { useDockVisibility } from "@/features/dock/hooks/use-dock-visibility"
 import { getDockInstances } from "@/features/dock/lib/dock"
+import { DOCK_ICON_METRICS } from "@/lib/window/dock-preferences"
 import {
   getAppDefinition,
   type AppDefinition,
   type AppId,
 } from "@/lib/window/apps"
 import { cn } from "@/lib/utils"
+import { useDockStore } from "@/store/dock"
 import { useWindowStore } from "@/store/windows"
 
 /**
@@ -32,6 +34,10 @@ export function Dock() {
   const windows = useWindowStore((state) => state.windows)
   const focusedId = useWindowStore((state) => state.focusedId)
   const bounds = useWindowStore((state) => state.bounds)
+  const autoHide = useDockStore((state) => state.autoHide)
+  const magnification = useDockStore((state) => state.magnification)
+  const iconSize = useDockStore((state) => state.iconSize)
+  const iconMetrics = DOCK_ICON_METRICS[iconSize]
   const reduceMotion = useReducedMotion()
   const [drawerOpen, setDrawerOpen] = React.useState(false)
   const pointerInsideRef = React.useRef(false)
@@ -57,10 +63,16 @@ export function Dock() {
     unpinApp,
     resetOrder,
   } = useDockReorder(windows)
-  const { cardRef, hidden } = useDockVisibility(windows, bounds, isDragging)
+  const { cardRef, hidden } = useDockVisibility(
+    windows,
+    bounds,
+    isDragging,
+    autoHide
+  )
 
   const resumeMagnification = React.useCallback(() => {
     if (
+      !magnification ||
       layoutAnimationsRef.current.size > 0 ||
       !pointerInsideRef.current ||
       pointerXRef.current === null ||
@@ -71,7 +83,15 @@ export function Dock() {
       return
     }
     mouseX.set(pointerXRef.current)
-  }, [mouseX])
+  }, [magnification, mouseX])
+
+  React.useEffect(() => {
+    if (!magnification) {
+      mouseX.set(Number.POSITIVE_INFINITY)
+      return
+    }
+    resumeMagnification()
+  }, [magnification, mouseX, resumeMagnification])
 
   React.useEffect(() => {
     hiddenRef.current = hidden
@@ -146,6 +166,8 @@ export function Dock() {
           instances={getDockInstances(windows, focusedId, app.id)}
           pinned={pinned}
           tooltipDisabled={isDragging}
+          magnification={magnification}
+          iconSize={iconSize}
           reorder={
             pinned
               ? {
@@ -179,7 +201,10 @@ export function Dock() {
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: hidden ? 0 : 1, y: hidden ? 96 : 0 }}
       transition={{ type: "spring", stiffness: 260, damping: 24 }}
-      className="pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3"
+      className={cn(
+        "pointer-events-none z-40 flex justify-center px-3",
+        autoHide ? "fixed inset-x-0 bottom-3" : "relative w-full shrink-0"
+      )}
     >
       <Card
         ref={cardRef}
@@ -188,6 +213,7 @@ export function Dock() {
           pointerInsideRef.current = true
           pointerXRef.current = event.clientX
           if (
+            !magnification ||
             hidden ||
             isDragging ||
             drawerOpen ||
@@ -229,6 +255,8 @@ export function Dock() {
                 icon={LayoutGrid}
                 mouseX={mouseX}
                 tooltipDisabled={isDragging}
+                magnification={magnification}
+                iconSize={iconSize}
                 applicationsMenu={{
                   canCloseAllWindows: Object.keys(windows).length > 0,
                   canResetOrder: canReset,
@@ -256,11 +284,15 @@ export function Dock() {
                     onLayoutAnimationComplete={() =>
                       completeLayoutAnimation(DOCK_SEPARATOR_VALUE)
                     }
-                    className="mx-1 mb-1 self-end"
+                    style={{
+                      height: iconMetrics.separatorHeight,
+                      marginBottom: iconMetrics.separatorGap,
+                    }}
+                    className="mx-1 self-end"
                   >
                     <Separator
                       orientation="vertical"
-                      className="h-10 bg-foreground/10"
+                      className="h-full bg-foreground/10"
                     />
                   </Reorder.Item>
                 )
@@ -275,6 +307,8 @@ export function Dock() {
                 icon={Trash2}
                 mouseX={mouseX}
                 tooltipDisabled={isDragging}
+                magnification={magnification}
+                iconSize={iconSize}
                 dangerous
               />
             </li>

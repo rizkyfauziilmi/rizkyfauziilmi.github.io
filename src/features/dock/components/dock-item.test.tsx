@@ -10,6 +10,7 @@ import type {
   DockItemReorderActions,
 } from "@/features/dock/components/dock-item"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import type { DockIconSize } from "@/lib/window/dock-preferences"
 
 function Harness({
   label = "Finder",
@@ -18,6 +19,8 @@ function Harness({
   dangerous = false,
   pinned = false,
   tooltipDisabled = false,
+  magnification = true,
+  iconSize = "medium",
   reorder,
   applicationsMenu,
   onSelect,
@@ -31,6 +34,8 @@ function Harness({
   dangerous?: boolean
   pinned?: boolean
   tooltipDisabled?: boolean
+  magnification?: boolean
+  iconSize?: DockIconSize
   reorder?: DockItemReorderActions
   applicationsMenu?: ApplicationsMenuActions
   onSelect?: () => void
@@ -56,6 +61,8 @@ function Harness({
           dangerous={dangerous}
           pinned={pinned}
           tooltipDisabled={tooltipDisabled}
+          magnification={magnification}
+          iconSize={iconSize}
           reorder={reorder}
           applicationsMenu={applicationsMenu}
           onSelect={onSelect}
@@ -143,6 +150,30 @@ describe("DockItem", () => {
     render(<Harness />)
 
     await user.click(screen.getByRole("button", { name: "Move pointer" }))
+    await user.click(screen.getByRole("button", { name: "Clear pointer" }))
+  })
+
+  it("applies icon size presets and skips proximity math when magnification is off", async () => {
+    const user = userEvent.setup()
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      x: 100,
+      y: 0,
+      left: 100,
+      top: 0,
+      right: 136,
+      bottom: 36,
+      width: 36,
+      height: 36,
+      toJSON: () => ({}),
+    } as DOMRect)
+    const { rerender } = render(<Harness iconSize="small" />)
+    const button = screen.getByRole("button", { name: "Finder" })
+    expect(button).toHaveStyle({ width: "36px", height: "36px" })
+
+    rerender(<Harness iconSize="large" magnification={false} mouseX={100} />)
+    expect(button).toHaveStyle({ width: "52px", height: "52px" })
+    await user.click(screen.getByRole("button", { name: "Move pointer" }))
+    expect(button).toHaveStyle({ width: "52px", height: "52px" })
     await user.click(screen.getByRole("button", { name: "Clear pointer" }))
   })
 

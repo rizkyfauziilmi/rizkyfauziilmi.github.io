@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react"
 import { AppWindow } from "@/features/window-manager/components/app-window"
 import { snapRect } from "@/lib/window/window-geometry"
 import { cn } from "@/lib/utils"
+import { useDockStore } from "@/store/dock"
 import {
   useWindowStore,
   type AppWindow as AppWindowState,
@@ -25,28 +26,38 @@ export function WindowLayer({ renderApp }: WindowLayerProps = {}) {
   const bounds = useWindowStore((state) => state.bounds)
   const interaction = useWindowStore((state) => state.interaction)
   const snapPreview = useWindowStore((state) => state.snapPreview)
+  const autoHide = useDockStore((state) => state.autoHide)
 
-  React.useEffect(() => {
+  const syncBounds = React.useCallback(() => {
     const layer = layerRef.current
     if (!layer) return
-    const update = () => {
-      const rect = layer.getBoundingClientRect()
-      useWindowStore.getState().setBounds({
-        left: rect.left,
-        top: rect.top,
-        width: rect.width,
-        height: rect.height,
-      })
-    }
-    update()
-    const observer = new ResizeObserver(update)
+    const rect = layer.getBoundingClientRect()
+    useWindowStore.getState().setBounds({
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+    })
+  }, [])
+
+  React.useLayoutEffect(() => {
+    const layer = layerRef.current
+    if (!layer) return
+    syncBounds()
+    const observer = new ResizeObserver(syncBounds)
     observer.observe(layer)
-    window.addEventListener("resize", update)
+    window.addEventListener("resize", syncBounds)
     return () => {
       observer.disconnect()
-      window.removeEventListener("resize", update)
+      window.removeEventListener("resize", syncBounds)
     }
-  }, [])
+  }, [syncBounds])
+
+  // Toggling auto-hide moves the dock in or out of desktop flow; re-measure
+  // in the layout effect so windows clamp before the browser paints.
+  React.useLayoutEffect(() => {
+    syncBounds()
+  }, [autoHide, syncBounds])
 
   React.useEffect(() => {
     if (!interaction) return
