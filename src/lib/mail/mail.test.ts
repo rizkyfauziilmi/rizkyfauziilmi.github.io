@@ -4,6 +4,7 @@ import {
   createInitialMailState,
   filterMailMessages,
   getFolderLabel,
+  normalizeMailState,
 } from "@/lib/mail/mail"
 import { getMailMessage, MAIL_MESSAGES } from "@/lib/mail/mail-data"
 import {
@@ -66,6 +67,34 @@ describe("mail seed data and platforms", () => {
     expect(getMailMessage("github-welcome")?.platformId).toBe("github")
     expect(getMailMessage("missing")).toBeNull()
     expect(getMailMessage(null)).toBeNull()
+  })
+})
+
+describe("mail persisted state normalization", () => {
+  it("normalizes persisted id lists and rejects corrupt values", () => {
+    const initial = createInitialMailState()
+
+    expect(normalizeMailState(null)).toEqual(initial)
+    expect(normalizeMailState("corrupt")).toEqual(initial)
+    expect(
+      normalizeMailState({
+        readIds: "bad",
+        starredIds: {},
+        trashedIds: null,
+      })
+    ).toEqual(initial)
+
+    expect(
+      normalizeMailState({
+        readIds: ["github-welcome", "github-welcome", "missing", 42],
+        starredIds: [],
+        trashedIds: ["linkedin-welcome"],
+      })
+    ).toEqual({
+      readIds: ["github-welcome"],
+      starredIds: [],
+      trashedIds: ["linkedin-welcome"],
+    })
   })
 })
 

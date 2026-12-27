@@ -1,7 +1,11 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
-import { createInitialMailState, type MailState } from "@/lib/mail/mail"
+import {
+  createInitialMailState,
+  normalizeMailState,
+  type MailState,
+} from "@/lib/mail/mail"
 import { isWifiConnected } from "@/lib/system/network"
 import { useSettingsStore } from "@/store/settings"
 import { createPersistStorage } from "@/store/storage"
@@ -89,10 +93,16 @@ export const useMailStore = create<MailStore>()(
     {
       name: "mail",
       storage: createPersistStorage<PersistedMail>(),
+      version: 1,
       partialize: ({ readIds, starredIds, trashedIds }): PersistedMail => ({
         readIds,
         starredIds,
         trashedIds,
+      }),
+      migrate: (persistedState) => normalizeMailState(persistedState),
+      merge: (persistedState, currentState): MailStore => ({
+        ...currentState,
+        ...normalizeMailState(persistedState),
       }),
     }
   )
