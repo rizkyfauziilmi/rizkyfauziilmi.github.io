@@ -47,10 +47,10 @@
 - **Browser (KSE)** — Simulates a search browser with tabs, project pages, and offline error pages.
 - **Browser extras** — Adds fake latency, an offline Snake game, and playful search actions.
 - **Code** — Provides a virtual editor with file explorer, syntax highlighting, and integrated terminals.
-- **Terminal** — Runs an interactive shell with persistent sessions, skill files, and a live audio spectrum TUI that pauses with clear feedback while Wi-Fi is offline.
+- **Terminal** — Runs an interactive shell with persistent sessions, workspace and skill files, and a live audio spectrum TUI that pauses with clear feedback while Wi-Fi is offline.
 - **Mail** — Simulates an inbox with search, message actions, and basic contact form; stays open offline in cached read-only mode with an Offline badge and disabled mailbox actions.
 - **Library** — Keeps a personal reading journal with search, sorting, and book details, gated behind Wi-Fi with its own offline view.
-- **Music** — Plays global lofi music with live spectrum, queue controls, and system-wide integration; stays in the tray while offline with disabled playback controls and a signal-lost offline view.
+- **Music** — Plays global lofi music with live spectrum, queue controls, and system-wide Media Session controls; stays in the tray while offline with disabled playback controls and a signal-lost offline view.
 - **Wi-Fi app gate** — Browser, Library, and Music declare `needWifi` in the app catalog and show their own offline UI when Wi-Fi is off or disconnected; reconnecting restores their state.
 - **Onboarding & session** — Guides first visits through creating a password, choosing a theme, and optionally connecting Wi-Fi, then secures the desktop with a password lock screen, optional WebAuthn fingerprint unlock, password changes, configurable auto-lock, logout, and shutdown.
 - **Crash isolation** — Isolates feature app, terminal pane, and desktop shell render errors with retry and recovery actions.
