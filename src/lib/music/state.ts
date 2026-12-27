@@ -7,7 +7,7 @@ import { getTrack, TRACK_IDS } from "@/lib/music/tracks"
 import { sanitizeVolume } from "@/lib/music/volume"
 
 /** Default player volume; independent from the system volume setting. */
-export const DEFAULT_PLAYER_VOLUME = 80
+export const DEFAULT_PLAYER_VOLUME = 100
 
 /** Persisted music preferences and playback position. */
 export type MusicState = {

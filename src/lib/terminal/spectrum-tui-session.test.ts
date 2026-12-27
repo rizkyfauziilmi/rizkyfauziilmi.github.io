@@ -412,10 +412,11 @@ describe("SpectrumTuiSession", () => {
 
     state.music = { ...state.music, status: "loading" }
     harness.emit()
-    expect(harness.lastPlain()).toContain("PLAYING")
+    expect(harness.lastPlain()).toContain("LOADING")
+    expect(harness.lastPlain()).toContain("Loading audio…")
     harness.clearWrites()
     for (let frame = 0; frame < 6; frame += 1) drawCurrent(instance)
-    expect(harness.writes.length).toBeGreaterThan(0)
+    expect(harness.writes.length).toBe(0)
 
     // Error state falls back to idle while still showing the current track.
     state.music = { ...state.music, status: "error" }
@@ -427,6 +428,61 @@ describe("SpectrumTuiSession", () => {
     harness.clearWrites()
     drawCurrent(instance)
     expect(harness.write).toHaveBeenCalled()
+  })
+
+  it("shows LOADING with baseline bars until playback actually starts", () => {
+    const harness = makeHarness({
+      music: makeTrackMusic({ status: "loading", currentTime: 0 }),
+      graph: graph(),
+    })
+    const { session, state } = harness
+    session.start()
+
+    expect(audioMotionMock.instances).toHaveLength(1)
+    expect(harness.data()).toContain("LOADING")
+    expect(harness.data()).toContain("Loading audio…")
+    expect(harness.data()).toContain("Midnight Study")
+
+    // Analyzer bars arriving while loading must not drive live spectrum levels.
+    const instance = audioMotionMock.instances[0]
+    audioMotionMock.setBars(makeBars(0.9))
+    harness.clearWrites()
+    for (let frame = 0; frame < 8; frame += 1) drawCurrent(instance)
+    expect(harness.writes).toHaveLength(0)
+
+    // Playback starting switches to PLAYING and resumes live bars.
+    state.music = { ...state.music, status: "playing" }
+    harness.emit()
+    expect(harness.lastPlain()).toContain("PLAYING")
+    for (let frame = 0; frame < 8; frame += 1) drawCurrent(instance)
+    expect(harness.data()).toMatch(/[█▆▇]/)
+    expect(harness.data()).toContain("\x1b[1;35m")
+  })
+
+  it("keeps LOADING visible under reduced motion and without an audio graph", () => {
+    const reduced = makeHarness({
+      music: makeTrackMusic({ status: "loading" }),
+      graph: graph(),
+      reduced: true,
+    })
+    reduced.session.start()
+    expect(audioMotionMock.instances).toHaveLength(0)
+    expect(reduced.data()).toContain("LOADING")
+    expect(reduced.data()).toContain("Midnight Study")
+
+    reduced.state.music = { ...reduced.state.music, status: "playing" }
+    reduced.emit()
+    expect(reduced.lastPlain()).toContain("STATIC")
+    expect(reduced.lastPlain()).toContain("Reduced motion: live spectrum off")
+
+    const noGraph = makeHarness({
+      music: makeTrackMusic({ status: "loading", currentTime: 0 }),
+    })
+    noGraph.session.start()
+    expect(audioMotionMock.instances).toHaveLength(0)
+    expect(noGraph.data()).toContain("LOADING")
+    expect(noGraph.data()).toContain("Midnight Study")
+    expect(noGraph.data()).toContain("Loading audio…")
   })
 
   it("uses track duration as fallback, clamps time, and omits missing time", () => {

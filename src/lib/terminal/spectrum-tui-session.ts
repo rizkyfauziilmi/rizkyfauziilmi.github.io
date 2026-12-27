@@ -269,8 +269,7 @@ export class SpectrumTuiSession {
       return
     }
     const music = this.options.getMusic()
-    const playing =
-      music.active && (music.status === "playing" || music.status === "loading")
+    const playing = music.active && music.status === "playing"
     const targets = playing ? raw : raw.map(() => 0)
     this.levels = advanceSpectrumMeter(
       this.meter,
@@ -282,11 +281,12 @@ export class SpectrumTuiSession {
 
   private currentStatus(music: SpectrumTuiMusic): SpectrumTuiStatus {
     if (!music.wifiConnected) return "offline"
+    if (music.active && music.track && music.status === "loading") {
+      return "loading"
+    }
     if (this.reduced) return "reduced"
     if (!this.analyzer || !music.active || !music.track) return "idle"
-    if (music.status === "playing" || music.status === "loading") {
-      return "playing"
-    }
+    if (music.status === "playing") return "playing"
     if (music.status === "paused") return "paused"
     return "idle"
   }
@@ -296,9 +296,10 @@ export class SpectrumTuiSession {
     const music = this.options.getMusic()
     const status = this.currentStatus(music)
     const offline = status === "offline"
-    const hasAudio = this.analyzer !== null || status === "reduced"
+    const hasAudio = this.analyzer !== null || this.reduced
     const track =
-      music.active && (hasAudio || (offline && music.track !== null))
+      music.active &&
+      (hasAudio || status === "loading" || (offline && music.track !== null))
         ? music.track
         : null
     const duration =

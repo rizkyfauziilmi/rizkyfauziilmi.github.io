@@ -23,7 +23,7 @@ describe("useMusicStore", () => {
     expect(state.position).toBe(0)
     expect(state.shuffle).toBe(false)
     expect(state.repeat).toBe("off")
-    expect(state.playerVolume).toBe(80)
+    expect(state.playerVolume).toBe(100)
     expect(state).not.toHaveProperty("equalizer")
   })
 
@@ -167,7 +167,7 @@ describe("useMusicStore", () => {
     useMusicStore.getState().setPlayerVolume(-2)
     expect(useMusicStore.getState().playerVolume).toBe(0)
     useMusicStore.getState().setPlayerVolume(Number.NaN)
-    expect(useMusicStore.getState().playerVolume).toBe(80)
+    expect(useMusicStore.getState().playerVolume).toBe(100)
   })
 
   it("activates once and resets playback while keeping player volume", () => {
