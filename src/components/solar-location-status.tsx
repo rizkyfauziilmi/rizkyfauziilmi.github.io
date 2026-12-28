@@ -1,7 +1,7 @@
 import { CircleAlert, Info } from "lucide-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { useSolarSummary } from "@/features/settings/hooks/use-solar-summary"
+import { useSolarSummary } from "@/hooks/use-solar-summary"
 import { LOCATION_PERMISSION_MESSAGE } from "@/lib/system/geolocation"
 import { useSettingsStore } from "@/store/settings"
 

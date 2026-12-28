@@ -1,3 +1,4 @@
+import { AutoThemeSection } from "@/components/auto-theme-section"
 import { Button } from "@/components/ui/button"
 import { ThemePreviewCard } from "@/components/theme-preview-card"
 import { useWallpaperUrl } from "@/hooks/use-wallpaper-url"
@@ -13,15 +14,23 @@ const THEME_OPTIONS: ResolvedTheme[] = ["light", "dark"]
 
 type OnboardingThemeStepProps = {
   activeTheme: ResolvedTheme
+  autoTheme: boolean
+  locating: boolean
+  locationError: string | null
   onSelectTheme: (theme: ResolvedTheme) => void
+  onAutoThemeChange: (enabled: boolean) => void
   onBack: () => void
   onNext: () => void
 }
 
-/** Second onboarding step that previews and selects the light or dark theme. */
+/** Second onboarding step that previews and selects the light, dark, or automatic theme. */
 export function OnboardingThemeStep({
   activeTheme,
+  autoTheme,
+  locating,
+  locationError,
   onSelectTheme,
+  onAutoThemeChange,
   onBack,
   onNext,
 }: OnboardingThemeStepProps) {
@@ -43,7 +52,7 @@ export function OnboardingThemeStep({
             <ThemePreviewCard
               key={theme}
               theme={theme}
-              active={activeTheme === theme}
+              active={!autoTheme && activeTheme === theme}
               wallpaperUrl={
                 systemSelected
                   ? themeDefaultUrl
@@ -56,6 +65,13 @@ export function OnboardingThemeStep({
           )
         })}
       </div>
+
+      <AutoThemeSection
+        checked={autoTheme}
+        locating={locating}
+        error={locationError}
+        onCheckedChange={onAutoThemeChange}
+      />
 
       <div className="flex items-center justify-between gap-2">
         <Button type="button" variant="outline" onClick={onBack}>
