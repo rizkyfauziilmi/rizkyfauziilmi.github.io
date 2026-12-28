@@ -3,18 +3,26 @@ import { persist } from "zustand/middleware"
 
 import {
   createCalendarEventId,
+  migrateEventsState,
   normalizeEventsState,
   parseCalendarEventDraft,
+  parseImportedCalendarEvent,
   sortCalendarEvents,
   type CalendarEvent,
   type CalendarEventSaveResult,
+  type ImportedCalendarEvent,
 } from "@/lib/events/events"
 import { createPersistStorage } from "@/store/storage"
+
+/** Result returned by the store after importing external events. */
+export type CalendarImportResult =
+  { ok: true; imported: number; updated: number } | { ok: false; error: string }
 
 type EventsStore = {
   events: CalendarEvent[]
   addEvent: (draft: unknown) => CalendarEventSaveResult
   updateEvent: (id: string, draft: unknown) => CalendarEventSaveResult
+  importEvents: (events: unknown) => CalendarImportResult
   deleteEvent: (id: string) => void
 }
 
@@ -32,9 +40,15 @@ export const useEventsStore = create<EventsStore>()(
       addEvent: (draft) => {
         const parsed = parseCalendarEventDraft(draft)
         if (!parsed.ok) return parsed
+        const id = createCalendarEventId()
         const event: CalendarEvent = {
           ...parsed.draft,
-          id: createCalendarEventId(),
+          id,
+          source: "local",
+          uid: id,
+          sourceId: null,
+          timezone: null,
+          updatedAt: new Date().toISOString(),
         }
         set((state) => ({
           events: sortCalendarEvents([...state.events, event]),
@@ -49,13 +63,56 @@ export const useEventsStore = create<EventsStore>()(
           .getState()
           .events.find((event) => event.id === id)
         if (!existing) return { ok: false, error: "Event not found." }
-        const event: CalendarEvent = { ...parsed.draft, id }
+        const event: CalendarEvent = {
+          ...parsed.draft,
+          id,
+          source: existing.source,
+          uid: existing.uid,
+          sourceId: existing.sourceId,
+          timezone: existing.timezone,
+          updatedAt: new Date().toISOString(),
+        }
         set((state) => ({
           events: sortCalendarEvents(
             state.events.map((entry) => (entry.id === id ? event : entry))
           ),
         }))
         return { ok: true, event }
+      },
+
+      importEvents: (incoming) => {
+        if (!Array.isArray(incoming)) {
+          return { ok: false, error: "Invalid imported events." }
+        }
+        const parsedEvents: ImportedCalendarEvent[] = []
+        for (const value of incoming) {
+          const parsed = parseImportedCalendarEvent(value)
+          if (!parsed.ok) return parsed
+          parsedEvents.push(parsed.event)
+        }
+
+        let imported = 0
+        let updated = 0
+        const next = [...useEventsStore.getState().events]
+        for (const incomingEvent of parsedEvents) {
+          const index = next.findIndex(
+            (event) =>
+              event.source === "ics" &&
+              event.uid === incomingEvent.uid &&
+              event.sourceId === incomingEvent.sourceId
+          )
+          if (index >= 0) {
+            next[index] = { ...incomingEvent, id: next[index].id }
+            updated += 1
+          } else {
+            next.push({ ...incomingEvent, id: createCalendarEventId() })
+            imported += 1
+          }
+        }
+        if (imported > 0 || updated > 0) {
+          set({ events: sortCalendarEvents(next) })
+        }
+        return { ok: true, imported, updated }
       },
 
       deleteEvent: (id) =>
@@ -68,9 +125,9 @@ export const useEventsStore = create<EventsStore>()(
     {
       name: "events",
       storage: createPersistStorage<PersistedEvents>(),
-      version: 1,
+      version: 3,
       partialize: ({ events }): PersistedEvents => ({ events }),
-      migrate: (persistedState) => normalizeEventsState(persistedState),
+      migrate: (persistedState) => migrateEventsState(persistedState),
       merge: (persistedState, currentState): EventsStore => ({
         ...currentState,
         ...normalizeEventsState(persistedState),

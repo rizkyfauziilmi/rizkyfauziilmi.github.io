@@ -3,6 +3,24 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react"
 
 import { CalendarMenu } from "@/features/top-bar/components/status/calendar-menu"
 import { useClockStore } from "@/store/clock"
+import { useEventsStore } from "@/store/events"
+
+async function setEventDate(label: "Start date" | "End date", date: Date) {
+  const group = screen.getByRole("group", { name: label })
+  fireEvent.click(within(group).getByRole("button"))
+  await act(async () => {
+    vi.advanceTimersByTime(100)
+  })
+  const dialog = screen.getByRole("dialog", { name: label })
+  const day = dialog.querySelector<HTMLButtonElement>(
+    `[data-day="${date.toLocaleDateString()}"]`
+  )
+  expect(day).not.toBeNull()
+  fireEvent.click(day!)
+  await act(async () => {
+    vi.advanceTimersByTime(100)
+  })
+}
 
 async function setEventTime(
   label: "Start" | "End",
@@ -30,6 +48,63 @@ async function setEventTime(
     vi.advanceTimersByTime(100)
   })
 }
+
+function icsFile(
+  content: string,
+  name = "team.ics",
+  read: () => Promise<string> = () => Promise.resolve(content)
+) {
+  const file = new File([content], name, { type: "text/calendar" })
+  Object.defineProperty(file, "text", { value: read })
+  return file
+}
+
+async function submitEventForm(name: "Add" | "Save") {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name }))
+  })
+}
+
+const IMPORT_ICS = [
+  "BEGIN:VCALENDAR",
+  "VERSION:2.0",
+  "BEGIN:VEVENT",
+  "UID:imported-1",
+  "SUMMARY:Imported planning",
+  "DTSTART;VALUE=DATE:20261224",
+  "DTEND;VALUE=DATE:20261226",
+  "END:VEVENT",
+  "BEGIN:VEVENT",
+  "UID:imported-2",
+  "SUMMARY:Imported review",
+  "DTSTART:20261224T090000",
+  "DTEND:20261224T100000",
+  "END:VEVENT",
+  "BEGIN:VEVENT",
+  "UID:recurring-1",
+  "SUMMARY:Daily sync",
+  "DTSTART:20261224T090000",
+  "RRULE:FREQ=DAILY",
+  "END:VEVENT",
+  "BEGIN:VEVENT",
+  "UID:recurring-2",
+  "SUMMARY:Weekly sync",
+  "DTSTART:20261224T090000",
+  "RRULE:FREQ=WEEKLY",
+  "END:VEVENT",
+  "END:VCALENDAR",
+].join("\r\n")
+
+const VALID_ICS = [
+  "BEGIN:VCALENDAR",
+  "VERSION:2.0",
+  "BEGIN:VEVENT",
+  "UID:imported-3",
+  "SUMMARY:Imported note",
+  "DTSTART;VALUE=DATE:20261224",
+  "END:VEVENT",
+  "END:VCALENDAR",
+].join("\r\n")
 
 describe("CalendarMenu", () => {
   beforeEach(() => {
@@ -146,7 +221,7 @@ describe("CalendarMenu", () => {
     fireEvent.change(screen.getByLabelText("Note"), {
       target: { value: "Bring mockups" },
     })
-    fireEvent.click(screen.getByRole("button", { name: "Add" }))
+    await submitEventForm("Add")
 
     expect(screen.getByText("Design review")).toBeInTheDocument()
     expect(screen.getByText("09:00 – 10:30")).toBeInTheDocument()
@@ -180,14 +255,14 @@ describe("CalendarMenu", () => {
     fireEvent.change(screen.getByLabelText("Title"), {
       target: { value: "Standup" },
     })
-    fireEvent.click(screen.getByRole("button", { name: "Add" }))
+    await submitEventForm("Add")
 
     fireEvent.click(screen.getByRole("button", { name: "Edit Standup" }))
     expect(screen.getByLabelText("Title")).toHaveValue("Standup")
     fireEvent.change(screen.getByLabelText("Title"), {
       target: { value: "Updated standup" },
     })
-    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    await submitEventForm("Save")
 
     expect(screen.getByText("Updated standup")).toBeInTheDocument()
     expect(screen.getByText("All day")).toBeInTheDocument()
@@ -202,6 +277,297 @@ describe("CalendarMenu", () => {
     )
   })
 
+  it("creates and edits a multi-day event from the local form", async () => {
+    render(<CalendarMenu />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Open calendar" }))
+    await act(async () => {
+      vi.advanceTimersByTime(100)
+    })
+
+    fireEvent.click(screen.getByRole("button", { name: "Add event" }))
+    expect(
+      within(screen.getByRole("group", { name: "Start date" })).getByRole(
+        "button"
+      )
+    ).toHaveTextContent("24 Dec 2026")
+    expect(
+      within(screen.getByRole("group", { name: "End date" })).getByRole(
+        "button"
+      )
+    ).toHaveTextContent("24 Dec 2026")
+    fireEvent.change(screen.getByLabelText("Title"), {
+      target: { value: "Trip" },
+    })
+    await setEventDate("Start date", new Date(2026, 11, 23))
+    await setEventDate("End date", new Date(2026, 11, 26))
+    await submitEventForm("Add")
+
+    expect(screen.getByText("Trip")).toBeInTheDocument()
+    expect(screen.getByText("23 Dec 2026 – 26 Dec 2026")).toBeInTheDocument()
+    expect(document.querySelectorAll('[data-has-events="true"]')).toHaveLength(
+      4
+    )
+    expect(useEventsStore.getState().events[0]).toMatchObject({
+      title: "Trip",
+      date: "2026-12-23",
+      endDate: "2026-12-26",
+    })
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit Trip" }))
+    expect(
+      within(screen.getByRole("group", { name: "Start date" })).getByRole(
+        "button"
+      )
+    ).toHaveTextContent("23 Dec 2026")
+    expect(
+      within(screen.getByRole("group", { name: "End date" })).getByRole(
+        "button"
+      )
+    ).toHaveTextContent("26 Dec 2026")
+    await setEventDate("End date", new Date(2026, 11, 25))
+    await submitEventForm("Save")
+
+    expect(screen.getByText("23 Dec 2026 – 25 Dec 2026")).toBeInTheDocument()
+    expect(document.querySelectorAll('[data-has-events="true"]')).toHaveLength(
+      3
+    )
+    expect(useEventsStore.getState().events[0]).toMatchObject({
+      date: "2026-12-23",
+      endDate: "2026-12-25",
+    })
+  })
+
+  it("imports an ICS file, reports rejected events, and updates re-imports", async () => {
+    render(<CalendarMenu />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Open calendar" }))
+    await act(async () => {
+      vi.advanceTimersByTime(100)
+    })
+
+    const input = screen.getByLabelText("Import ICS file")
+    const clickSpy = vi.spyOn(input, "click").mockImplementation(() => {})
+    fireEvent.click(screen.getByRole("button", { name: "Import ICS" }))
+    expect(clickSpy).toHaveBeenCalled()
+    await act(async () => {
+      fireEvent.change(input, {
+        target: { files: [icsFile(IMPORT_ICS)] },
+      })
+    })
+
+    expect(screen.getByText("Imported planning")).toBeInTheDocument()
+    expect(screen.getByText("24 Dec 2026 – 25 Dec 2026")).toBeInTheDocument()
+    expect(
+      screen.getByText("Imported 2 events, Rejected 2 events.")
+    ).toBeInTheDocument()
+    expect(document.querySelectorAll('[data-has-events="true"]')).toHaveLength(
+      2
+    )
+    expect(useEventsStore.getState().events).toHaveLength(2)
+    expect(useEventsStore.getState().events[0]).toMatchObject({
+      title: "Imported planning",
+      source: "ics",
+      uid: "imported-1",
+      sourceId: "team.ics",
+      timezone: null,
+    })
+
+    await act(async () => {
+      fireEvent.change(input, {
+        target: { files: [icsFile(IMPORT_ICS)] },
+      })
+    })
+
+    expect(
+      screen.getByText("Updated 2 events, Rejected 2 events.")
+    ).toBeInTheDocument()
+    expect(useEventsStore.getState().events).toHaveLength(2)
+
+    await act(async () => {
+      fireEvent.change(input, {
+        target: { files: [icsFile(VALID_ICS, "note.ics")] },
+      })
+    })
+    expect(screen.getByText("Imported 1 event.")).toBeInTheDocument()
+    expect(useEventsStore.getState().events).toHaveLength(3)
+  })
+
+  it("shows an open-ended event time without an end", async () => {
+    const added = useEventsStore.getState().addEvent({
+      title: "Open ended",
+      date: "2026-12-24",
+      endDate: "2026-12-24",
+      startTime: "09:00",
+      endTime: null,
+      note: "",
+    })
+    expect(added.ok).toBe(true)
+
+    render(<CalendarMenu />)
+    fireEvent.click(screen.getByRole("button", { name: "Open calendar" }))
+    await act(async () => {
+      vi.advanceTimersByTime(100)
+    })
+
+    expect(screen.getByText("Open ended")).toBeInTheDocument()
+    expect(screen.getByText("09:00")).toBeInTheDocument()
+  })
+
+  it("shows ICS import errors from invalid files, read failures, and the store", async () => {
+    render(<CalendarMenu />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Open calendar" }))
+    await act(async () => {
+      vi.advanceTimersByTime(100)
+    })
+
+    const input = screen.getByLabelText("Import ICS file")
+    await act(async () => {
+      fireEvent.change(input, {
+        target: { files: [icsFile("not a calendar")] },
+      })
+    })
+    expect(
+      screen.getByText("Not a valid ICS calendar file.")
+    ).toBeInTheDocument()
+
+    await act(async () => {
+      fireEvent.change(input, {
+        target: {
+          files: [
+            icsFile(IMPORT_ICS, "broken.ics", () =>
+              Promise.reject(new Error("read failed"))
+            ),
+          ],
+        },
+      })
+    })
+    expect(
+      screen.getByText("Could not read the selected file.")
+    ).toBeInTheDocument()
+
+    act(() => {
+      useEventsStore.setState({
+        importEvents: () => ({ ok: false, error: "Import failed." }),
+      })
+    })
+    await act(async () => {
+      fireEvent.change(input, {
+        target: { files: [icsFile(IMPORT_ICS)] },
+      })
+    })
+    expect(screen.getByText("Import failed.")).toBeInTheDocument()
+  })
+
+  it("ignores an empty file selection and resolves pending imports after unmount", async () => {
+    let resolveRead: (value: string) => void = () => {}
+    const pending = new Promise<string>((resolve) => {
+      resolveRead = resolve
+    })
+    const { unmount } = render(<CalendarMenu />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Open calendar" }))
+    await act(async () => {
+      vi.advanceTimersByTime(100)
+    })
+
+    const input = screen.getByLabelText("Import ICS file")
+    await act(async () => {
+      fireEvent.change(input, { target: { files: [] } })
+    })
+    expect(screen.getByRole("button", { name: "Import ICS" })).toBeEnabled()
+
+    await act(async () => {
+      fireEvent.change(input, {
+        target: { files: [icsFile(IMPORT_ICS, "team.ics", () => pending)] },
+      })
+    })
+    expect(screen.getByRole("button", { name: "Importing…" })).toBeDisabled()
+
+    unmount()
+    await act(async () => {
+      resolveRead(IMPORT_ICS)
+      await pending
+    })
+    expect(useEventsStore.getState().events).toEqual([])
+  })
+
+  it("ignores file read failures after unmount", async () => {
+    let rejectRead: (reason: Error) => void = () => {}
+    const pending = new Promise<string>((_, reject) => {
+      rejectRead = reject
+    })
+    const { unmount } = render(<CalendarMenu />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Open calendar" }))
+    await act(async () => {
+      vi.advanceTimersByTime(100)
+    })
+
+    const input = screen.getByLabelText("Import ICS file")
+    await act(async () => {
+      fireEvent.change(input, {
+        target: { files: [icsFile(IMPORT_ICS, "broken.ics", () => pending)] },
+      })
+    })
+    unmount()
+    await act(async () => {
+      rejectRead(new Error("read failed"))
+      await pending.catch(() => {})
+    })
+    expect(useEventsStore.getState().events).toEqual([])
+  })
+
+  it("marks every day of a multi-day event and preserves its range while editing", async () => {
+    const added = useEventsStore.getState().addEvent({
+      title: "Trip",
+      date: "2026-12-24",
+      endDate: "2026-12-26",
+      startTime: null,
+      endTime: null,
+      note: "",
+    })
+    expect(added.ok).toBe(true)
+
+    render(<CalendarMenu />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Open calendar" }))
+    await act(async () => {
+      vi.advanceTimersByTime(100)
+    })
+
+    expect(screen.getByText("Trip")).toBeInTheDocument()
+    expect(screen.getByText("24 Dec 2026 – 26 Dec 2026")).toBeInTheDocument()
+    expect(document.querySelectorAll('[data-has-events="true"]')).toHaveLength(
+      3
+    )
+
+    const day25Label = new Date(2026, 11, 25).toLocaleDateString()
+    const day25 = document.querySelector<HTMLButtonElement>(
+      `[data-day="${day25Label}"]`
+    )
+    expect(day25).not.toBeNull()
+    fireEvent.click(day25!)
+
+    expect(screen.getByText("Trip")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Edit Trip" }))
+    fireEvent.change(screen.getByLabelText("Title"), {
+      target: { value: "Long trip" },
+    })
+    await submitEventForm("Save")
+
+    expect(screen.getByText("Long trip")).toBeInTheDocument()
+    expect(document.querySelectorAll('[data-has-events="true"]')).toHaveLength(
+      3
+    )
+    expect(useEventsStore.getState().events[0]).toMatchObject({
+      title: "Long trip",
+      date: "2026-12-24",
+      endDate: "2026-12-26",
+    })
+  })
+
   it("shows validation errors from the event form", async () => {
     render(<CalendarMenu />)
 
@@ -211,7 +577,7 @@ describe("CalendarMenu", () => {
     })
 
     fireEvent.click(screen.getByRole("button", { name: "Add event" }))
-    fireEvent.click(screen.getByRole("button", { name: "Add" }))
+    await submitEventForm("Add")
     expect(screen.getByText("Title is required.")).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText("Title"), {
@@ -219,9 +585,55 @@ describe("CalendarMenu", () => {
     })
     await setEventTime("Start", "10", "00")
     await setEventTime("End", "09", "00")
-    fireEvent.click(screen.getByRole("button", { name: "Add" }))
+    await submitEventForm("Add")
     expect(
       screen.getByText("End time must be after start time.")
     ).toBeInTheDocument()
+  })
+
+  it("shows validation errors for invalid dates and notes", async () => {
+    render(<CalendarMenu />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Open calendar" }))
+    await act(async () => {
+      vi.advanceTimersByTime(100)
+    })
+
+    fireEvent.click(screen.getByRole("button", { name: "Add event" }))
+    fireEvent.change(screen.getByLabelText("Title"), {
+      target: { value: "Invalid details" },
+    })
+    await setEventDate("End date", new Date(2026, 11, 23))
+    fireEvent.change(screen.getByLabelText("Note"), {
+      target: { value: "x".repeat(501) },
+    })
+    await submitEventForm("Add")
+
+    expect(
+      screen.getByText("End date must be on or after start date.")
+    ).toBeInTheDocument()
+    expect(screen.getByText("Note is too long.")).toBeInTheDocument()
+  })
+
+  it("shows store errors from the event form", async () => {
+    render(<CalendarMenu />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Open calendar" }))
+    await act(async () => {
+      vi.advanceTimersByTime(100)
+    })
+
+    fireEvent.click(screen.getByRole("button", { name: "Add event" }))
+    fireEvent.change(screen.getByLabelText("Title"), {
+      target: { value: "Blocked event" },
+    })
+    act(() => {
+      useEventsStore.setState({
+        addEvent: () => ({ ok: false, error: "Event could not be saved." }),
+      })
+    })
+    await submitEventForm("Add")
+
+    expect(screen.getByText("Event could not be saved.")).toBeInTheDocument()
   })
 })
