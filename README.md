@@ -52,7 +52,7 @@
 - **Library** — Keeps a personal reading journal with search, sorting, and book details, gated behind Wi-Fi with its own offline view.
 - **Music** — Plays global lofi music with live spectrum, queue controls, and system-wide Media Session controls; stays in the tray while offline with disabled playback controls and a signal-lost offline view.
 - **Wi-Fi app gate** — Browser, Library, and Music declare `needWifi` in the app catalog and show their own offline UI when Wi-Fi is off or disconnected; reconnecting restores their state.
-- **Onboarding & session** — Guides first visits through creating a password, choosing a theme, setting time/date formats, seconds display, and time source, and optionally connecting Wi-Fi, then secures the desktop with a password lock screen, optional WebAuthn fingerprint unlock, password changes, configurable auto-lock, logout, and shutdown.
+- **Onboarding & session** — Guides first visits through creating a password, choosing Light/Dark or the automatic sunrise-to-sunset theme, setting time/date formats, seconds display, and time source, and optionally connecting Wi-Fi, then secures the desktop with a password lock screen, optional WebAuthn fingerprint unlock, password changes, configurable auto-lock, logout, and shutdown.
 - **Crash isolation** — Isolates feature app, terminal pane, and desktop shell render errors with retry and recovery actions.
 - **Pending** — Plans Finder and mobile support.
 

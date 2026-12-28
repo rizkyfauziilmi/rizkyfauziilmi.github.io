@@ -17,6 +17,7 @@ import {
   NEW_PASSWORD_REQUIRED_MESSAGE,
   NEW_PASSWORD_TOO_SHORT_MESSAGE,
 } from "@/lib/session/password"
+import type { SolarCoordinates } from "@/lib/system/solar"
 import type { UserWallpaper } from "@/lib/wallpapers/catalog"
 import { useAuthStore } from "@/store/auth"
 import { getClockNow, useClockStore } from "@/store/clock"
@@ -31,9 +32,22 @@ const opfsMock = vi.hoisted(() => ({
   readWallpaperFile: vi.fn<(filename: string) => Promise<Blob>>(),
 }))
 
+const geoMock = vi.hoisted(() => ({
+  requestCurrentLocation: vi.fn<() => Promise<SolarCoordinates>>(),
+}))
+
 vi.mock("@/lib/wallpapers/opfs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/wallpapers/opfs")>()
   return { ...actual, readWallpaperFile: opfsMock.readWallpaperFile }
+})
+
+vi.mock("@/lib/system/geolocation", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/system/geolocation")>()
+  return {
+    ...actual,
+    requestCurrentLocation: geoMock.requestCurrentLocation,
+  }
 })
 
 const wallpaper: UserWallpaper = {
@@ -94,6 +108,7 @@ describe("OnboardingScreen", () => {
     window.localStorage.clear()
     document.documentElement.className = ""
     opfsMock.readWallpaperFile.mockReset()
+    geoMock.requestCurrentLocation.mockReset()
     useSettingsStore.setState({
       wifi: true,
       wifiNetworkId: "kyranet",
@@ -233,6 +248,104 @@ describe("OnboardingScreen", () => {
       wifiNetworkId: null,
     })
     expect(window.localStorage.getItem("theme")).toBe("dark")
+  })
+
+  it("enables the automatic theme and keeps it after finishing onboarding", async () => {
+    const user = userEvent.setup()
+    const day = new Date(2026, 2, 20, 12)
+    const longitude = -day.getTimezoneOffset() / 4
+    useClockStore.getState().setManualTime(day)
+    geoMock.requestCurrentLocation.mockResolvedValueOnce({
+      latitude: 0,
+      longitude,
+    })
+    renderOnboarding()
+
+    await fillPasswordStep(user)
+    const autoTheme = screen.getByRole("switch", {
+      name: "Automatic theme",
+    })
+    expect(autoTheme).toHaveAttribute("aria-checked", "false")
+
+    await user.click(autoTheme)
+
+    await waitFor(() =>
+      expect(window.localStorage.getItem("theme")).toBe("sunrise-to-sunset")
+    )
+    expect(autoTheme).toHaveAttribute("aria-checked", "true")
+    expect(useSettingsStore.getState().solarLocation).toEqual({
+      latitude: 0,
+      longitude,
+    })
+    expect(screen.getByRole("button", { name: "Light" })).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    )
+    expect(screen.getByRole("button", { name: "Dark" })).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    )
+    expect(screen.getByText(/^Sunset .* · Sunrise /)).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Next" }))
+    await user.click(screen.getByRole("button", { name: "Next" }))
+    await user.click(screen.getByRole("button", { name: "Skip for now" }))
+
+    await waitFor(() => {
+      expect(useAuthStore.getState().onboarded).toBe(true)
+    })
+    expect(window.localStorage.getItem("theme")).toBe("sunrise-to-sunset")
+  })
+
+  it("keeps the previous theme when automatic theme geolocation fails", async () => {
+    const user = userEvent.setup()
+    geoMock.requestCurrentLocation.mockRejectedValueOnce(
+      new Error("Permission denied")
+    )
+    window.localStorage.setItem("theme", "dark")
+    renderOnboarding()
+
+    await fillPasswordStep(user)
+    const autoTheme = screen.getByRole("switch", {
+      name: "Automatic theme",
+    })
+    await user.click(autoTheme)
+
+    expect(await screen.findByText("Location unavailable")).toBeInTheDocument()
+    expect(screen.getByText("Permission denied")).toBeInTheDocument()
+    expect(window.localStorage.getItem("theme")).toBe("dark")
+    expect(useSettingsStore.getState().solarLocation).toBeNull()
+    expect(autoTheme).toHaveAttribute("aria-checked", "false")
+    expect(screen.getByRole("button", { name: "Dark" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
+  })
+
+  it("keeps a manual theme chosen while automatic theme geolocation is pending", async () => {
+    const user = userEvent.setup()
+    const pending = deferred<SolarCoordinates>()
+    geoMock.requestCurrentLocation.mockReturnValueOnce(pending.promise)
+    renderOnboarding()
+
+    await fillPasswordStep(user)
+    await user.click(screen.getByRole("switch", { name: "Automatic theme" }))
+    expect(screen.getByRole("status")).toHaveTextContent("Requesting location…")
+
+    await user.click(screen.getByRole("button", { name: "Light" }))
+    expect(window.localStorage.getItem("theme")).toBe("light")
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+
+    await act(async () => {
+      pending.resolve({ latitude: 0, longitude: 0 })
+      await pending.promise
+    })
+
+    expect(window.localStorage.getItem("theme")).toBe("light")
+    expect(useSettingsStore.getState().solarLocation).toBeNull()
+    expect(
+      screen.getByRole("switch", { name: "Automatic theme" })
+    ).toHaveAttribute("aria-checked", "false")
   })
 
   it("keeps date and time choices as a draft until Next and commits them atomically", async () => {

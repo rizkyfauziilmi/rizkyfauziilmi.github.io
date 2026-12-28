@@ -7,8 +7,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { NightLightPreview } from "@/features/settings/components/night-light-preview"
 import { SettingSlider } from "@/features/settings/components/setting-slider"
 import { SettingsSection } from "@/features/settings/components/settings-section"
-import { SolarLocationStatus } from "@/features/settings/components/solar-location-status"
-import { useSolarLocationRequest } from "@/features/settings/hooks/use-solar-location-request"
+import { SolarLocationStatus } from "@/components/solar-location-status"
+import { useSolarLocationRequest } from "@/hooks/use-solar-location-request"
 import { useTimeFormat } from "@/hooks/use-clock"
 import {
   MAX_NIGHT_LIGHT_TEMPERATURE,
