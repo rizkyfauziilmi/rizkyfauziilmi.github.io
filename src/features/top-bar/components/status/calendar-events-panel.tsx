@@ -48,14 +48,22 @@ import {
 import { createIcsCalendarSource } from "@/lib/events/ics"
 import type { TimeFormat } from "@/lib/system/os-clock"
 import { useEventsStore } from "@/store/events"
+import { useSettingsStore } from "@/store/settings"
 
-function createEmptyDraft(date: string): CalendarEventDraft {
+function createEmptyDraft(
+  date: string,
+  defaults: {
+    timed: boolean
+    startTime: string
+    endTime: string
+  }
+): CalendarEventDraft {
   return {
     title: "",
     date,
     endDate: date,
-    startTime: null,
-    endTime: null,
+    startTime: defaults.timed ? defaults.startTime : null,
+    endTime: defaults.timed ? defaults.endTime : null,
     note: "",
   }
 }
@@ -98,6 +106,18 @@ export function CalendarEventsPanel({
   const updateEvent = useEventsStore((state) => state.updateEvent)
   const importEvents = useEventsStore((state) => state.importEvents)
   const deleteEvent = useEventsStore((state) => state.deleteEvent)
+  const defaultEventTimed = useSettingsStore((state) => state.defaultEventTimed)
+  const defaultEventStartTime = useSettingsStore(
+    (state) => state.defaultEventStartTime
+  )
+  const defaultEventEndTime = useSettingsStore(
+    (state) => state.defaultEventEndTime
+  )
+  const eventDefaults = {
+    timed: defaultEventTimed,
+    startTime: defaultEventStartTime,
+    endTime: defaultEventEndTime,
+  }
   const fieldId = React.useId()
   const fileInputRef = React.useRef<HTMLInputElement>(null)
   const mountedRef = React.useRef(true)
@@ -108,7 +128,7 @@ export function CalendarEventsPanel({
   const [importError, setImportError] = React.useState<string | null>(null)
   const form = useForm<CalendarEventDraft>({
     resolver: zodResolver(calendarEventDraftSchema),
-    defaultValues: createEmptyDraft(date),
+    defaultValues: createEmptyDraft(date, eventDefaults),
   })
 
   React.useEffect(() => {
@@ -120,7 +140,7 @@ export function CalendarEventsPanel({
 
   const openCreate = () => {
     setEditingId(null)
-    form.reset(createEmptyDraft(date))
+    form.reset(createEmptyDraft(date, eventDefaults))
     setFormOpen(true)
   }
 
@@ -140,7 +160,7 @@ export function CalendarEventsPanel({
   const closeForm = () => {
     setFormOpen(false)
     setEditingId(null)
-    form.reset(createEmptyDraft(date))
+    form.reset(createEmptyDraft(date, eventDefaults))
   }
 
   const handleSubmit = (values: CalendarEventDraft) => {

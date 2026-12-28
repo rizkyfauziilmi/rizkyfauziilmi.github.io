@@ -42,6 +42,11 @@ const BASE: SettingsData = {
   autoLockMinutes: 15,
   fingerprintEnabled: false,
   fingerprintCredentialId: null,
+  weekStartsOn: 1,
+  showEventIndicators: true,
+  defaultEventTimed: false,
+  defaultEventStartTime: "09:00",
+  defaultEventEndTime: "10:00",
 }
 
 describe("SettingOsd events", () => {

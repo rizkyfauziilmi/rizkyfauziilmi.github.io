@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { CalendarMenu } from "@/features/top-bar/components/status/calendar-menu"
 import { useClockStore } from "@/store/clock"
 import { useEventsStore } from "@/store/events"
+import { useSettingsStore } from "@/store/settings"
 
 async function setEventDate(label: "Start date" | "End date", date: Date) {
   const group = screen.getByRole("group", { name: label })
@@ -613,6 +614,65 @@ describe("CalendarMenu", () => {
       screen.getByText("End date must be on or after start date.")
     ).toBeInTheDocument()
     expect(screen.getByText("Note is too long.")).toBeInTheDocument()
+  })
+
+  it("applies week start and event indicator settings to the calendar", async () => {
+    useEventsStore.getState().addEvent({
+      title: "Visible event",
+      date: "2026-12-24",
+      endDate: "2026-12-24",
+      startTime: null,
+      endTime: null,
+      note: "",
+    })
+    render(<CalendarMenu />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Open calendar" }))
+    await act(async () => {
+      vi.advanceTimersByTime(100)
+    })
+
+    const weekdayHeaders = () =>
+      Array.from(document.querySelectorAll("th[scope='col']")).map(
+        (header) => header.textContent
+      )
+    expect(weekdayHeaders()[0]).toBe("Mon")
+    expect(document.querySelectorAll('[data-has-events="true"]')).toHaveLength(
+      1
+    )
+    expect(screen.getByText("Visible event")).toBeInTheDocument()
+
+    act(() => {
+      useSettingsStore.getState().setWeekStartsOn(0)
+      useSettingsStore.getState().setShowEventIndicators(false)
+    })
+
+    expect(weekdayHeaders()[0]).toBe("Sun")
+    expect(document.querySelectorAll('[data-has-events="true"]')).toHaveLength(
+      0
+    )
+    expect(screen.getByText("Visible event")).toBeInTheDocument()
+  })
+
+  it("uses the configured new-event defaults for timed drafts", async () => {
+    act(() => {
+      useSettingsStore.getState().setDefaultEventTimed(true)
+      useSettingsStore.getState().setDefaultEventTimes("13:15", "14:45")
+    })
+    render(<CalendarMenu />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Open calendar" }))
+    await act(async () => {
+      vi.advanceTimersByTime(100)
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Add event" }))
+
+    expect(
+      within(screen.getByRole("group", { name: "Start" })).getByRole("button")
+    ).toHaveTextContent("13:15")
+    expect(
+      within(screen.getByRole("group", { name: "End" })).getByRole("button")
+    ).toHaveTextContent("14:45")
   })
 
   it("shows store errors from the event form", async () => {

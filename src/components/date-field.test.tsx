@@ -3,6 +3,7 @@ import * as React from "react"
 import { fireEvent, render, screen, within } from "@testing-library/react"
 
 import { DateField } from "@/components/date-field"
+import { useSettingsStore } from "@/store/settings"
 
 function StatefulDateField({
   initialValue,
@@ -67,6 +68,19 @@ describe("DateField", () => {
 
     expect(onChange).toHaveBeenCalledWith("2026-12-26")
     expect(getTrigger()).toHaveTextContent("26 Dec 2026")
+  })
+
+  it("follows the configured start of week", () => {
+    useSettingsStore.setState({ weekStartsOn: 0 })
+    render(<StatefulDateField initialValue="2026-12-24" onChange={vi.fn()} />)
+
+    fireEvent.click(getTrigger())
+    expect(document.querySelector("th[scope='col']")).toHaveTextContent("Su")
+
+    fireEvent.click(getTrigger())
+    useSettingsStore.setState({ weekStartsOn: 1 })
+    fireEvent.click(getTrigger())
+    expect(document.querySelector("th[scope='col']")).toHaveTextContent("Mo")
   })
 
   it("shows placeholder for empty or invalid keys and exposes invalid/disabled state", () => {

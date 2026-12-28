@@ -14,6 +14,7 @@ import {
 import { formatSelectedDate } from "@/lib/common/date"
 import { DEFAULT_DATE_FORMAT } from "@/lib/system/date-format"
 import { cn } from "@/lib/utils"
+import { useSettingsStore } from "@/store/settings"
 
 const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
@@ -62,6 +63,7 @@ export function DateField({
   "aria-describedby": ariaDescribedBy,
 }: DateFieldProps) {
   const [open, setOpen] = React.useState(false)
+  const weekStartsOn = useSettingsStore((state) => state.weekStartsOn)
   const selectedDate = parseDateKey(value)
 
   return (
@@ -104,6 +106,7 @@ export function DateField({
           <Calendar
             mode="single"
             selected={selectedDate}
+            weekStartsOn={weekStartsOn}
             defaultMonth={selectedDate}
             onSelect={(nextDate) => {
               if (!nextDate) return

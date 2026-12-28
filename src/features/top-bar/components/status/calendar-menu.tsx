@@ -41,6 +41,7 @@ import {
 } from "@/lib/common/date"
 import { dateKeyFromDate, groupEventsByDate } from "@/lib/events/events"
 import { useEventsStore } from "@/store/events"
+import { useSettingsStore } from "@/store/settings"
 
 /** Calendar popover with a live clock and selectable date. */
 export function CalendarMenu() {
@@ -54,6 +55,10 @@ export function CalendarMenu() {
     undefined
   )
   const selectedDay = selected === undefined ? today : (selected ?? undefined)
+  const weekStartsOn = useSettingsStore((state) => state.weekStartsOn)
+  const showEventIndicators = useSettingsStore(
+    (state) => state.showEventIndicators
+  )
   const events = useEventsStore((state) => state.events)
   const eventsByDate = React.useMemo(() => groupEventsByDate(events), [events])
   const selectedDateKey = selectedDay ? dateKeyFromDate(selectedDay) : null
@@ -120,9 +125,15 @@ export function CalendarMenu() {
                 mode="single"
                 selected={selectedDay}
                 onSelect={(date) => setSelected(date ?? null)}
-                modifiers={{
-                  hasEvents: (date) => eventsByDate.has(dateKeyFromDate(date)),
-                }}
+                weekStartsOn={weekStartsOn}
+                modifiers={
+                  showEventIndicators
+                    ? {
+                        hasEvents: (date) =>
+                          eventsByDate.has(dateKeyFromDate(date)),
+                      }
+                    : undefined
+                }
                 defaultMonth={today}
                 showOutsideDays
                 variant="accent"

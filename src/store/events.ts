@@ -24,6 +24,8 @@ type EventsStore = {
   updateEvent: (id: string, draft: unknown) => CalendarEventSaveResult
   importEvents: (events: unknown) => CalendarImportResult
   deleteEvent: (id: string) => void
+  removeEventsBySource: (sourceId: string) => void
+  clearEvents: () => void
 }
 
 type PersistedEvents = { events: CalendarEvent[] }
@@ -121,6 +123,19 @@ export const useEventsStore = create<EventsStore>()(
             ? { events: state.events.filter((event) => event.id !== id) }
             : state
         ),
+
+      removeEventsBySource: (sourceId) => {
+        const normalized = sourceId.trim()
+        if (!normalized) return
+        set((state) => ({
+          events: state.events.filter(
+            (event) => event.source !== "ics" || event.sourceId !== normalized
+          ),
+        }))
+      },
+
+      clearEvents: () =>
+        set((state) => (state.events.length > 0 ? { events: [] } : state)),
     }),
     {
       name: "events",

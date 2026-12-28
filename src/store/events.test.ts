@@ -185,6 +185,51 @@ describe("useEventsStore", () => {
     })
   })
 
+  it("removes imported events by source and clears all events", () => {
+    const imported = {
+      title: "Imported review",
+      date: "2026-12-25",
+      endDate: "2026-12-25",
+      startTime: null,
+      endTime: null,
+      note: "",
+      source: "ics",
+      uid: "ics-1",
+      sourceId: "team.ics",
+      timezone: null,
+      updatedAt: NOW,
+    }
+    useEventsStore.getState().addEvent(draft)
+    expect(
+      useEventsStore
+        .getState()
+        .importEvents([
+          imported,
+          { ...imported, uid: "ics-2" },
+          { ...imported, uid: "ics-3", sourceId: "other.ics" },
+        ])
+    ).toEqual({ ok: true, imported: 3, updated: 0 })
+    expect(useEventsStore.getState().events).toHaveLength(4)
+
+    useEventsStore.getState().removeEventsBySource(" ")
+    expect(useEventsStore.getState().events).toHaveLength(4)
+
+    useEventsStore.getState().removeEventsBySource("team.ics")
+    expect(useEventsStore.getState().events).toHaveLength(2)
+    expect(
+      useEventsStore
+        .getState()
+        .events.every(
+          (event) => event.source !== "ics" || event.sourceId === "other.ics"
+        )
+    ).toBe(true)
+
+    useEventsStore.getState().clearEvents()
+    expect(useEventsStore.getState().events).toEqual([])
+    useEventsStore.getState().clearEvents()
+    expect(useEventsStore.getState().events).toEqual([])
+  })
+
   it("persists only events and normalizes malformed persisted data", () => {
     const added = useEventsStore.getState().addEvent(draft)
     expect(added.ok).toBe(true)
