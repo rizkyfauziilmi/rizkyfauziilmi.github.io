@@ -10,6 +10,8 @@ import {
   type ResolvedTheme,
   type Theme,
 } from "@/lib/system/theme"
+import { notifyThemeAction } from "@/lib/system/theme-action"
+import { getClockNow } from "@/store/clock"
 import { useSettingsStore } from "@/store/settings"
 
 /** Theme preference, resolved theme, and setter shared by the provider and consumers. */
@@ -17,6 +19,16 @@ export type ThemeProviderState = {
   theme: Theme
   resolvedTheme: ResolvedTheme
   setTheme: (theme: Theme) => void
+}
+
+function resolveTheme(
+  theme: Theme,
+  systemTheme: ResolvedTheme,
+  daytime: boolean | null
+): ResolvedTheme {
+  const autoTheme = theme === "sunrise-to-sunset"
+  if (theme === "system" || (autoTheme && daytime === null)) return systemTheme
+  return theme === "dark" || (autoTheme && daytime === false) ? "dark" : "light"
 }
 
 /** Undefined outside `ThemeProvider` so `useTheme` can throw a helpful error. */
@@ -80,12 +92,28 @@ export function ThemeProvider({
     resolveSolarTheme
   )
 
+  const resolvedTheme = resolveTheme(theme, systemTheme, daytime)
+
   const setTheme = React.useCallback(
     (nextTheme: Theme) => {
+      const nextDaytime =
+        nextTheme === "sunrise-to-sunset"
+          ? theme === "sunrise-to-sunset"
+            ? daytime
+            : (resolveSolarTheme(new Date(getClockNow()))?.active ?? null)
+          : null
+      const nextResolvedTheme = resolveTheme(
+        nextTheme,
+        systemTheme,
+        nextDaytime
+      )
       localStorage.setItem(storageKey, nextTheme)
       setThemeState(nextTheme)
+      if (nextResolvedTheme !== resolvedTheme) {
+        notifyThemeAction(nextResolvedTheme)
+      }
     },
-    [storageKey]
+    [storageKey, systemTheme, theme, daytime, resolvedTheme, resolveSolarTheme]
   )
 
   const applyResolvedTheme = React.useCallback(
@@ -104,14 +132,6 @@ export function ThemeProvider({
     },
     [disableTransitionOnChange]
   )
-
-  const autoTheme = theme === "sunrise-to-sunset"
-  const resolvedTheme: ResolvedTheme =
-    theme === "system" || (autoTheme && daytime === null)
-      ? systemTheme
-      : theme === "dark" || (autoTheme && daytime === false)
-        ? "dark"
-        : "light"
 
   React.useEffect(() => {
     applyResolvedTheme(resolvedTheme)

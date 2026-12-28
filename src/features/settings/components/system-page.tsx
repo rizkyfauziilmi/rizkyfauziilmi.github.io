@@ -14,6 +14,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { OsdSettings } from "@/features/settings/components/osd-settings"
 import { ResetSystemSettings } from "@/features/settings/components/reset-system-settings"
 import { SettingsSection } from "@/features/settings/components/settings-section"
 import { getInitials } from "@/lib/common/initials"
@@ -143,12 +144,14 @@ export function SystemPage({
         <header className="flex flex-col gap-1">
           <h1 className="cn-font-heading text-lg font-semibold">System</h1>
           <p className="text-sm text-muted-foreground">
-            Review device and storage details, or reset this site.
+            Review device and storage details, choose on-screen display events,
+            or reset this site.
           </p>
         </header>
 
         <div className="flex flex-col gap-4">
           <DeviceAboutSection />
+          <OsdSettings />
           <StorageSection onManageWallpapers={onManageWallpapers} />
           <ResetSystemSettings />
         </div>
