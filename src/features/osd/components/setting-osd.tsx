@@ -19,8 +19,9 @@ import {
 import { Card, CardDescription, CardTitle } from "@/components/ui/card"
 import { getWifiSignalIcon } from "@/components/wifi-signal-icon"
 import { NowPlayingOsd } from "@/features/osd/components/now-playing-osd"
-import { useTheme } from "@/hooks/use-theme"
 import { getWifiNetwork, type WifiStrength } from "@/lib/system/network"
+import type { OsdEventKey } from "@/lib/system/osd"
+import { subscribeThemeAction } from "@/lib/system/theme-action"
 
 import { useMusicPlaybackStore } from "@/store/music-playback"
 import { useMusicStore } from "@/store/music"
@@ -47,7 +48,7 @@ export type SettingOsdEvent =
       networkName?: string
       strength?: WifiStrength
     }
-  | { type: "volume" | "brightness"; value: number }
+  | { type: "volume" | "musicVolume" | "brightness"; value: number }
 
 /**
  * Diffs two settings snapshots into at most one OSD event.
@@ -117,6 +118,10 @@ function toggleDetail(enabled: boolean) {
   return enabled ? "Turned on" : "Turned off"
 }
 
+function getVolumeIcon(value: number) {
+  return value === 0 ? VolumeX : value < 50 ? Volume1 : Volume2
+}
+
 /** Maps an OSD event to its icon, title, and detail copy. */
 export function getSettingOsdContent(event: SettingOsdEvent): {
   Icon: LucideIcon
@@ -174,9 +179,14 @@ export function getSettingOsdContent(event: SettingOsdEvent): {
       }
     case "volume":
       return {
-        Icon:
-          event.value === 0 ? VolumeX : event.value < 50 ? Volume1 : Volume2,
+        Icon: getVolumeIcon(event.value),
         title: "System volume",
+        detail: `${Math.round(event.value)}%`,
+      }
+    case "musicVolume":
+      return {
+        Icon: getVolumeIcon(event.value),
+        title: "Music volume",
         detail: `${Math.round(event.value)}%`,
       }
     case "brightness":
@@ -192,6 +202,13 @@ type ActiveOsd =
   | { kind: "setting"; event: SettingOsdEvent; nonce: number }
   | { kind: "media"; nonce: number }
 
+function isOsdKeyEnabled(
+  state: Pick<SettingsData, "osdEnabled" | "osdEvents">,
+  key: OsdEventKey
+) {
+  return state.osdEnabled && state.osdEvents[key]
+}
+
 /**
  * Unified top-center OSD host for setting changes and Now Playing. Setting
  * events show for 1.8s and take priority over media; entering `playing` on a
@@ -201,36 +218,39 @@ type ActiveOsd =
  * untouched. Each event replaces the current card and restarts the timer.
  */
 export function SettingOsd() {
-  const { theme, resolvedTheme } = useTheme()
   const [active, setActive] = React.useState<ActiveOsd | null>(null)
   const [pointerInside, setPointerInside] = React.useState(false)
   const [focusInside, setFocusInside] = React.useState(false)
+  const activeRef = React.useRef<ActiveOsd | null>(null)
   const activeKindRef = React.useRef<ActiveOsd["kind"] | null>(null)
   const nonceRef = React.useRef(0)
   const lastMediaTrackRef = React.useRef<string | null>(null)
-  const previousThemeRef = React.useRef(theme)
 
   const showSetting = React.useCallback((nextEvent: SettingOsdEvent) => {
     activeKindRef.current = "setting"
     nonceRef.current += 1
-    setPointerInside(false)
-    setFocusInside(false)
-    setActive({
+    const nextActive: ActiveOsd = {
       kind: "setting",
       event: nextEvent,
       nonce: nonceRef.current,
-    })
+    }
+    activeRef.current = nextActive
+    setPointerInside(false)
+    setFocusInside(false)
+    setActive(nextActive)
   }, [])
 
   const showMedia = React.useCallback(() => {
     if (activeKindRef.current === "setting") return
     activeKindRef.current = "media"
     nonceRef.current += 1
-    setActive({ kind: "media", nonce: nonceRef.current })
+    const nextActive: ActiveOsd = { kind: "media", nonce: nonceRef.current }
+    activeRef.current = nextActive
+    setActive(nextActive)
   }, [])
 
-  const dismissMedia = React.useCallback(() => {
-    if (activeKindRef.current !== "media") return
+  const dismissActive = React.useCallback(() => {
+    activeRef.current = null
     activeKindRef.current = null
     nonceRef.current += 1
     setPointerInside(false)
@@ -238,11 +258,30 @@ export function SettingOsd() {
     setActive(null)
   }, [])
 
+  const dismissMedia = React.useCallback(() => {
+    if (activeKindRef.current !== "media") return
+    dismissActive()
+  }, [dismissActive])
+
   React.useEffect(() => {
     const unsubscribeSettings = useSettingsStore.subscribe(
       (state, previousState) => {
+        const current = activeRef.current
+        if (current) {
+          const activeKey: OsdEventKey =
+            current.kind === "media" ? "media" : current.event.type
+          if (!isOsdKeyEnabled(state, activeKey)) dismissActive()
+        }
+        // Scheduled Night Light syncs share the settings store but are not
+        // user actions, so they must never open an OSD card.
+        if (
+          previousState.nightLightSyncRevision !== state.nightLightSyncRevision
+        ) {
+          return
+        }
         const nextEvent = getSettingOsdEvent(previousState, state)
-        if (nextEvent) showSetting(nextEvent)
+        if (!nextEvent || !isOsdKeyEnabled(state, nextEvent.type)) return
+        showSetting(nextEvent)
       }
     )
     const unsubscribePlayback = useMusicPlaybackStore.subscribe(
@@ -256,24 +295,41 @@ export function SettingOsd() {
         }
         const currentTrackId = useMusicStore.getState().currentId
         if (currentTrackId === lastMediaTrackRef.current) return
-        // Mark the track even when a setting card suppresses the media card
-        // so resuming it later does not surface a delayed Now Playing OSD.
+        // Mark the track even when suppressed so resuming it later does not
+        // surface a delayed Now Playing OSD.
         lastMediaTrackRef.current = currentTrackId
+        if (!isOsdKeyEnabled(useSettingsStore.getState(), "media")) return
         showMedia()
+      }
+    )
+    const unsubscribeMusicVolume = useMusicStore.subscribe(
+      (state, previousState) => {
+        if (
+          !state.active ||
+          state.playerVolume === previousState.playerVolume
+        ) {
+          return
+        }
+        if (!isOsdKeyEnabled(useSettingsStore.getState(), "musicVolume")) return
+        showSetting({ type: "musicVolume", value: state.playerVolume })
       }
     )
 
     return () => {
       unsubscribeSettings()
       unsubscribePlayback()
+      unsubscribeMusicVolume()
     }
-  }, [dismissMedia, showMedia, showSetting])
+  }, [dismissActive, dismissMedia, showMedia, showSetting])
 
-  React.useEffect(() => {
-    if (previousThemeRef.current === theme) return
-    previousThemeRef.current = theme
-    showSetting({ type: "theme", enabled: resolvedTheme === "dark" })
-  }, [theme, resolvedTheme, showSetting])
+  React.useEffect(
+    () =>
+      subscribeThemeAction((resolvedTheme) => {
+        if (!isOsdKeyEnabled(useSettingsStore.getState(), "theme")) return
+        showSetting({ type: "theme", enabled: resolvedTheme === "dark" })
+      }),
+    [showSetting]
+  )
 
   React.useEffect(() => {
     if (!active) return
@@ -285,6 +341,7 @@ export function SettingOsd() {
     const timeout = window.setTimeout(() => {
       setActive((current) => {
         if (!current || current.nonce !== active.nonce) return current
+        activeRef.current = null
         activeKindRef.current = null
         return null
       })

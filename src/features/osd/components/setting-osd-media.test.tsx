@@ -357,6 +357,89 @@ describe("SettingOsd media card", () => {
     expect(useMusicPlaybackStore.getState().status).toBe("paused")
   })
 
+  it("respects the media preference and marks suppressed tracks as seen", () => {
+    renderOsd()
+    act(() => {
+      useSettingsStore.getState().setOsdEventEnabled("media", false)
+    })
+
+    playTrack(0)
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+
+    act(() => {
+      useSettingsStore.getState().setOsdEventEnabled("media", true)
+      useMusicPlaybackStore.setState({ status: "paused" })
+    })
+    act(() => {
+      useMusicPlaybackStore.setState({ status: "playing" })
+    })
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+
+    playTrack(1)
+    expect(screen.getByRole("status")).toHaveTextContent(TRACKS[1].title)
+  })
+
+  it("suppresses media when the master switch is off and dismisses it when disabled", () => {
+    renderOsd()
+    playTrack(0)
+    expect(screen.getByRole("status")).toHaveTextContent(track.title)
+
+    act(() => {
+      useSettingsStore.getState().setOsdEnabled(false)
+    })
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+
+    playTrack(1)
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+  })
+
+  it("shows Music player volume only while Music is active and respects preferences", () => {
+    renderOsd()
+
+    act(() => {
+      useMusicStore.setState({ playerVolume: 40 })
+    })
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+
+    act(() => {
+      useMusicStore.setState({ active: true })
+    })
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+
+    act(() => {
+      useMusicStore.setState({ playerVolume: 45 })
+    })
+    expect(screen.getByRole("status")).toHaveTextContent("Music volume")
+    expect(screen.getByText("45%")).toBeInTheDocument()
+
+    act(() => {
+      vi.advanceTimersByTime(1000)
+      useMusicStore.setState({ playerVolume: 50 })
+    })
+    expect(screen.getByText("50%")).toBeInTheDocument()
+
+    act(() => {
+      vi.advanceTimersByTime(1799)
+    })
+    expect(screen.getByRole("status")).toBeInTheDocument()
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+
+    act(() => {
+      useSettingsStore.getState().setOsdEventEnabled("musicVolume", false)
+      useMusicStore.setState({ playerVolume: 60 })
+    })
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+
+    act(() => {
+      useSettingsStore.getState().setOsdEventEnabled("musicVolume", true)
+      useMusicStore.setState({ playerVolume: 70 })
+    })
+    expect(screen.getByText("70%")).toBeInTheDocument()
+  })
+
   it("renders nothing for NowPlayingOsd when the track is unknown", () => {
     useMusicStore.setState({ currentId: "missing" })
     const { container } = render(<NowPlayingOsd />)

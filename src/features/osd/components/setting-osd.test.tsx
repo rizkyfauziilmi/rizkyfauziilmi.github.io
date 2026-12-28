@@ -19,6 +19,7 @@ import {
   getSettingOsdContent,
   getSettingOsdEvent,
 } from "@/features/osd/components/setting-osd"
+import { DEFAULT_OSD_EVENTS } from "@/lib/system/osd"
 import type { SettingsData } from "@/store/settings"
 
 const BASE: SettingsData = {
@@ -47,6 +48,8 @@ const BASE: SettingsData = {
   defaultEventTimed: false,
   defaultEventStartTime: "09:00",
   defaultEventEndTime: "10:00",
+  osdEnabled: true,
+  osdEvents: DEFAULT_OSD_EVENTS,
 }
 
 describe("SettingOsd events", () => {

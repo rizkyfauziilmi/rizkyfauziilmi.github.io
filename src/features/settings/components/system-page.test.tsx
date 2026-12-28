@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { SystemPage } from "@/features/settings/components/system-page"
 import { getDeviceName, USER } from "@/lib/session/profile"
 import { OPFS_UNAVAILABLE_MESSAGE } from "@/lib/wallpapers/validation"
 import type { UserWallpaper } from "@/lib/wallpapers/catalog"
+import { useMusicStore } from "@/store/music"
+import { useSettingsStore } from "@/store/settings"
 import { useWallpapersStore } from "@/store/wallpapers"
 
 const opfsMock = vi.hoisted(() => ({
@@ -98,6 +100,85 @@ describe("SystemPage", () => {
     expect(screen.getByText("OPFS unavailable")).toBeInTheDocument()
     expect(screen.getByText(OPFS_UNAVAILABLE_MESSAGE)).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Storage" })).toBeInTheDocument()
+  })
+
+  it("renders OSD visibility switches with defaults, disables rows, and preserves values", async () => {
+    const user = userEvent.setup()
+    render(<SystemPage onManageWallpapers={() => undefined} />)
+
+    expect(
+      screen.getByRole("heading", { name: "On-screen display" })
+    ).toBeInTheDocument()
+    const master = screen.getByRole("switch", {
+      name: "Show on-screen display",
+    })
+    expect(master).toHaveAttribute("aria-checked", "true")
+
+    const volume = screen.getByRole("switch", { name: "System volume" })
+    const brightness = screen.getByRole("switch", { name: "Brightness" })
+    const media = screen.getByRole("switch", { name: "Now Playing" })
+    const wifi = screen.getByRole("switch", { name: "Wi-Fi" })
+    const darkMode = screen.getByRole("switch", { name: "Dark mode" })
+    expect(volume).toHaveAttribute("aria-checked", "true")
+    expect(brightness).toHaveAttribute("aria-checked", "true")
+    expect(media).toHaveAttribute("aria-checked", "true")
+    expect(wifi).toHaveAttribute("aria-checked", "true")
+    expect(darkMode).toHaveAttribute("aria-checked", "true")
+
+    const soundGroup = screen.getByRole("button", { name: "Sound & display" })
+    await user.click(soundGroup)
+    expect(
+      screen.queryByRole("switch", { name: "System volume" })
+    ).not.toBeInTheDocument()
+    await user.click(soundGroup)
+    expect(
+      screen.getByRole("switch", { name: "System volume" })
+    ).toBeInTheDocument()
+
+    await user.click(wifi)
+    expect(wifi).toHaveAttribute("aria-checked", "false")
+    expect(useSettingsStore.getState().osdEvents.wifi).toBe(false)
+
+    await user.click(master)
+    expect(master).toHaveAttribute("aria-checked", "false")
+    expect(wifi).toHaveAttribute("aria-disabled", "true")
+    expect(wifi).toHaveAttribute("aria-checked", "false")
+    await user.click(wifi)
+    expect(useSettingsStore.getState().osdEnabled).toBe(false)
+    expect(useSettingsStore.getState().osdEvents.wifi).toBe(false)
+
+    await user.click(master)
+    expect(wifi).not.toHaveAttribute("aria-disabled", "true")
+    expect(wifi).toHaveAttribute("aria-checked", "false")
+  })
+
+  it("shows the Music player volume OSD row only while Music is active", async () => {
+    const user = userEvent.setup()
+    render(<SystemPage onManageWallpapers={() => undefined} />)
+
+    expect(
+      screen.queryByRole("switch", { name: "Music player volume" })
+    ).not.toBeInTheDocument()
+
+    act(() => {
+      useMusicStore.setState({ active: true })
+    })
+    const musicVolume = screen.getByRole("switch", {
+      name: "Music player volume",
+    })
+    expect(musicVolume).toHaveAttribute("aria-checked", "true")
+
+    await user.click(musicVolume)
+    expect(musicVolume).toHaveAttribute("aria-checked", "false")
+    expect(useSettingsStore.getState().osdEvents.musicVolume).toBe(false)
+
+    act(() => {
+      useMusicStore.setState({ active: false })
+    })
+    expect(
+      screen.queryByRole("switch", { name: "Music player volume" })
+    ).not.toBeInTheDocument()
+    expect(useSettingsStore.getState().osdEvents.musicVolume).toBe(false)
   })
 
   it("opens the reset confirmation dialog and closes it from Cancel", async () => {
