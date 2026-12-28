@@ -25,7 +25,7 @@ export function useNightLightSchedule() {
     if (active === null) return
     const store = useSettingsStore.getState()
     if (store.nightLight !== active) {
-      store.setNightLight(active)
+      store.syncNightLight(active)
     }
   }, [active])
 }

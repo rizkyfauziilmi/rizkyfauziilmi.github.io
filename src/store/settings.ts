@@ -10,6 +10,12 @@ import {
   clampNightLightTemperature,
   type NightLightSchedule,
 } from "@/lib/system/night-light"
+import {
+  DEFAULT_OSD_EVENTS,
+  normalizeOsdEvents,
+  type OsdEventKey,
+  type OsdEventVisibility,
+} from "@/lib/system/osd"
 import { parseClockTime } from "@/lib/system/schedule"
 import type { SolarCoordinates } from "@/lib/system/solar"
 import {
@@ -60,9 +66,12 @@ export type SettingsData = ToggleState & {
   defaultEventTimed: boolean
   defaultEventStartTime: string
   defaultEventEndTime: string
+  osdEnabled: boolean
+  osdEvents: OsdEventVisibility
 }
 
 type SettingsStore = SettingsData & {
+  nightLightSyncRevision: number
   toggle: (key: ToggleKey) => void
   connectWifi: (id: string, password?: string) => Promise<boolean>
   disconnectWifi: () => void
@@ -71,6 +80,7 @@ type SettingsStore = SettingsData & {
   setVolume: (volume: number) => void
   setBrightness: (brightness: number) => void
   setNightLight: (enabled: boolean) => void
+  syncNightLight: (enabled: boolean) => void
   setNightLightStrength: (strength: number) => void
   setNightLightTemperature: (temperature: number) => void
   setNightLightSchedule: (schedule: NightLightSchedule) => void
@@ -83,6 +93,8 @@ type SettingsStore = SettingsData & {
   setShowEventIndicators: (enabled: boolean) => void
   setDefaultEventTimed: (timed: boolean) => void
   setDefaultEventTimes: (start: string, end: string) => void
+  setOsdEnabled: (enabled: boolean) => void
+  setOsdEventEnabled: (key: OsdEventKey, enabled: boolean) => void
 }
 
 type LegacySettingsData = Partial<SettingsData> & {
@@ -115,6 +127,8 @@ const INITIAL_SETTINGS_DATA: SettingsData = {
   defaultEventTimed: false,
   defaultEventStartTime: DEFAULT_EVENT_START_TIME,
   defaultEventEndTime: DEFAULT_EVENT_END_TIME,
+  osdEnabled: true,
+  osdEvents: DEFAULT_OSD_EVENTS,
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -276,6 +290,8 @@ function normalizeSettingsData(persistedState: unknown): SettingsData {
           defaultEventStartTime: current.defaultEventStartTime,
           defaultEventEndTime: current.defaultEventEndTime,
         }),
+    osdEnabled: normalizeBoolean(persisted.osdEnabled, current.osdEnabled),
+    osdEvents: normalizeOsdEvents(persisted.osdEvents),
   }
 }
 
@@ -311,6 +327,7 @@ export const useSettingsStore = create<SettingsStore>()(
   persist(
     (set, get) => ({
       ...INITIAL_SETTINGS_DATA,
+      nightLightSyncRevision: 0,
       toggle: (key) =>
         set((state) => {
           const enabled = !state[key]
@@ -366,6 +383,11 @@ export const useSettingsStore = create<SettingsStore>()(
       setVolume: (volume) => set({ volume }),
       setBrightness: (brightness) => set({ brightness }),
       setNightLight: (nightLight) => set({ nightLight }),
+      syncNightLight: (nightLight) =>
+        set((state) => ({
+          nightLight,
+          nightLightSyncRevision: state.nightLightSyncRevision + 1,
+        })),
       setNightLightStrength: (strength) =>
         set({ nightLightStrength: clampNightLightStrength(strength) }),
       setNightLightTemperature: (temperature) =>
@@ -406,6 +428,11 @@ export const useSettingsStore = create<SettingsStore>()(
         if (!areEventDefaultTimesValid(start, end)) return
         set({ defaultEventStartTime: start, defaultEventEndTime: end })
       },
+      setOsdEnabled: (osdEnabled) => set({ osdEnabled }),
+      setOsdEventEnabled: (key, enabled) =>
+        set((state) => ({
+          osdEvents: { ...state.osdEvents, [key]: enabled },
+        })),
     }),
     {
       name: "settings",
@@ -438,6 +465,8 @@ export const useSettingsStore = create<SettingsStore>()(
         defaultEventTimed,
         defaultEventStartTime,
         defaultEventEndTime,
+        osdEnabled,
+        osdEvents,
       }): SettingsData => ({
         wifi,
         bluetooth,
@@ -457,6 +486,7 @@ export const useSettingsStore = create<SettingsStore>()(
         nightLightScheduleEnd,
         solarLocation,
         autoLockMinutes,
+
         fingerprintEnabled,
         fingerprintCredentialId,
         weekStartsOn,
@@ -464,6 +494,8 @@ export const useSettingsStore = create<SettingsStore>()(
         defaultEventTimed,
         defaultEventStartTime,
         defaultEventEndTime,
+        osdEnabled,
+        osdEvents,
       }),
       merge: (persistedState, currentState): SettingsStore => ({
         ...currentState,

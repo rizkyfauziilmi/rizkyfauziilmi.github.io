@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import type { AutoLockMinutes } from "@/lib/session/session"
 import { DEFAULT_WIFI_NETWORK_ID } from "@/lib/system/network"
+import { DEFAULT_OSD_EVENTS } from "@/lib/system/osd"
 import { useSettingsStore } from "@/store/settings"
 
 describe("useSettingsStore", () => {
@@ -561,6 +562,72 @@ describe("useSettingsStore", () => {
     })
   })
 
+  it("defaults and persists OSD visibility preferences", async () => {
+    expect(useSettingsStore.getInitialState()).toMatchObject({
+      osdEnabled: true,
+      osdEvents: DEFAULT_OSD_EVENTS,
+    })
+    expect(DEFAULT_OSD_EVENTS).toEqual({
+      volume: true,
+      musicVolume: true,
+      brightness: true,
+      media: true,
+      wifi: true,
+      bluetooth: true,
+      airplane: true,
+      nightLight: true,
+      caffeine: true,
+      theme: true,
+      fingerprint: true,
+    })
+
+    useSettingsStore.getState().setOsdEventEnabled("wifi", false)
+    useSettingsStore.getState().setOsdEventEnabled("theme", false)
+    useSettingsStore.getState().setOsdEnabled(false)
+    expect(useSettingsStore.getState()).toMatchObject({
+      osdEnabled: false,
+      osdEvents: { ...DEFAULT_OSD_EVENTS, wifi: false, theme: false },
+    })
+
+    const partialize = useSettingsStore.persist.getOptions().partialize
+    expect(partialize?.(useSettingsStore.getState())).toMatchObject({
+      osdEnabled: false,
+      osdEvents: { ...DEFAULT_OSD_EVENTS, wifi: false, theme: false },
+    })
+
+    useSettingsStore.getState().setOsdEnabled(true)
+    expect(useSettingsStore.getState()).toMatchObject({
+      osdEnabled: true,
+      osdEvents: { ...DEFAULT_OSD_EVENTS, wifi: false, theme: false },
+    })
+
+    const revision = useSettingsStore.getState().nightLightSyncRevision
+    useSettingsStore.getState().syncNightLight(true)
+    expect(useSettingsStore.getState()).toMatchObject({
+      nightLight: true,
+      nightLightSyncRevision: revision + 1,
+    })
+    expect(partialize?.(useSettingsStore.getState())).not.toHaveProperty(
+      "nightLightSyncRevision"
+    )
+
+    window.localStorage.setItem(
+      "settings",
+      JSON.stringify({
+        state: {
+          osdEnabled: "no",
+          osdEvents: { wifi: "yes", bluetooth: true, theme: false },
+        },
+        version: 1,
+      })
+    )
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState()).toMatchObject({
+      osdEnabled: true,
+      osdEvents: { ...DEFAULT_OSD_EVENTS, theme: false },
+    })
+  })
+
   it("persists only settings data", () => {
     const partialize = useSettingsStore.persist.getOptions().partialize
 
@@ -590,6 +657,8 @@ describe("useSettingsStore", () => {
       defaultEventTimed: false,
       defaultEventStartTime: "09:00",
       defaultEventEndTime: "10:00",
+      osdEnabled: true,
+      osdEvents: DEFAULT_OSD_EVENTS,
     })
   })
 

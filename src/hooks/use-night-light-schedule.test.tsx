@@ -1,6 +1,25 @@
 // @vitest-environment jsdom
-import { act, render } from "@testing-library/react"
+import { act, render, screen } from "@testing-library/react"
 
+vi.mock("motion/react", async () => {
+  const React = await import("react")
+  return {
+    AnimatePresence: ({ children }: { children: React.ReactNode }) =>
+      React.createElement(React.Fragment, null, children),
+    motion: {
+      div: (props: Record<string, unknown>) => {
+        const rest = { ...props }
+        for (const key of ["initial", "animate", "exit", "transition"]) {
+          delete rest[key]
+        }
+        return React.createElement("div", rest)
+      },
+    },
+  }
+})
+
+import { ThemeProvider } from "@/components/theme-provider"
+import { SettingOsd } from "@/features/osd/components/setting-osd"
 import { useNightLightSchedule } from "@/hooks/use-night-light-schedule"
 import { getSolarTimes } from "@/lib/system/solar"
 import { useClockStore } from "@/store/clock"
@@ -9,6 +28,15 @@ import { useSettingsStore } from "@/store/settings"
 function ScheduleHost() {
   useNightLightSchedule()
   return null
+}
+
+function ScheduleOsdHost() {
+  useNightLightSchedule()
+  return (
+    <ThemeProvider defaultTheme="light" disableTransitionOnChange={false}>
+      <SettingOsd />
+    </ThemeProvider>
+  )
 }
 
 const HOUR_MS = 60 * 60 * 1000
@@ -175,6 +203,28 @@ describe("useNightLightSchedule", () => {
     const withLocation = render(<ScheduleHost />)
     expect(useSettingsStore.getState().nightLight).toBe(true)
     withLocation.unmount()
+  })
+
+  it("keeps schedule-driven Night Light changes silent in the OSD", () => {
+    vi.setSystemTime(new Date(2026, 0, 1, 20, 0))
+    useSettingsStore.setState({
+      nightLight: false,
+      nightLightSchedule: "custom",
+      nightLightScheduleStart: "19:00",
+      nightLightScheduleEnd: "06:00",
+      osdEvents: { ...useSettingsStore.getState().osdEvents, nightLight: true },
+    })
+
+    const { unmount } = render(<ScheduleOsdHost />)
+    expect(useSettingsStore.getState().nightLight).toBe(true)
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+
+    act(() => {
+      vi.advanceTimersByTime(13 * HOUR_MS)
+    })
+    expect(useSettingsStore.getState().nightLight).toBe(false)
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+    unmount()
   })
 
   it("does not change state when an automatic schedule is invalid", () => {
