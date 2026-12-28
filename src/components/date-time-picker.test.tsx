@@ -2,6 +2,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react"
 
 import { DateTimePicker } from "@/components/date-time-picker"
+import { useSettingsStore } from "@/store/settings"
 
 function getTimeTrigger() {
   return within(screen.getByRole("group", { name: "Time" })).getByRole("button")
@@ -69,5 +70,23 @@ describe("DateTimePicker", () => {
     expect(onDateChange).toHaveBeenCalledTimes(1)
     expect(onDateChange.mock.calls[0]?.[0]).toBeInstanceOf(Date)
     expect(onDateChange.mock.calls[0]?.[0].getDate()).toBe(15)
+  })
+
+  it("follows the configured start of week", async () => {
+    useSettingsStore.setState({ weekStartsOn: 0 })
+    render(
+      <DateTimePicker
+        id="manual"
+        date={new Date(2026, 11, 27)}
+        time="09:05"
+        timeFormat="24h"
+        onDateChange={vi.fn()}
+        onTimeChange={vi.fn()}
+      />
+    )
+
+    fireEvent.click(screen.getByLabelText("Date"))
+    await screen.findByText("Choose date")
+    expect(document.querySelector("th[scope='col']")).toHaveTextContent("Su")
   })
 })

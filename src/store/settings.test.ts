@@ -268,6 +268,103 @@ describe("useSettingsStore", () => {
     })
   })
 
+  it("updates and persists calendar display and new-event defaults", () => {
+    expect(useSettingsStore.getInitialState()).toMatchObject({
+      weekStartsOn: 1,
+      showEventIndicators: true,
+      defaultEventTimed: false,
+      defaultEventStartTime: "09:00",
+      defaultEventEndTime: "10:00",
+    })
+
+    useSettingsStore.getState().setWeekStartsOn(0)
+    useSettingsStore.getState().setWeekStartsOn(1)
+    useSettingsStore.getState().setWeekStartsOn(0)
+    useSettingsStore.getState().setShowEventIndicators(false)
+    useSettingsStore.getState().setDefaultEventTimed(true)
+    useSettingsStore.getState().setDefaultEventTimes("13:30", "14:45")
+    useSettingsStore.getState().setDefaultEventTimes("14:00", "13:00")
+    useSettingsStore.getState().setDefaultEventTimes("bad", "15:00")
+    expect(useSettingsStore.getState()).toMatchObject({
+      weekStartsOn: 0,
+      showEventIndicators: false,
+      defaultEventTimed: true,
+      defaultEventStartTime: "13:30",
+      defaultEventEndTime: "14:45",
+    })
+
+    const partialize = useSettingsStore.persist.getOptions().partialize
+    expect(partialize?.(useSettingsStore.getState())).toMatchObject({
+      weekStartsOn: 0,
+      showEventIndicators: false,
+      defaultEventTimed: true,
+      defaultEventStartTime: "13:30",
+      defaultEventEndTime: "14:45",
+    })
+  })
+
+  it("normalizes persisted calendar settings and rejects invalid defaults", async () => {
+    window.localStorage.setItem(
+      "settings",
+      JSON.stringify({
+        state: {
+          weekStartsOn: 0,
+          showEventIndicators: false,
+          defaultEventTimed: true,
+          defaultEventStartTime: "13:30",
+          defaultEventEndTime: "14:45",
+        },
+        version: 1,
+      })
+    )
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState()).toMatchObject({
+      weekStartsOn: 0,
+      showEventIndicators: false,
+      defaultEventTimed: true,
+      defaultEventStartTime: "13:30",
+      defaultEventEndTime: "14:45",
+    })
+
+    window.localStorage.setItem(
+      "settings",
+      JSON.stringify({
+        state: {
+          weekStartsOn: 3,
+          showEventIndicators: "no",
+          defaultEventTimed: "yes",
+          defaultEventStartTime: "14:00",
+          defaultEventEndTime: "13:00",
+        },
+        version: 1,
+      })
+    )
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState()).toMatchObject({
+      weekStartsOn: 1,
+      showEventIndicators: true,
+      defaultEventTimed: false,
+      defaultEventStartTime: "09:00",
+      defaultEventEndTime: "10:00",
+    })
+
+    window.localStorage.setItem(
+      "settings",
+      JSON.stringify({
+        state: {
+          defaultEventStartTime: 9,
+          defaultEventEndTime: "25:00",
+        },
+        version: 1,
+      })
+    )
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState()).toMatchObject({
+      defaultEventStartTime: "09:00",
+      defaultEventEndTime: "10:00",
+    })
+  })
+
   it("migrates the night-light location to the shared solar location", async () => {
     window.localStorage.setItem(
       "settings",
@@ -488,6 +585,11 @@ describe("useSettingsStore", () => {
       autoLockMinutes: 15,
       fingerprintEnabled: false,
       fingerprintCredentialId: null,
+      weekStartsOn: 1,
+      showEventIndicators: true,
+      defaultEventTimed: false,
+      defaultEventStartTime: "09:00",
+      defaultEventEndTime: "10:00",
     })
   })
 
