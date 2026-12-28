@@ -32,6 +32,12 @@ export type ToggleKey =
 
 export type ToggleState = Record<ToggleKey, boolean>
 
+/** First weekday column in date pickers: 0 = Sunday, 1 = Monday. */
+export type WeekStartsOn = 0 | 1
+
+export const DEFAULT_EVENT_START_TIME = "09:00"
+export const DEFAULT_EVENT_END_TIME = "10:00"
+
 /** Persisted device preferences; unlocked Wi-Fi ids store no passwords. */
 export type SettingsData = ToggleState & {
   wifiNetworkId: string | null
@@ -49,6 +55,11 @@ export type SettingsData = ToggleState & {
   autoLockMinutes: AutoLockMinutes
   fingerprintEnabled: boolean
   fingerprintCredentialId: string | null
+  weekStartsOn: WeekStartsOn
+  showEventIndicators: boolean
+  defaultEventTimed: boolean
+  defaultEventStartTime: string
+  defaultEventEndTime: string
 }
 
 type SettingsStore = SettingsData & {
@@ -68,6 +79,10 @@ type SettingsStore = SettingsData & {
   setSolarLocation: (location: SolarCoordinates | null) => void
   setAutoLockMinutes: (minutes: AutoLockMinutes) => void
   setFingerprintEnrollment: (credentialId: string | null) => void
+  setWeekStartsOn: (weekStartsOn: WeekStartsOn) => void
+  setShowEventIndicators: (enabled: boolean) => void
+  setDefaultEventTimed: (timed: boolean) => void
+  setDefaultEventTimes: (start: string, end: string) => void
 }
 
 type LegacySettingsData = Partial<SettingsData> & {
@@ -95,6 +110,11 @@ const INITIAL_SETTINGS_DATA: SettingsData = {
   autoLockMinutes: DEFAULT_AUTO_LOCK_MINUTES,
   fingerprintEnabled: false,
   fingerprintCredentialId: null,
+  weekStartsOn: 1,
+  showEventIndicators: true,
+  defaultEventTimed: false,
+  defaultEventStartTime: DEFAULT_EVENT_START_TIME,
+  defaultEventEndTime: DEFAULT_EVENT_END_TIME,
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -162,6 +182,15 @@ function normalizeSolarLocation(
   return { latitude, longitude }
 }
 
+function areEventDefaultTimesValid(start: unknown, end: unknown): boolean {
+  if (typeof start !== "string" || typeof end !== "string") return false
+  const startMinutes = parseClockTime(start)
+  const endMinutes = parseClockTime(end)
+  return (
+    startMinutes !== null && endMinutes !== null && endMinutes > startMinutes
+  )
+}
+
 function normalizeSettingsData(persistedState: unknown): SettingsData {
   const persisted = isRecord(persistedState)
     ? (persistedState as Partial<Record<keyof SettingsData, unknown>>)
@@ -223,6 +252,30 @@ function normalizeSettingsData(persistedState: unknown): SettingsData {
     autoLockMinutes: normalizeAutoLockMinutes(persisted.autoLockMinutes),
     fingerprintEnabled: fingerprintCredentialId !== null,
     fingerprintCredentialId,
+    weekStartsOn:
+      persisted.weekStartsOn === 0 || persisted.weekStartsOn === 1
+        ? persisted.weekStartsOn
+        : current.weekStartsOn,
+    showEventIndicators: normalizeBoolean(
+      persisted.showEventIndicators,
+      current.showEventIndicators
+    ),
+    defaultEventTimed: normalizeBoolean(
+      persisted.defaultEventTimed,
+      current.defaultEventTimed
+    ),
+    ...(areEventDefaultTimesValid(
+      persisted.defaultEventStartTime,
+      persisted.defaultEventEndTime
+    )
+      ? {
+          defaultEventStartTime: persisted.defaultEventStartTime as string,
+          defaultEventEndTime: persisted.defaultEventEndTime as string,
+        }
+      : {
+          defaultEventStartTime: current.defaultEventStartTime,
+          defaultEventEndTime: current.defaultEventEndTime,
+        }),
   }
 }
 
@@ -344,6 +397,15 @@ export const useSettingsStore = create<SettingsStore>()(
                 fingerprintEnabled: false,
               }
         ),
+      setWeekStartsOn: (weekStartsOn) =>
+        set({ weekStartsOn: weekStartsOn === 0 ? 0 : 1 }),
+      setShowEventIndicators: (showEventIndicators) =>
+        set({ showEventIndicators }),
+      setDefaultEventTimed: (defaultEventTimed) => set({ defaultEventTimed }),
+      setDefaultEventTimes: (start, end) => {
+        if (!areEventDefaultTimesValid(start, end)) return
+        set({ defaultEventStartTime: start, defaultEventEndTime: end })
+      },
     }),
     {
       name: "settings",
@@ -371,6 +433,11 @@ export const useSettingsStore = create<SettingsStore>()(
         autoLockMinutes,
         fingerprintEnabled,
         fingerprintCredentialId,
+        weekStartsOn,
+        showEventIndicators,
+        defaultEventTimed,
+        defaultEventStartTime,
+        defaultEventEndTime,
       }): SettingsData => ({
         wifi,
         bluetooth,
@@ -392,6 +459,11 @@ export const useSettingsStore = create<SettingsStore>()(
         autoLockMinutes,
         fingerprintEnabled,
         fingerprintCredentialId,
+        weekStartsOn,
+        showEventIndicators,
+        defaultEventTimed,
+        defaultEventStartTime,
+        defaultEventEndTime,
       }),
       merge: (persistedState, currentState): SettingsStore => ({
         ...currentState,

@@ -1,6 +1,7 @@
 import { Label } from "@/components/ui/label"
 import {
   TimePicker,
+  TimePickerClear,
   TimePickerColumns,
   TimePickerConfirm,
   TimePickerContent,
@@ -14,12 +15,16 @@ import { cn } from "@/lib/utils"
 type TimeFieldProps = {
   id: string
   label: string
-  /** Canonical 24-hour `HH:mm` value. */
+  /** Canonical 24-hour `HH:mm` value, or an empty string when clearable. */
   value: string
   timeFormat: TimeFormat
   onChange: (value: string) => void
   disabled?: boolean
   invalid?: boolean
+  /** Allows clearing the value to an empty string instead of falling back to midnight. */
+  clearable?: boolean
+  /** Text shown while a clearable field has no value. */
+  placeholder?: string
   className?: string
   "aria-describedby"?: string
 }
@@ -36,11 +41,14 @@ export function TimeField({
   onChange,
   disabled = false,
   invalid = false,
+  clearable = false,
+  placeholder,
   className,
   "aria-describedby": ariaDescribedBy,
 }: TimeFieldProps) {
   const uses12Hour = timeFormat === "12h"
-  const normalizedValue = parseTimeValue(value) ? value : "00:00"
+  const parsedValue = parseTimeValue(value)
+  const normalizedValue = parsedValue ? value : clearable ? null : "00:00"
 
   return (
     <div
@@ -56,6 +64,7 @@ export function TimeField({
         value={normalizedValue}
         onValueChange={(next) => {
           if (next) onChange(next)
+          else if (clearable) onChange("")
         }}
         hourCycle={uses12Hour ? 12 : 24}
         granularity="minute"
@@ -64,11 +73,12 @@ export function TimeField({
         aria-labelledby={`${id}-label`}
         aria-describedby={ariaDescribedBy}
       >
-        <TimePickerTrigger />
+        <TimePickerTrigger placeholder={placeholder} />
         <TimePickerContent>
           <TimePickerColumns />
           <TimePickerFooter>
             <TimePickerNow />
+            {clearable ? <TimePickerClear /> : null}
             <TimePickerConfirm />
           </TimePickerFooter>
         </TimePickerContent>

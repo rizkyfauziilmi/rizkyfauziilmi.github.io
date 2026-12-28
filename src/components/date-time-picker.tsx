@@ -13,6 +13,7 @@ import {
 import { formatSelectedDate } from "@/lib/common/date"
 import { DEFAULT_DATE_FORMAT } from "@/lib/system/date-format"
 import type { TimeFormat } from "@/lib/system/os-clock"
+import { useSettingsStore } from "@/store/settings"
 
 type DateTimePickerProps = {
   id: string
@@ -43,6 +44,7 @@ export function DateTimePicker({
   disabled = false,
   error,
 }: DateTimePickerProps) {
+  const weekStartsOn = useSettingsStore((state) => state.weekStartsOn)
   const errorId = error ? `${id}-error` : undefined
 
   return (
@@ -75,6 +77,7 @@ export function DateTimePicker({
             <Calendar
               mode="single"
               selected={date}
+              weekStartsOn={weekStartsOn}
               onSelect={(nextDate) => {
                 if (nextDate) onDateChange(nextDate)
               }}
