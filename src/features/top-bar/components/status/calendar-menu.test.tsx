@@ -1,8 +1,35 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 
 import { CalendarMenu } from "@/features/top-bar/components/status/calendar-menu"
 import { useClockStore } from "@/store/clock"
+
+async function setEventTime(
+  label: "Start" | "End",
+  hour: string,
+  minute: string
+) {
+  const group = screen.getByRole("group", { name: label })
+  fireEvent.click(within(group).getByRole("button"))
+  await act(async () => {
+    vi.advanceTimersByTime(100)
+  })
+  fireEvent.click(
+    within(screen.getByRole("listbox", { name: "Hour" })).getByRole("option", {
+      name: hour,
+    })
+  )
+  fireEvent.click(
+    within(screen.getByRole("listbox", { name: "Minute" })).getByRole(
+      "option",
+      { name: minute }
+    )
+  )
+  fireEvent.click(screen.getByRole("button", { name: "OK" }))
+  await act(async () => {
+    vi.advanceTimersByTime(100)
+  })
+}
 
 describe("CalendarMenu", () => {
   beforeEach(() => {
@@ -114,12 +141,8 @@ describe("CalendarMenu", () => {
     fireEvent.change(screen.getByLabelText("Title"), {
       target: { value: "Design review" },
     })
-    fireEvent.change(screen.getByLabelText("Start"), {
-      target: { value: "09:00" },
-    })
-    fireEvent.change(screen.getByLabelText("End"), {
-      target: { value: "10:30" },
-    })
+    await setEventTime("Start", "09", "00")
+    await setEventTime("End", "10", "30")
     fireEvent.change(screen.getByLabelText("Note"), {
       target: { value: "Bring mockups" },
     })
@@ -194,12 +217,8 @@ describe("CalendarMenu", () => {
     fireEvent.change(screen.getByLabelText("Title"), {
       target: { value: "Invalid range" },
     })
-    fireEvent.change(screen.getByLabelText("Start"), {
-      target: { value: "10:00" },
-    })
-    fireEvent.change(screen.getByLabelText("End"), {
-      target: { value: "09:00" },
-    })
+    await setEventTime("Start", "10", "00")
+    await setEventTime("End", "09", "00")
     fireEvent.click(screen.getByRole("button", { name: "Add" }))
     expect(
       screen.getByText("End time must be after start time.")

@@ -1,6 +1,7 @@
 import * as React from "react"
 import { CalendarDays, Pencil, Plus, Trash2 } from "lucide-react"
 
+import { TimeField } from "@/components/time-field"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -140,38 +141,28 @@ export function CalendarEventsPanel({
               />
             </Field>
             <div className="grid grid-cols-2 gap-2">
-              <Field className="gap-1">
-                <FieldLabel htmlFor={`${fieldId}-start`} className="text-xs">
-                  Start
-                </FieldLabel>
-                <Input
-                  id={`${fieldId}-start`}
-                  type="time"
-                  value={fields.startTime}
-                  onChange={(event) =>
-                    setFields((current) => ({
-                      ...current,
-                      startTime: event.target.value,
-                    }))
-                  }
-                />
-              </Field>
-              <Field className="gap-1">
-                <FieldLabel htmlFor={`${fieldId}-end`} className="text-xs">
-                  End
-                </FieldLabel>
-                <Input
-                  id={`${fieldId}-end`}
-                  type="time"
-                  value={fields.endTime}
-                  onChange={(event) =>
-                    setFields((current) => ({
-                      ...current,
-                      endTime: event.target.value,
-                    }))
-                  }
-                />
-              </Field>
+              <TimeField
+                id={`${fieldId}-start`}
+                label="Start"
+                value={fields.startTime}
+                timeFormat={timeFormat}
+                clearable
+                placeholder="All day"
+                onChange={(startTime) =>
+                  setFields((current) => ({ ...current, startTime }))
+                }
+              />
+              <TimeField
+                id={`${fieldId}-end`}
+                label="End"
+                value={fields.endTime}
+                timeFormat={timeFormat}
+                clearable
+                placeholder="Optional"
+                onChange={(endTime) =>
+                  setFields((current) => ({ ...current, endTime }))
+                }
+              />
             </div>
             <Field className="gap-1">
               <FieldLabel htmlFor={`${fieldId}-note`} className="text-xs">

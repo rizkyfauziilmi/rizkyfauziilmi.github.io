@@ -53,7 +53,7 @@ Read the section for the app you are changing. These are non-obvious invariants;
 ## Calendar Events
 
 - Calendar events are global local-date records persisted under `events` (version 1) and survive lock/logout/shutdown while clearing with site reset. Drafts and persisted data are validated in `src/lib/events` and at the store boundary; invalid, duplicate, and malformed entries are dropped on rehydration.
-- Event dates use local `yyyy-MM-dd` keys, never UTC timestamps; times are canonical `HH:mm` with all-day events stored as null start/end. The top-bar calendar marks days with events through the `hasEvents` day modifier and lists/edits the selected day's events in the popover, displaying times in the active 12/24-hour format. The shared `Calendar` renders the event dot only when a caller supplies the modifier.
+- Event dates use local `yyyy-MM-dd` keys, never UTC timestamps; times are canonical `HH:mm` with all-day events stored as null start/end. The top-bar calendar marks days with events through the `hasEvents` day modifier and lists/edits the selected day's events in the popover, using the shared ReUI `TimeField` (clearable for optional times) so event times follow the active 12/24-hour format and allow all-day events. The shared `Calendar` renders the event dot only when a caller supplies the modifier.
 
 ## Settings, Wallpapers & OSD
 
