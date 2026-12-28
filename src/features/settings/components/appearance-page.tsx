@@ -1,17 +1,15 @@
 import * as React from "react"
 import { CircleAlert, Info } from "lucide-react"
 
+import { AutoThemeSection } from "@/components/auto-theme-section"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Switch } from "@/components/ui/switch"
 import { SettingsSection } from "@/features/settings/components/settings-section"
-import { SolarLocationStatus } from "@/features/settings/components/solar-location-status"
-import { useSolarLocationRequest } from "@/features/settings/hooks/use-solar-location-request"
 import { ThemePreviewCard } from "@/components/theme-preview-card"
 import { WallpaperFitPicker } from "@/features/settings/components/wallpaper-fit-picker"
 import { WallpaperGrid } from "@/features/settings/components/wallpaper-grid"
 import { WallpaperSlideshowControls } from "@/features/settings/components/wallpaper-slideshow-controls"
-import { useTheme } from "@/hooks/use-theme"
+import { useAutoTheme } from "@/hooks/use-auto-theme"
 import { useWallpaperUrl } from "@/hooks/use-wallpaper-url"
 import {
   getDefaultWallpaperUrl,
@@ -28,14 +26,14 @@ const THEME_OPTIONS: ResolvedTheme[] = ["light", "dark"]
 
 /** Appearance settings for theme, wallpapers, fit mode, and slideshow. */
 export function AppearancePage() {
-  const { theme, resolvedTheme, setTheme } = useTheme()
   const {
+    resolvedTheme,
+    autoTheme,
     locating,
-    error: locationError,
-    cancel: cancelLocationRequest,
-    requestLocation,
-  } = useSolarLocationRequest()
-  const autoTheme = theme === "sunrise-to-sunset"
+    locationError,
+    selectTheme,
+    setAutoTheme,
+  } = useAutoTheme()
   const selectedId = useWallpapersStore((state) => state.selectedId)
   const wallpapers = useWallpapersStore((state) => state.wallpapers)
   const fit = useWallpapersStore((state) => state.fit)
@@ -61,27 +59,6 @@ export function AppearancePage() {
   const systemSelected = isSystemWallpaperId(selectedOptionId)
   const selectedWallpaper = useWallpaperUrl(
     systemSelected ? null : selectedOptionId
-  )
-
-  const handleSelectTheme = React.useCallback(
-    (theme: ResolvedTheme) => {
-      cancelLocationRequest()
-      setTheme(theme)
-    },
-    [cancelLocationRequest, setTheme]
-  )
-
-  const handleAutoThemeChange = React.useCallback(
-    async (enabled: boolean) => {
-      cancelLocationRequest()
-      if (!enabled) {
-        setTheme(resolvedTheme)
-        return
-      }
-      const nextLocation = await requestLocation()
-      if (nextLocation) setTheme("sunrise-to-sunset")
-    },
-    [cancelLocationRequest, requestLocation, resolvedTheme, setTheme]
   )
 
   const handleSelectWallpaper = React.useCallback(
@@ -150,35 +127,20 @@ export function AppearancePage() {
                       !systemSelected && selectedWallpaper.loading
                     }
                     fit={fit}
-                    onSelect={handleSelectTheme}
+                    onSelect={selectTheme}
                   />
                 )
               })}
             </div>
 
-            <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-muted/20 p-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex flex-col gap-0.5">
-                  <h3 className="text-xs font-medium">Automatic</h3>
-                  <p className="text-xs text-muted-foreground">
-                    Use Light from sunrise to sunset and Dark at night.
-                  </p>
-                </div>
-                <Switch
-                  checked={autoTheme}
-                  disabled={locating}
-                  onCheckedChange={(checked) => {
-                    void handleAutoThemeChange(checked)
-                  }}
-                  aria-label="Automatic theme"
-                />
-              </div>
-              <SolarLocationStatus
-                active={autoTheme}
-                locating={locating}
-                error={locationError}
-              />
-            </div>
+            <AutoThemeSection
+              checked={autoTheme}
+              locating={locating}
+              error={locationError}
+              onCheckedChange={(checked) => {
+                void setAutoTheme(checked)
+              }}
+            />
           </SettingsSection>
 
           <div className="grid grid-cols-1 gap-4 @lg/settings:grid-cols-2">

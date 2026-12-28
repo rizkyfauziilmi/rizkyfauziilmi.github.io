@@ -13,7 +13,7 @@ import { OnboardingDateTimeStep } from "@/features/onboarding/components/onboard
 import { OnboardingPasswordStep } from "@/features/onboarding/components/onboarding-password-step"
 import { OnboardingThemeStep } from "@/features/onboarding/components/onboarding-theme-step"
 import { OnboardingWifiStep } from "@/features/onboarding/components/onboarding-wifi-step"
-import { useTheme } from "@/hooks/use-theme"
+import { useAutoTheme } from "@/hooks/use-auto-theme"
 import { useWallpaperUrl } from "@/hooks/use-wallpaper-url"
 import { formatClockTime } from "@/lib/common/date"
 import type { ClockMode, TimeFormat } from "@/lib/system/os-clock"
@@ -37,7 +37,7 @@ const STEP_CONTENT: Record<
   },
   theme: {
     title: "Choose your theme",
-    description: "Pick a light or dark look for your desktop.",
+    description: "Pick a light or dark look, or let it switch automatically.",
   },
   "date-time": {
     title: "Date & time",
@@ -63,7 +63,16 @@ function errorMessage(caught: unknown) {
  * unlocks the desktop.
  */
 export function OnboardingScreen() {
-  const { resolvedTheme, setTheme } = useTheme()
+  const {
+    theme,
+    resolvedTheme,
+    setTheme,
+    autoTheme,
+    locating,
+    locationError,
+    selectTheme,
+    setAutoTheme,
+  } = useAutoTheme()
   const selectedId = useWallpapersStore((state) => state.selectedId)
   const wallpapers = useWallpapersStore((state) => state.wallpapers)
   const fit = useWallpapersStore((state) => state.fit)
@@ -108,11 +117,6 @@ export function OnboardingScreen() {
     }
   }, [])
 
-  const selectTheme = React.useCallback(
-    (theme: "light" | "dark") => setTheme(theme),
-    [setTheme]
-  )
-
   const applyDateTimeDraft = (manualTarget: Date | null) => {
     const applied = useClockStore.getState().applyClockPreferences({
       timeFormat,
@@ -138,7 +142,7 @@ export function OnboardingScreen() {
       if (skipWifi || settings.wifiNetworkId === null) {
         settings.turnOffWifi()
       }
-      setTheme(resolvedTheme)
+      if (theme !== "sunrise-to-sunset") setTheme(resolvedTheme)
 
       const auth = useAuthStore.getState()
       if (auth.passwordHash === null) {
@@ -199,7 +203,13 @@ export function OnboardingScreen() {
           {step === "theme" ? (
             <OnboardingThemeStep
               activeTheme={resolvedTheme}
+              autoTheme={autoTheme}
+              locating={locating}
+              locationError={locationError}
               onSelectTheme={selectTheme}
+              onAutoThemeChange={(enabled) => {
+                void setAutoTheme(enabled)
+              }}
               onBack={() => {
                 setError(null)
                 setStep("password")

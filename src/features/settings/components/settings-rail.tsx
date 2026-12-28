@@ -1,5 +1,6 @@
 import {
   BatteryCharging,
+  CalendarDays,
   Clock,
   Cog,
   Info,
@@ -33,6 +34,7 @@ export type SettingsTabId =
   | "dock"
   | "display-sound"
   | "date-time"
+  | "calendar"
   | "network"
   | "power-session"
   | "system"
@@ -48,6 +50,7 @@ export const SETTINGS_TABS: Array<{
   { id: "dock", label: "Dock", icon: PanelBottom },
   { id: "display-sound", label: "Display & Sound", icon: MonitorCog },
   { id: "date-time", label: "Date & Time", icon: Clock },
+  { id: "calendar", label: "Calendar", icon: CalendarDays },
   { id: "network", label: "Network", icon: Wifi },
   { id: "power-session", label: "Power & Session", icon: BatteryCharging },
   { id: "system", label: "System", icon: Cog },

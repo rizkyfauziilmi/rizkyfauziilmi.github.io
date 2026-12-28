@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, render, screen } from "@testing-library/react"
 
-import { useSolarSummary } from "@/features/settings/hooks/use-solar-summary"
+import { useSolarSummary } from "@/hooks/use-solar-summary"
 import type { SolarCoordinates } from "@/lib/system/solar"
 import { getSolarTimes } from "@/lib/system/solar"
 import { useClockStore } from "@/store/clock"

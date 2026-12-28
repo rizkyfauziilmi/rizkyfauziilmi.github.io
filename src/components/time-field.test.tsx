@@ -121,6 +121,39 @@ describe("TimeField", () => {
     expect(getTrigger("Start")).toHaveTextContent("12:05 AM")
   })
 
+  it("shows a placeholder and clears an optional value to an empty string", async () => {
+    const onChange = vi.fn<(value: string) => void>()
+    function ClearableTimeField() {
+      const [value, setValue] = React.useState("")
+      return (
+        <TimeField
+          id="event-time"
+          label="Start"
+          value={value}
+          timeFormat="24h"
+          clearable
+          placeholder="All day"
+          onChange={(next) => {
+            setValue(next)
+            onChange(next)
+          }}
+        />
+      )
+    }
+    render(<ClearableTimeField />)
+
+    const trigger = getTrigger("Start")
+    expect(trigger).toHaveTextContent("All day")
+
+    await openPicker("Start")
+    pickColumn("Hour", "09")
+    expect(onChange).toHaveBeenLastCalledWith("09:00")
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }))
+    expect(onChange).toHaveBeenLastCalledWith("")
+    expect(getTrigger("Start")).toHaveTextContent("All day")
+  })
+
   it("falls back to midnight for malformed values and supports disabled mode", () => {
     render(
       <TimeField

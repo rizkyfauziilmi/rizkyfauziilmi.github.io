@@ -121,22 +121,23 @@ describe("SettingsApp", () => {
     })
   })
 
-  it("switches between all eight Settings tabs", async () => {
+  it("switches between all nine Settings tabs", async () => {
     const user = userEvent.setup()
     renderSettings()
 
     const rail = screen.getByLabelText("Settings sections")
     const nav = within(rail).getByRole("navigation", { name: "Settings" })
     const tabs = within(nav).getAllByRole("button")
-    expect(tabs).toHaveLength(8)
+    expect(tabs).toHaveLength(9)
     expect(tabs[0]).toHaveAccessibleName("Appearance")
     expect(tabs[1]).toHaveAccessibleName("Dock")
     expect(tabs[2]).toHaveAccessibleName("Display & Sound")
     expect(tabs[3]).toHaveAccessibleName("Date & Time")
-    expect(tabs[4]).toHaveAccessibleName("Network")
-    expect(tabs[5]).toHaveAccessibleName("Power & Session")
-    expect(tabs[6]).toHaveAccessibleName("System")
-    expect(tabs[7]).toHaveAccessibleName("About")
+    expect(tabs[4]).toHaveAccessibleName("Calendar")
+    expect(tabs[5]).toHaveAccessibleName("Network")
+    expect(tabs[6]).toHaveAccessibleName("Power & Session")
+    expect(tabs[7]).toHaveAccessibleName("System")
+    expect(tabs[8]).toHaveAccessibleName("About")
     expect(tabs[0]).toHaveAttribute("aria-current", "page")
 
     await user.click(tabs[1])
@@ -175,6 +176,21 @@ describe("SettingsApp", () => {
 
     await user.click(tabs[4])
     expect(tabs[4]).toHaveAttribute("aria-current", "page")
+    expect(
+      screen.getByRole("heading", { name: "Calendar" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Start of week" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "New event defaults" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Imported calendars" })
+    ).toBeInTheDocument()
+
+    await user.click(tabs[5])
+    expect(tabs[5]).toHaveAttribute("aria-current", "page")
     expect(screen.getByRole("heading", { name: "Network" })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Wi-Fi" })).toBeInTheDocument()
     expect(
@@ -184,8 +200,8 @@ describe("SettingsApp", () => {
       screen.getByRole("heading", { name: "Airplane Mode" })
     ).toBeInTheDocument()
 
-    await user.click(tabs[5])
-    expect(tabs[5]).toHaveAttribute("aria-current", "page")
+    await user.click(tabs[6])
+    expect(tabs[6]).toHaveAttribute("aria-current", "page")
     expect(
       screen.getByRole("heading", { name: "Power & Session" })
     ).toBeInTheDocument()
@@ -203,15 +219,15 @@ describe("SettingsApp", () => {
       screen.getByRole("heading", { name: "Account & session" })
     ).toBeInTheDocument()
 
-    await user.click(tabs[6])
-    expect(tabs[6]).toHaveAttribute("aria-current", "page")
+    await user.click(tabs[7])
+    expect(tabs[7]).toHaveAttribute("aria-current", "page")
     expect(screen.getByRole("heading", { name: "System" })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Device" })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Storage" })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Reset" })).toBeInTheDocument()
 
-    await user.click(tabs[7])
-    expect(tabs[7]).toHaveAttribute("aria-current", "page")
+    await user.click(tabs[8])
+    expect(tabs[8]).toHaveAttribute("aria-current", "page")
     expect(screen.getByRole("heading", { name: "About" })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Kyra OS" })).toBeInTheDocument()
     expect(
@@ -227,7 +243,7 @@ describe("SettingsApp", () => {
       screen.getByRole("button", { name: /Runtime libraries/ })
     ).toBeInTheDocument()
 
-    await user.click(tabs[6])
+    await user.click(tabs[7])
     await user.click(screen.getByRole("button", { name: "Manage wallpapers" }))
     expect(tabs[0]).toHaveAttribute("aria-current", "page")
     expect(
