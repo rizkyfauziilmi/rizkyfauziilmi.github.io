@@ -226,6 +226,7 @@ function CalendarDayButton({
   modifiers,
   locale,
   variant = "default",
+  children,
   ...props
 }: React.ComponentProps<typeof DayButton> &
   VariantProps<typeof calendarDayButtonVariants> & {
@@ -252,13 +253,23 @@ function CalendarDayButton({
       data-range-start={modifiers.range_start}
       data-range-end={modifiers.range_end}
       data-range-middle={modifiers.range_middle}
+      data-has-events={modifiers.hasEvents ? "true" : undefined}
       className={cn(
         calendarDayButtonVariants({ variant }),
         defaultClassNames.day,
         className
       )}
       {...props}
-    />
+    >
+      {children}
+      {modifiers.hasEvents ? (
+        <span
+          data-slot="calendar-event-dot"
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-current opacity-70"
+        />
+      ) : null}
+    </Button>
   )
 }
 

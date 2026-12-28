@@ -101,4 +101,108 @@ describe("CalendarMenu", () => {
 
     expect(screen.getByText("No date selected")).toBeInTheDocument()
   })
+
+  it("adds an event, marks its day, and lists events per selected day", async () => {
+    render(<CalendarMenu />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Open calendar" }))
+    await act(async () => {
+      vi.advanceTimersByTime(100)
+    })
+
+    fireEvent.click(screen.getByRole("button", { name: "Add event" }))
+    fireEvent.change(screen.getByLabelText("Title"), {
+      target: { value: "Design review" },
+    })
+    fireEvent.change(screen.getByLabelText("Start"), {
+      target: { value: "09:00" },
+    })
+    fireEvent.change(screen.getByLabelText("End"), {
+      target: { value: "10:30" },
+    })
+    fireEvent.change(screen.getByLabelText("Note"), {
+      target: { value: "Bring mockups" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Add" }))
+
+    expect(screen.getByText("Design review")).toBeInTheDocument()
+    expect(screen.getByText("09:00 – 10:30")).toBeInTheDocument()
+    expect(screen.getByText("Bring mockups")).toBeInTheDocument()
+    expect(document.querySelectorAll('[data-has-events="true"]')).toHaveLength(
+      1
+    )
+
+    const day25Label = new Date(2026, 11, 25).toLocaleDateString()
+    const day25 = document.querySelector<HTMLButtonElement>(
+      `[data-day="${day25Label}"]`
+    )
+    expect(day25).not.toBeNull()
+    fireEvent.click(day25!)
+
+    expect(screen.getByText("No events")).toBeInTheDocument()
+    expect(document.querySelectorAll('[data-has-events="true"]')).toHaveLength(
+      1
+    )
+  })
+
+  it("edits and deletes an event from the day panel", async () => {
+    render(<CalendarMenu />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Open calendar" }))
+    await act(async () => {
+      vi.advanceTimersByTime(100)
+    })
+
+    fireEvent.click(screen.getByRole("button", { name: "Add event" }))
+    fireEvent.change(screen.getByLabelText("Title"), {
+      target: { value: "Standup" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Add" }))
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit Standup" }))
+    expect(screen.getByLabelText("Title")).toHaveValue("Standup")
+    fireEvent.change(screen.getByLabelText("Title"), {
+      target: { value: "Updated standup" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    expect(screen.getByText("Updated standup")).toBeInTheDocument()
+    expect(screen.getByText("All day")).toBeInTheDocument()
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Delete Updated standup" })
+    )
+
+    expect(screen.getByText("No events")).toBeInTheDocument()
+    expect(document.querySelectorAll('[data-has-events="true"]')).toHaveLength(
+      0
+    )
+  })
+
+  it("shows validation errors from the event form", async () => {
+    render(<CalendarMenu />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Open calendar" }))
+    await act(async () => {
+      vi.advanceTimersByTime(100)
+    })
+
+    fireEvent.click(screen.getByRole("button", { name: "Add event" }))
+    fireEvent.click(screen.getByRole("button", { name: "Add" }))
+    expect(screen.getByText("Title is required.")).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText("Title"), {
+      target: { value: "Invalid range" },
+    })
+    fireEvent.change(screen.getByLabelText("Start"), {
+      target: { value: "10:00" },
+    })
+    fireEvent.change(screen.getByLabelText("End"), {
+      target: { value: "09:00" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Add" }))
+    expect(
+      screen.getByText("End time must be after start time.")
+    ).toBeInTheDocument()
+  })
 })

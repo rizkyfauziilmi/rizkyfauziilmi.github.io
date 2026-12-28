@@ -32,12 +32,15 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
+import { CalendarEventsPanel } from "@/features/top-bar/components/status/calendar-events-panel"
 import {
   formatClockTime,
   formatSelectedDate,
   formatTriggerLabel,
   formatWeekdayName,
 } from "@/lib/common/date"
+import { dateKeyFromDate, groupEventsByDate } from "@/lib/events/events"
+import { useEventsStore } from "@/store/events"
 
 /** Calendar popover with a live clock and selectable date. */
 export function CalendarMenu() {
@@ -51,6 +54,12 @@ export function CalendarMenu() {
     undefined
   )
   const selectedDay = selected === undefined ? today : (selected ?? undefined)
+  const events = useEventsStore((state) => state.events)
+  const eventsByDate = React.useMemo(() => groupEventsByDate(events), [events])
+  const selectedDateKey = selectedDay ? dateKeyFromDate(selectedDay) : null
+  const dayEvents = selectedDateKey
+    ? (eventsByDate.get(selectedDateKey) ?? [])
+    : []
 
   const currentTime = formatClockTime(now, timeFormat, {
     seconds: showSeconds,
@@ -84,7 +93,7 @@ export function CalendarMenu() {
         variant="panel"
         align="start"
         sideOffset={16}
-        className="w-[560px] max-w-[calc(100vw-1rem)]"
+        className="w-[600px] max-w-[calc(100vw-1rem)]"
       >
         <PopoverTitle className="sr-only">Calendar</PopoverTitle>
         <Card variant="panel" className="w-full gap-0">
@@ -105,12 +114,15 @@ export function CalendarMenu() {
 
             <Separator />
 
-            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_1px_200px]">
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_1px_230px]">
               <Calendar
                 key={dayKey}
                 mode="single"
                 selected={selectedDay}
                 onSelect={(date) => setSelected(date ?? null)}
+                modifiers={{
+                  hasEvents: (date) => eventsByDate.has(dateKeyFromDate(date)),
+                }}
                 defaultMonth={today}
                 showOutsideDays
                 variant="accent"
@@ -126,19 +138,31 @@ export function CalendarMenu() {
 
               <Separator orientation="vertical" className="hidden sm:block" />
 
-              <div className="flex flex-col gap-3">
+              <div className="flex min-w-0 flex-col gap-3">
                 <h3 className="text-sm font-semibold">Events</h3>
-                <Empty className="gap-3 p-4">
-                  <EmptyHeader className="gap-2">
-                    <EmptyMedia variant="icon" className="size-10 rounded-full">
-                      <CalendarDays className="size-5" />
-                    </EmptyMedia>
-                    <EmptyTitle className="text-sm">No events</EmptyTitle>
-                    <EmptyDescription className="text-xs leading-relaxed">
-                      You have no events scheduled for this day.
-                    </EmptyDescription>
-                  </EmptyHeader>
-                </Empty>
+                {selectedDateKey ? (
+                  <CalendarEventsPanel
+                    key={selectedDateKey}
+                    date={selectedDateKey}
+                    events={dayEvents}
+                    timeFormat={timeFormat}
+                  />
+                ) : (
+                  <Empty className="gap-3 p-4">
+                    <EmptyHeader className="gap-2">
+                      <EmptyMedia
+                        variant="icon"
+                        className="size-10 rounded-full"
+                      >
+                        <CalendarDays className="size-5" />
+                      </EmptyMedia>
+                      <EmptyTitle className="text-sm">Select a day</EmptyTitle>
+                      <EmptyDescription className="text-xs leading-relaxed">
+                        Select a day to view its events.
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
+                )}
               </div>
             </div>
           </CardContent>
