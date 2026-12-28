@@ -1,9 +1,9 @@
 import * as React from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CalendarDays, Pencil, Plus, Trash2, Upload } from "lucide-react"
-import { Controller, useForm } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 
-import { DateField } from "@/components/date-field"
+import { DateRangeField } from "@/components/date-range-field"
 import { TimeField } from "@/components/time-field"
 import { Button } from "@/components/ui/button"
 import {
@@ -130,6 +130,7 @@ export function CalendarEventsPanel({
     resolver: zodResolver(calendarEventDraftSchema),
     defaultValues: createEmptyDraft(date, eventDefaults),
   })
+  const endDate = useWatch({ control: form.control, name: "endDate" })
 
   React.useEffect(() => {
     mountedRef.current = true
@@ -255,70 +256,44 @@ export function CalendarEventsPanel({
                     </Field>
                   )}
                 />
-                <div className="grid grid-cols-2 gap-2">
-                  <Controller
-                    name="date"
-                    control={form.control}
-                    render={({ field, fieldState }) => (
-                      <Field
-                        data-invalid={fieldState.invalid}
-                        className="gap-1"
-                      >
-                        <DateField
+                <Controller
+                  name="date"
+                  control={form.control}
+                  render={({ field, fieldState }) => {
+                    const endDateError = form.formState.errors.endDate
+                    const error = fieldState.error ?? endDateError
+                    const invalid = fieldState.invalid || Boolean(endDateError)
+                    return (
+                      <Field data-invalid={invalid} className="gap-1">
+                        <DateRangeField
                           id={`${fieldId}-date`}
-                          label="Start date"
-                          value={field.value}
+                          label="Dates"
+                          startValue={field.value}
+                          endValue={endDate ?? field.value}
                           dateFormat={dateFormat}
-                          onChange={field.onChange}
-                          invalid={fieldState.invalid}
+                          onChange={(startValue, endValue) => {
+                            field.onChange(startValue)
+                            form.setValue("endDate", endValue, {
+                              shouldValidate: form.formState.isSubmitted,
+                              shouldDirty: true,
+                            })
+                          }}
+                          invalid={invalid}
                           aria-describedby={
-                            fieldState.invalid
-                              ? `${fieldId}-date-error`
-                              : undefined
+                            invalid ? `${fieldId}-date-error` : undefined
                           }
                         />
-                        {fieldState.invalid ? (
+                        {invalid ? (
                           <FieldError
                             id={`${fieldId}-date-error`}
-                            errors={[fieldState.error]}
+                            errors={[error]}
                             className="text-xs"
                           />
                         ) : null}
                       </Field>
-                    )}
-                  />
-                  <Controller
-                    name="endDate"
-                    control={form.control}
-                    render={({ field, fieldState }) => (
-                      <Field
-                        data-invalid={fieldState.invalid}
-                        className="gap-1"
-                      >
-                        <DateField
-                          id={`${fieldId}-endDate`}
-                          label="End date"
-                          value={field.value}
-                          dateFormat={dateFormat}
-                          onChange={field.onChange}
-                          invalid={fieldState.invalid}
-                          aria-describedby={
-                            fieldState.invalid
-                              ? `${fieldId}-endDate-error`
-                              : undefined
-                          }
-                        />
-                        {fieldState.invalid ? (
-                          <FieldError
-                            id={`${fieldId}-endDate-error`}
-                            errors={[fieldState.error]}
-                            className="text-xs"
-                          />
-                        ) : null}
-                      </Field>
-                    )}
-                  />
-                </div>
+                    )
+                  }}
+                />
                 <div className="grid grid-cols-2 gap-2">
                   <Controller
                     name="startTime"
@@ -486,74 +461,76 @@ export function CalendarEventsPanel({
         </FieldDescription>
       ) : null}
 
-      <ScrollArea className="h-64 min-h-0 sm:h-auto sm:flex-1">
-        {events.length === 0 && !formOpen ? (
-          <Empty className="h-full gap-3 p-4">
-            <EmptyHeader className="gap-2">
-              <EmptyMedia variant="icon" className="size-10 rounded-full">
-                <CalendarDays className="size-5" />
-              </EmptyMedia>
-              <EmptyTitle className="text-sm">No events</EmptyTitle>
-              <EmptyDescription className="text-xs leading-relaxed">
-                You have no events scheduled for this day.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <ItemGroup className="gap-1.5 pr-2">
-            {events.map((event) => {
-              const dateRange = formatEventDateRange(event, dateFormat)
-              return (
-                <Item
-                  key={event.id}
-                  variant="outline"
-                  size="xs"
-                  className="items-start p-2"
-                >
-                  <ItemContent className="min-w-0 gap-0.5">
-                    <ItemTitle className="truncate text-xs font-medium">
-                      {event.title}
-                    </ItemTitle>
-                    {dateRange ? (
+      {formOpen ? null : (
+        <ScrollArea className="h-64 min-h-0 sm:h-auto sm:flex-1">
+          {events.length === 0 ? (
+            <Empty className="h-full gap-3 p-4">
+              <EmptyHeader className="gap-2">
+                <EmptyMedia variant="icon" className="size-10 rounded-full">
+                  <CalendarDays className="size-5" />
+                </EmptyMedia>
+                <EmptyTitle className="text-sm">No events</EmptyTitle>
+                <EmptyDescription className="text-xs leading-relaxed">
+                  You have no events scheduled for this day.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <ItemGroup className="gap-1.5 pr-2">
+              {events.map((event) => {
+                const dateRange = formatEventDateRange(event, dateFormat)
+                return (
+                  <Item
+                    key={event.id}
+                    variant="outline"
+                    size="xs"
+                    className="items-start p-2"
+                  >
+                    <ItemContent className="min-w-0 gap-0.5">
+                      <ItemTitle className="truncate text-xs font-medium">
+                        {event.title}
+                      </ItemTitle>
+                      {dateRange ? (
+                        <ItemDescription className="text-[0.7rem]">
+                          {dateRange}
+                        </ItemDescription>
+                      ) : null}
                       <ItemDescription className="text-[0.7rem]">
-                        {dateRange}
+                        {formatEventTime(event, timeFormat)}
                       </ItemDescription>
-                    ) : null}
-                    <ItemDescription className="text-[0.7rem]">
-                      {formatEventTime(event, timeFormat)}
-                    </ItemDescription>
-                    {event.note ? (
-                      <ItemDescription className="line-clamp-2 text-[0.7rem]">
-                        {event.note}
-                      </ItemDescription>
-                    ) : null}
-                  </ItemContent>
-                  <ItemActions className="shrink-0 gap-0.5">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={`Edit ${event.title}`}
-                      onClick={() => openEdit(event)}
-                    >
-                      <Pencil aria-hidden="true" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={`Delete ${event.title}`}
-                      onClick={() => deleteEvent(event.id)}
-                    >
-                      <Trash2 aria-hidden="true" />
-                    </Button>
-                  </ItemActions>
-                </Item>
-              )
-            })}
-          </ItemGroup>
-        )}
-      </ScrollArea>
+                      {event.note ? (
+                        <ItemDescription className="line-clamp-2 text-[0.7rem]">
+                          {event.note}
+                        </ItemDescription>
+                      ) : null}
+                    </ItemContent>
+                    <ItemActions className="shrink-0 gap-0.5">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={`Edit ${event.title}`}
+                        onClick={() => openEdit(event)}
+                      >
+                        <Pencil aria-hidden="true" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={`Delete ${event.title}`}
+                        onClick={() => deleteEvent(event.id)}
+                      >
+                        <Trash2 aria-hidden="true" />
+                      </Button>
+                    </ItemActions>
+                  </Item>
+                )
+              })}
+            </ItemGroup>
+          )}
+        </ScrollArea>
+      )}
     </div>
   )
 }

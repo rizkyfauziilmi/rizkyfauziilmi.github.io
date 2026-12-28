@@ -48,7 +48,7 @@ function Calendar({
   dayVariant,
   locale,
   formatters,
-  components,
+  components: componentsProp,
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   variant?: "default" | "accent"
@@ -58,6 +58,58 @@ function Calendar({
   const resolvedDayVariant =
     dayVariant ?? (variant === "accent" ? "accent" : "default")
   const defaultClassNames = getDefaultClassNames()
+  // Stable component identities prevent DayPicker from remounting its DOM on
+  // parent re-renders (e.g. the top-bar clock ticking), which caused flicker.
+  const components = React.useMemo<
+    NonNullable<React.ComponentProps<typeof DayPicker>["components"]>
+  >(
+    () => ({
+      Root: ({ className, rootRef, ...props }) => {
+        return (
+          <div
+            data-slot="calendar"
+            ref={rootRef}
+            className={cn(className)}
+            {...props}
+          />
+        )
+      },
+      Chevron: ({ className, orientation, ...props }) => {
+        if (orientation === "left") {
+          return (
+            <ChevronLeftIcon className={cn("size-4", className)} {...props} />
+          )
+        }
+
+        if (orientation === "right") {
+          return (
+            <ChevronRightIcon className={cn("size-4", className)} {...props} />
+          )
+        }
+
+        return (
+          <ChevronDownIcon className={cn("size-4", className)} {...props} />
+        )
+      },
+      DayButton: ({ ...props }) => (
+        <CalendarDayButton
+          locale={locale}
+          variant={resolvedDayVariant}
+          {...props}
+        />
+      ),
+      WeekNumber: ({ children, ...props }) => {
+        return (
+          <td {...props}>
+            <div className="flex size-(--cell-size) items-center justify-center text-center">
+              {children}
+            </div>
+          </td>
+        )
+      },
+    }),
+    [locale, resolvedDayVariant]
+  )
 
   return (
     <DayPicker
@@ -167,53 +219,8 @@ function Calendar({
         ...classNames,
       }}
       components={{
-        Root: ({ className, rootRef, ...props }) => {
-          return (
-            <div
-              data-slot="calendar"
-              ref={rootRef}
-              className={cn(className)}
-              {...props}
-            />
-          )
-        },
-        Chevron: ({ className, orientation, ...props }) => {
-          if (orientation === "left") {
-            return (
-              <ChevronLeftIcon className={cn("size-4", className)} {...props} />
-            )
-          }
-
-          if (orientation === "right") {
-            return (
-              <ChevronRightIcon
-                className={cn("size-4", className)}
-                {...props}
-              />
-            )
-          }
-
-          return (
-            <ChevronDownIcon className={cn("size-4", className)} {...props} />
-          )
-        },
-        DayButton: ({ ...props }) => (
-          <CalendarDayButton
-            locale={locale}
-            variant={resolvedDayVariant}
-            {...props}
-          />
-        ),
-        WeekNumber: ({ children, ...props }) => {
-          return (
-            <td {...props}>
-              <div className="flex size-(--cell-size) items-center justify-center text-center">
-                {children}
-              </div>
-            </td>
-          )
-        },
         ...components,
+        ...componentsProp,
       }}
       {...props}
     />

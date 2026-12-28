@@ -98,7 +98,7 @@ export function CalendarMenu() {
         variant="panel"
         align="start"
         sideOffset={16}
-        className="w-[720px] max-w-[calc(100vw-1rem)]"
+        className="w-[868px] max-w-[calc(100vw-1rem)]"
       >
         <PopoverTitle className="sr-only">Calendar</PopoverTitle>
         <Card variant="panel" className="w-full gap-0">
@@ -119,7 +119,7 @@ export function CalendarMenu() {
 
             <Separator />
 
-            <div className="grid gap-4 sm:h-[420px] sm:grid-cols-[minmax(0,1fr)_1px_300px]">
+            <div className="grid gap-4 sm:h-[420px] sm:grid-cols-[minmax(0,1fr)_1px_448px]">
               <Calendar
                 key={dayKey}
                 mode="single"

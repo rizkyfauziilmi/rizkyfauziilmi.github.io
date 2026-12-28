@@ -6,18 +6,25 @@ import { useClockStore } from "@/store/clock"
 import { useEventsStore } from "@/store/events"
 import { useSettingsStore } from "@/store/settings"
 
-async function setEventDate(label: "Start date" | "End date", date: Date) {
-  const group = screen.getByRole("group", { name: label })
+async function setEventRange(start: Date, end: Date) {
+  const group = screen.getByRole("group", { name: "Dates" })
   fireEvent.click(within(group).getByRole("button"))
   await act(async () => {
     vi.advanceTimersByTime(100)
   })
-  const dialog = screen.getByRole("dialog", { name: label })
-  const day = dialog.querySelector<HTMLButtonElement>(
-    `[data-day="${date.toLocaleDateString()}"]`
-  )
-  expect(day).not.toBeNull()
-  fireEvent.click(day!)
+  const dialog = screen.getByRole("dialog", { name: "Dates" })
+  const clickDay = (date: Date) => {
+    const day = dialog.querySelector<HTMLButtonElement>(
+      `[data-day="${date.toLocaleDateString()}"]`
+    )
+    expect(day).not.toBeNull()
+    fireEvent.click(day!)
+  }
+  clickDay(start)
+  await act(async () => {
+    vi.advanceTimersByTime(100)
+  })
+  clickDay(end)
   await act(async () => {
     vi.advanceTimersByTime(100)
   })
@@ -149,6 +156,29 @@ describe("CalendarMenu", () => {
 
     unmount()
     expect(clearInterval).toHaveBeenCalled()
+  })
+
+  it("keeps the open calendar mounted while the clock ticks", async () => {
+    render(<CalendarMenu />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Open calendar" }))
+    await act(async () => {
+      vi.advanceTimersByTime(100)
+    })
+
+    const calendar = document.querySelector("[data-slot='calendar']")
+    const selectedDay = document.querySelector('[data-selected-single="true"]')
+    expect(calendar).not.toBeNull()
+    expect(selectedDay).not.toBeNull()
+
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
+
+    expect(document.querySelector("[data-slot='calendar']")).toBe(calendar)
+    expect(document.querySelector('[data-selected-single="true"]')).toBe(
+      selectedDay
+    )
   })
 
   it("follows format and manual clock changes immediately", async () => {
@@ -288,54 +318,42 @@ describe("CalendarMenu", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Add event" }))
     expect(
-      within(screen.getByRole("group", { name: "Start date" })).getByRole(
-        "button"
-      )
-    ).toHaveTextContent("24 Dec 2026")
-    expect(
-      within(screen.getByRole("group", { name: "End date" })).getByRole(
-        "button"
-      )
+      within(screen.getByRole("group", { name: "Dates" })).getByRole("button")
     ).toHaveTextContent("24 Dec 2026")
     fireEvent.change(screen.getByLabelText("Title"), {
       target: { value: "Trip" },
     })
-    await setEventDate("Start date", new Date(2026, 11, 23))
-    await setEventDate("End date", new Date(2026, 11, 26))
+    await setEventRange(new Date(2026, 11, 24), new Date(2026, 11, 27))
     await submitEventForm("Add")
 
     expect(screen.getByText("Trip")).toBeInTheDocument()
-    expect(screen.getByText("23 Dec 2026 – 26 Dec 2026")).toBeInTheDocument()
+    expect(screen.getByText("24 Dec 2026 – 27 Dec 2026")).toBeInTheDocument()
     expect(document.querySelectorAll('[data-has-events="true"]')).toHaveLength(
       4
     )
     expect(useEventsStore.getState().events[0]).toMatchObject({
       title: "Trip",
-      date: "2026-12-23",
-      endDate: "2026-12-26",
+      date: "2026-12-24",
+      endDate: "2026-12-27",
     })
 
     fireEvent.click(screen.getByRole("button", { name: "Edit Trip" }))
     expect(
-      within(screen.getByRole("group", { name: "Start date" })).getByRole(
-        "button"
-      )
-    ).toHaveTextContent("23 Dec 2026")
+      screen.queryByRole("button", { name: "Edit Trip" })
+    ).not.toBeInTheDocument()
     expect(
-      within(screen.getByRole("group", { name: "End date" })).getByRole(
-        "button"
-      )
-    ).toHaveTextContent("26 Dec 2026")
-    await setEventDate("End date", new Date(2026, 11, 25))
+      within(screen.getByRole("group", { name: "Dates" })).getByRole("button")
+    ).toHaveTextContent("24 Dec 2026 – 27 Dec 2026")
+    await setEventRange(new Date(2026, 11, 24), new Date(2026, 11, 26))
     await submitEventForm("Save")
 
-    expect(screen.getByText("23 Dec 2026 – 25 Dec 2026")).toBeInTheDocument()
+    expect(screen.getByText("24 Dec 2026 – 26 Dec 2026")).toBeInTheDocument()
     expect(document.querySelectorAll('[data-has-events="true"]')).toHaveLength(
       3
     )
     expect(useEventsStore.getState().events[0]).toMatchObject({
-      date: "2026-12-23",
-      endDate: "2026-12-25",
+      date: "2026-12-24",
+      endDate: "2026-12-26",
     })
   })
 
@@ -592,7 +610,7 @@ describe("CalendarMenu", () => {
     ).toBeInTheDocument()
   })
 
-  it("shows validation errors for invalid dates and notes", async () => {
+  it("shows validation errors for notes", async () => {
     render(<CalendarMenu />)
 
     fireEvent.click(screen.getByRole("button", { name: "Open calendar" }))
@@ -604,15 +622,11 @@ describe("CalendarMenu", () => {
     fireEvent.change(screen.getByLabelText("Title"), {
       target: { value: "Invalid details" },
     })
-    await setEventDate("End date", new Date(2026, 11, 23))
     fireEvent.change(screen.getByLabelText("Note"), {
       target: { value: "x".repeat(501) },
     })
     await submitEventForm("Add")
 
-    expect(
-      screen.getByText("End date must be on or after start date.")
-    ).toBeInTheDocument()
     expect(screen.getByText("Note is too long.")).toBeInTheDocument()
   })
 
