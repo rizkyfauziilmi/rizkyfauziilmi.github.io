@@ -24,8 +24,8 @@ const steamGameSchema = z.object({
   releaseDate: requiredTextSchema,
 })
 
-const placeholderGameSchema = z.object({
-  kind: z.literal("placeholder"),
+const arcadeGameSchema = z.object({
+  kind: z.literal("arcade"),
   title: requiredTextSchema,
   shortDescription: requiredTextSchema,
   genres: z.array(requiredTextSchema).min(1),
@@ -34,7 +34,7 @@ const placeholderGameSchema = z.object({
 
 /** Validates the static Game Library catalog and its unique Steam App IDs. */
 export const gameCatalogSchema = z
-  .array(z.discriminatedUnion("kind", [steamGameSchema, placeholderGameSchema]))
+  .array(z.discriminatedUnion("kind", [steamGameSchema, arcadeGameSchema]))
   .superRefine((games, ctx) => {
     const seen = new Set<number>()
     for (const [index, game] of games.entries()) {
@@ -74,7 +74,5 @@ export function buildSteamStoreUrl(appId: number): string | null {
 
 /** Returns a stable React key and selection id for a catalog entry. */
 export function getGameKey(game: Game): string {
-  return game.kind === "steam"
-    ? `steam-${game.appId}`
-    : `placeholder-${game.title}`
+  return game.kind === "steam" ? `steam-${game.appId}` : `arcade-${game.title}`
 }

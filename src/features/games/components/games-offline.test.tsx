@@ -17,7 +17,7 @@ describe("GamesOffline", () => {
     expect(screen.getByText("Game Library is offline")).toBeInTheDocument()
     expect(
       screen.getByText(
-        new RegExp(`${steamGameCount} Steam favorites and placeholder entry`)
+        new RegExp(`${steamGameCount} Steam favorites and Pocket Arcade`)
       )
     ).toBeInTheDocument()
     expect(
@@ -26,11 +26,11 @@ describe("GamesOffline", () => {
     expect(screen.getByText("Wi-Fi is off")).toBeInTheDocument()
 
     const favorites = screen.getByText("Steam favorites").parentElement
-    const placeholder = screen.getByText("Placeholder").parentElement
+    const arcade = screen.getByText("Pocket Arcade").parentElement
     expect(
       within(favorites!).getByText(String(steamGameCount))
     ).toBeInTheDocument()
-    expect(within(placeholder!).getByText("1")).toBeInTheDocument()
+    expect(within(arcade!).getByText("1")).toBeInTheDocument()
 
     act(() => {
       useSettingsStore.setState({ wifi: true, wifiNetworkId: null })

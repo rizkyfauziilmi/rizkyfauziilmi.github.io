@@ -1,5 +1,12 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { GameHero } from "@/features/games/components/game-hero"
@@ -7,11 +14,12 @@ import { GameLibraryApp } from "@/features/games/components/game-library-app"
 import { GameRail } from "@/features/games/components/game-rail"
 import { GAME_CATALOG, type SteamGame } from "@/lib/games/catalog"
 import { getGameKey } from "@/lib/games/games"
+import { useSettingsStore } from "@/store/settings"
 
 const steamGames = GAME_CATALOG.filter(
   (game): game is SteamGame => game.kind === "steam"
 )
-const placeholder = GAME_CATALOG.find((game) => game.kind === "placeholder")!
+const arcade = GAME_CATALOG.find((game) => game.kind === "arcade")!
 
 afterEach(() => {
   vi.useRealTimers()
@@ -26,6 +34,67 @@ function mockLocationAssign() {
     value: { ...window.location, assign },
   })
   return assign
+}
+
+function stubFullscreen() {
+  let element: Element | null = null
+  const request = vi.fn(() => Promise.resolve())
+  const exit = vi.fn(() => {
+    element = null
+    return Promise.resolve()
+  })
+  const saved = {
+    enabled: Object.getOwnPropertyDescriptor(document, "fullscreenEnabled"),
+    element: Object.getOwnPropertyDescriptor(document, "fullscreenElement"),
+    exit: Object.getOwnPropertyDescriptor(document, "exitFullscreen"),
+    request: Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "requestFullscreen"
+    ),
+  }
+  Object.defineProperty(document, "fullscreenEnabled", {
+    configurable: true,
+    value: true,
+  })
+  Object.defineProperty(document, "fullscreenElement", {
+    configurable: true,
+    get: () => element,
+  })
+  Object.defineProperty(document, "exitFullscreen", {
+    configurable: true,
+    value: exit,
+  })
+  Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
+    configurable: true,
+    value: request,
+  })
+  return {
+    request,
+    exit,
+    setElement: (next: Element | null) => {
+      element = next
+    },
+    restore: () => {
+      for (const [key, value] of Object.entries({
+        fullscreenEnabled: saved.enabled,
+        fullscreenElement: saved.element,
+        exitFullscreen: saved.exit,
+      })) {
+        if (value) Object.defineProperty(document, key, value)
+        else delete (document as unknown as Record<string, unknown>)[key]
+      }
+      if (saved.request) {
+        Object.defineProperty(
+          HTMLElement.prototype,
+          "requestFullscreen",
+          saved.request
+        )
+      } else {
+        delete (HTMLElement.prototype as unknown as Record<string, unknown>)
+          .requestFullscreen
+      }
+    },
+  }
 }
 
 describe("GameLibraryApp", () => {
@@ -78,24 +147,24 @@ describe("GameLibraryApp", () => {
     render(<GameLibraryApp />)
 
     await user.click(
-      screen.getByRole("button", { name: `Select ${placeholder.title}` })
+      screen.getByRole("button", { name: `Select ${arcade.title}` })
     )
 
-    const placeholderHero = screen.getByRole("region", {
-      name: placeholder.title,
+    const arcadeHero = screen.getByRole("region", {
+      name: arcade.title,
     })
     expect(
-      within(placeholderHero).getByText(placeholder.shortDescription)
+      within(arcadeHero).getByText(arcade.shortDescription)
     ).toBeInTheDocument()
-    expect(within(placeholderHero).getByText("Coming soon")).toBeInTheDocument()
+    expect(within(arcadeHero).getByText("5 mini games")).toBeInTheDocument()
     expect(
-      within(placeholderHero).getByRole("button", { name: "Play" })
-    ).toBeDisabled()
+      within(arcadeHero).getByRole("button", { name: "Play" })
+    ).toBeEnabled()
     expect(
-      within(placeholderHero).queryByRole("button", { name: "Open in Steam" })
+      within(arcadeHero).queryByRole("button", { name: "Open in Steam" })
     ).not.toBeInTheDocument()
     expect(
-      within(placeholderHero).getByText("TBA", { selector: "dd" })
+      within(arcadeHero).getByText("Built in", { selector: "dd" })
     ).toBeInTheDocument()
 
     const nextGame = steamGames[1]
@@ -115,8 +184,153 @@ describe("GameLibraryApp", () => {
       screen.getByRole("button", { name: `Select ${nextGame.title}` })
     ).toHaveAttribute("aria-pressed", "true")
     expect(
-      screen.getByRole("button", { name: `Select ${placeholder.title}` })
+      screen.getByRole("button", { name: `Select ${arcade.title}` })
     ).toHaveAttribute("aria-pressed", "false")
+  })
+
+  it("opens the full-screen arcade, exits to the hero, and resumes library browsing", async () => {
+    const user = userEvent.setup()
+    render(<GameLibraryApp />)
+
+    await user.click(
+      screen.getByRole("button", { name: `Select ${arcade.title}` })
+    )
+    await user.click(
+      within(screen.getByRole("region", { name: arcade.title })).getByRole(
+        "button",
+        { name: "Play" }
+      )
+    )
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Pocket Arcade" })
+    ).toBeInTheDocument()
+    expect(screen.getByRole("region", { name: "Pocket Arcade" })).toHaveFocus()
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Main menu" })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("navigation", { name: "Game library" })
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Exit game" }))
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("heading", { level: 1, name: "Pocket Arcade" })
+      ).not.toBeInTheDocument()
+    })
+    expect(
+      screen.getByRole("region", { name: arcade.title })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("navigation", { name: "Game library" })
+    ).toBeInTheDocument()
+
+    const nextGame = steamGames[1]
+    await user.click(
+      screen.getByRole("button", { name: `Select ${nextGame.title}` })
+    )
+    expect(
+      screen.getByRole("region", { name: nextGame.title })
+    ).toBeInTheDocument()
+  })
+
+  it("enters native fullscreen immediately when Play is clicked", async () => {
+    const user = userEvent.setup()
+    const fullscreen = stubFullscreen()
+    try {
+      const { container } = render(<GameLibraryApp />)
+      await user.click(
+        screen.getByRole("button", { name: `Select ${arcade.title}` })
+      )
+      await user.click(
+        within(screen.getByRole("region", { name: arcade.title })).getByRole(
+          "button",
+          { name: "Play" }
+        )
+      )
+
+      expect(fullscreen.request).toHaveBeenCalledTimes(1)
+      expect(fullscreen.request.mock.contexts[0]).toBe(
+        container.firstElementChild
+      )
+      fullscreen.setElement(container.firstElementChild)
+      act(() => {
+        document.dispatchEvent(new Event("fullscreenchange"))
+      })
+      expect(screen.getByText("Native full screen active")).toBeInTheDocument()
+      expect(
+        screen.getByRole("region", { name: "Pocket Arcade" })
+      ).toHaveFocus()
+
+      await user.click(screen.getByRole("button", { name: "Start game" }))
+      await screen.findByRole("heading", { level: 2, name: "Choose a game" })
+      await user.click(
+        screen.getByRole("button", { name: "Play Brick Basher" })
+      )
+      await screen.findByRole("heading", { level: 2, name: "Brick Basher" })
+      expect(screen.getByLabelText("Brick Basher mini game")).toHaveFocus()
+
+      await user.click(screen.getByRole("button", { name: "Exit game" }))
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("heading", { level: 1, name: "Pocket Arcade" })
+        ).not.toBeInTheDocument()
+      })
+      expect(fullscreen.exit).toHaveBeenCalledTimes(1)
+    } finally {
+      fullscreen.restore()
+    }
+  })
+
+  it("still opens the arcade when native fullscreen is denied", async () => {
+    const user = userEvent.setup()
+    const fullscreen = stubFullscreen()
+    try {
+      fullscreen.request.mockRejectedValueOnce(new Error("denied"))
+      render(<GameLibraryApp />)
+      await user.click(
+        screen.getByRole("button", { name: `Select ${arcade.title}` })
+      )
+      await user.click(
+        within(screen.getByRole("region", { name: arcade.title })).getByRole(
+          "button",
+          { name: "Play" }
+        )
+      )
+      await act(async () => {
+        await Promise.resolve()
+      })
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Pocket Arcade" })
+      ).toBeInTheDocument()
+    } finally {
+      fullscreen.restore()
+    }
+  })
+
+  it("keeps native windowed mode when the preference is windowed", async () => {
+    const user = userEvent.setup()
+    const fullscreen = stubFullscreen()
+    try {
+      useSettingsStore.setState({ arcadeDisplayMode: "windowed" })
+      render(<GameLibraryApp />)
+      await user.click(
+        screen.getByRole("button", { name: `Select ${arcade.title}` })
+      )
+      await user.click(
+        within(screen.getByRole("region", { name: arcade.title })).getByRole(
+          "button",
+          { name: "Play" }
+        )
+      )
+      expect(fullscreen.request).not.toHaveBeenCalled()
+      expect(
+        screen.getByRole("heading", { level: 2, name: "Main menu" })
+      ).toBeInTheDocument()
+    } finally {
+      fullscreen.restore()
+    }
   })
 
   it("opens Steam with the selected game's validated launch URL", async () => {
@@ -328,12 +542,12 @@ describe("GameLibraryApp", () => {
     ).toBe("DIV")
 
     expect(
-      screen.getByRole("img", { name: `${placeholder.title} capsule` }).tagName
+      screen.getByRole("img", { name: `${arcade.title} capsule` }).tagName
     ).toBe("DIV")
 
     await user.click(
-      screen.getByRole("button", { name: `Select ${placeholder.title}` })
+      screen.getByRole("button", { name: `Select ${arcade.title}` })
     )
-    expect(onSelect).toHaveBeenCalledWith(placeholder)
+    expect(onSelect).toHaveBeenCalledWith(arcade)
   })
 })

@@ -1,4 +1,4 @@
-import { GAME_CATALOG, type PlaceholderGame } from "@/lib/games/catalog"
+import { GAME_CATALOG, type ArcadeGame } from "@/lib/games/catalog"
 import {
   buildSteamRunUrl,
   buildSteamStoreUrl,
@@ -25,7 +25,7 @@ const validSteamGame = {
 }
 
 describe("game catalog", () => {
-  it("contains the curated Steam favorites plus one placeholder", () => {
+  it("contains the curated Steam favorites plus one arcade entry", () => {
     expect(gameCatalogSchema.safeParse(GAME_CATALOG).success).toBe(true)
     expect(GAME_CATALOG).toHaveLength(FAVORITE_APP_IDS.length + 1)
 
@@ -33,9 +33,9 @@ describe("game catalog", () => {
     expect(steamGames.map((game) => game.appId).sort()).toEqual(
       [...FAVORITE_APP_IDS].sort()
     )
-    expect(
-      GAME_CATALOG.filter((game) => game.kind === "placeholder")
-    ).toHaveLength(1)
+    expect(GAME_CATALOG.filter((game) => game.kind === "arcade")).toHaveLength(
+      1
+    )
 
     for (const game of steamGames) {
       expect(game.headerImage).toMatch(/^https:\/\//)
@@ -137,15 +137,15 @@ describe("buildSteamStoreUrl", () => {
 })
 
 describe("getGameKey", () => {
-  it("returns stable ids for Steam and placeholder entries", () => {
+  it("returns stable ids for Steam and arcade entries", () => {
     expect(getGameKey(validSteamGame)).toBe("steam-620")
-    const placeholder: PlaceholderGame = {
-      kind: "placeholder",
-      title: "Placeholder Game",
-      shortDescription: "Coming soon.",
+    const arcade: ArcadeGame = {
+      kind: "arcade",
+      title: "Pocket Arcade",
+      shortDescription: "Mini games.",
       genres: ["Arcade"],
-      releaseDate: "TBA",
+      releaseDate: "Built in",
     }
-    expect(getGameKey(placeholder)).toBe("placeholder-Placeholder Game")
+    expect(getGameKey(arcade)).toBe("arcade-Pocket Arcade")
   })
 })

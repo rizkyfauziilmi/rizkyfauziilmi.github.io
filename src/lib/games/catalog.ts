@@ -12,17 +12,17 @@ export type SteamGame = {
   releaseDate: string
 }
 
-/** Fictional local entry used until its playable game exists. */
-export type PlaceholderGame = {
-  kind: "placeholder"
+/** Local entry that opens the built-in arcade mini games. */
+export type ArcadeGame = {
+  kind: "arcade"
   title: string
   shortDescription: string
   genres: string[]
   releaseDate: string
 }
 
-/** A Steam favorite or the local placeholder entry. */
-export type Game = SteamGame | PlaceholderGame
+/** A Steam favorite or the local arcade entry. */
+export type Game = SteamGame | ArcadeGame
 
 /** Curated favorite games extracted once from the Steam Store API. */
 export const GAME_CATALOG: Game[] = [
@@ -322,11 +322,11 @@ export const GAME_CATALOG: Game[] = [
     releaseDate: "30 Apr, 2018",
   },
   {
-    kind: "placeholder",
-    title: "Placeholder Game",
+    kind: "arcade",
+    title: "Pocket Arcade",
     shortDescription:
-      "A fictional placeholder game waiting for its real adventure.",
-    genres: ["Arcade"],
-    releaseDate: "TBA",
+      "Five tiny browser games built into the library: Brick Basher, Merge 2048, Minefield, Sky Hopper, and Memory Match. No downloads or Steam required.",
+    genres: ["Arcade", "Puzzle"],
+    releaseDate: "Built in",
   },
 ]

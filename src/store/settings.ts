@@ -41,6 +41,9 @@ export type ToggleState = Record<ToggleKey, boolean>
 /** First weekday column in date pickers: 0 = Sunday, 1 = Monday. */
 export type WeekStartsOn = 0 | 1
 
+/** Preferred presentation for Pocket Arcade: native full screen or windowed overlay. */
+export type ArcadeDisplayMode = "windowed" | "fullscreen"
+
 export const DEFAULT_EVENT_START_TIME = "09:00"
 export const DEFAULT_EVENT_END_TIME = "10:00"
 
@@ -68,6 +71,8 @@ export type SettingsData = ToggleState & {
   defaultEventEndTime: string
   osdEnabled: boolean
   osdEvents: OsdEventVisibility
+  arcadeDisplayMode: ArcadeDisplayMode
+  arcadeAnimations: boolean
 }
 
 type SettingsStore = SettingsData & {
@@ -95,6 +100,8 @@ type SettingsStore = SettingsData & {
   setDefaultEventTimes: (start: string, end: string) => void
   setOsdEnabled: (enabled: boolean) => void
   setOsdEventEnabled: (key: OsdEventKey, enabled: boolean) => void
+  setArcadeDisplayMode: (mode: ArcadeDisplayMode) => void
+  setArcadeAnimations: (enabled: boolean) => void
 }
 
 type LegacySettingsData = Partial<SettingsData> & {
@@ -129,6 +136,8 @@ const INITIAL_SETTINGS_DATA: SettingsData = {
   defaultEventEndTime: DEFAULT_EVENT_END_TIME,
   osdEnabled: true,
   osdEvents: DEFAULT_OSD_EVENTS,
+  arcadeDisplayMode: "fullscreen",
+  arcadeAnimations: true,
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -292,6 +301,12 @@ function normalizeSettingsData(persistedState: unknown): SettingsData {
         }),
     osdEnabled: normalizeBoolean(persisted.osdEnabled, current.osdEnabled),
     osdEvents: normalizeOsdEvents(persisted.osdEvents),
+    arcadeDisplayMode:
+      persisted.arcadeDisplayMode === "windowed" ? "windowed" : "fullscreen",
+    arcadeAnimations: normalizeBoolean(
+      persisted.arcadeAnimations,
+      current.arcadeAnimations
+    ),
   }
 }
 
@@ -433,10 +448,16 @@ export const useSettingsStore = create<SettingsStore>()(
         set((state) => ({
           osdEvents: { ...state.osdEvents, [key]: enabled },
         })),
+      setArcadeDisplayMode: (arcadeDisplayMode) =>
+        set({
+          arcadeDisplayMode:
+            arcadeDisplayMode === "windowed" ? "windowed" : "fullscreen",
+        }),
+      setArcadeAnimations: (arcadeAnimations) => set({ arcadeAnimations }),
     }),
     {
       name: "settings",
-      version: 1,
+      version: 2,
       storage: createPersistStorage<SettingsData>(),
       migrate: (persistedState) => migrateSettings(persistedState),
       partialize: ({
@@ -467,6 +488,8 @@ export const useSettingsStore = create<SettingsStore>()(
         defaultEventEndTime,
         osdEnabled,
         osdEvents,
+        arcadeDisplayMode,
+        arcadeAnimations,
       }): SettingsData => ({
         wifi,
         bluetooth,
@@ -496,6 +519,8 @@ export const useSettingsStore = create<SettingsStore>()(
         defaultEventEndTime,
         osdEnabled,
         osdEvents,
+        arcadeDisplayMode,
+        arcadeAnimations,
       }),
       merge: (persistedState, currentState): SettingsStore => ({
         ...currentState,

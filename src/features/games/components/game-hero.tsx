@@ -116,7 +116,13 @@ function GameLogo({ game, overArtwork }: { game: Game; overArtwork: boolean }) {
 }
 
 /** Featured game hero with artwork, metadata, and the single platform action. */
-export function GameHero({ game }: { game: Game }) {
+export function GameHero({
+  game,
+  onPlay,
+}: {
+  game: Game
+  onPlay?: () => void
+}) {
   const [backdropFailed, setBackdropFailed] = React.useState(false)
   const [steamLaunchFailed, setSteamLaunchFailed] = React.useState(false)
   const launchCleanupRef = React.useRef<(() => void) | null>(null)
@@ -126,39 +132,44 @@ export function GameHero({ game }: { game: Game }) {
     return () => launchCleanupRef.current?.()
   }, [])
 
-  const handleSteamLaunch = () => {
-    if (game.kind !== "steam") return
-    const runUrl = buildSteamRunUrl(game.appId)
-    if (!runUrl) return
+  const handleSteamLaunch =
+    game.kind === "steam"
+      ? () => {
+          const runUrl = buildSteamRunUrl(game.appId)
+          if (!runUrl) return
 
-    launchCleanupRef.current?.()
-    setSteamLaunchFailed(false)
+          launchCleanupRef.current?.()
+          setSteamLaunchFailed(false)
 
-    const settle = () => {
-      window.clearTimeout(timeoutId)
-      window.removeEventListener("blur", settle)
-      document.removeEventListener("visibilitychange", handleVisibilityChange)
-      launchCleanupRef.current = null
-    }
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "hidden") settle()
-    }
+          const settle = () => {
+            window.clearTimeout(timeoutId)
+            window.removeEventListener("blur", settle)
+            document.removeEventListener(
+              "visibilitychange",
+              handleVisibilityChange
+            )
+            launchCleanupRef.current = null
+          }
+          const handleVisibilityChange = () => {
+            if (document.visibilityState === "hidden") settle()
+          }
 
-    launchCleanupRef.current = settle
-    window.addEventListener("blur", settle)
-    document.addEventListener("visibilitychange", handleVisibilityChange)
-    const timeoutId = window.setTimeout(() => {
-      settle()
-      setSteamLaunchFailed(true)
-    }, STEAM_LAUNCH_TIMEOUT_MS)
+          launchCleanupRef.current = settle
+          window.addEventListener("blur", settle)
+          document.addEventListener("visibilitychange", handleVisibilityChange)
+          const timeoutId = window.setTimeout(() => {
+            settle()
+            setSteamLaunchFailed(true)
+          }, STEAM_LAUNCH_TIMEOUT_MS)
 
-    try {
-      window.location.assign(runUrl)
-    } catch {
-      settle()
-      setSteamLaunchFailed(true)
-    }
-  }
+          try {
+            window.location.assign(runUrl)
+          } catch {
+            settle()
+            setSteamLaunchFailed(true)
+          }
+        }
+      : undefined
 
   const storeUrl = game.kind === "steam" ? buildSteamStoreUrl(game.appId) : null
   const releaseYear = getReleaseYear(game.releaseDate)
@@ -212,7 +223,7 @@ export function GameHero({ game }: { game: Game }) {
               overArtwork ? "text-white/60" : "text-muted-foreground"
             )}
           />
-          {game.kind === "steam" ? "Steam favorite" : "Coming soon"}
+          {game.kind === "steam" ? "Steam favorite" : "5 mini games"}
         </Badge>
       </div>
 
@@ -318,8 +329,7 @@ export function GameHero({ game }: { game: Game }) {
               type="button"
               size="sm"
               variant="secondary"
-              disabled
-              title="Coming soon"
+              onClick={onPlay}
               className="h-9 rounded-lg px-4 text-xs font-semibold"
             >
               <Play aria-hidden="true" />

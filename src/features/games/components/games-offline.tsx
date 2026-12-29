@@ -74,8 +74,9 @@ export function GamesOffline() {
             </h2>
             <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
               Game Library stays closed while Wi-Fi is disconnected. Your{" "}
-              {STEAM_GAME_COUNT} Steam favorites and placeholder entry are saved
-              locally—reconnect from Control Center to browse them again.
+              {STEAM_GAME_COUNT} Steam favorites and Pocket Arcade mini games
+              are saved locally—reconnect from Control Center to browse them
+              again.
             </p>
           </div>
 
@@ -90,7 +91,7 @@ export function GamesOffline() {
             </div>
             <div className="flex flex-col gap-0.5 px-2">
               <dt className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-                Placeholder
+                Pocket Arcade
               </dt>
               <dd className="font-heading text-lg font-medium tabular-nums">
                 {GAME_CATALOG.length - STEAM_GAME_COUNT}
