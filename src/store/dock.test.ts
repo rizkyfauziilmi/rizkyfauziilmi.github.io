@@ -42,6 +42,7 @@ describe("useDockStore", () => {
     expect(useDockStore.getState().unpinnedOrder).toEqual([
       "settings",
       "library",
+      "games",
       "music",
     ])
     const stableUnpinned = useDockStore.getState().unpinnedOrder
@@ -57,6 +58,7 @@ describe("useDockStore", () => {
     expect(useDockStore.getState().order).toEqual(["terminal", "settings"])
     expect(useDockStore.getState().unpinnedOrder).toEqual([
       "library",
+      "games",
       "music",
       "finder",
       "browser",
@@ -84,6 +86,7 @@ describe("useDockStore", () => {
     expect(useDockStore.getState().unpinnedOrder).toEqual([
       "settings",
       "library",
+      "games",
       "finder",
       "browser",
       "code",
@@ -106,6 +109,7 @@ describe("useDockStore", () => {
       "code",
       "terminal",
       "mail",
+      "games",
     ])
 
     useDockStore.getState().resetOrder()
@@ -125,7 +129,11 @@ describe("useDockStore", () => {
       "code",
       "mail",
     ])
-    expect(useDockStore.getState().unpinnedOrder).toEqual(["library", "music"])
+    expect(useDockStore.getState().unpinnedOrder).toEqual([
+      "library",
+      "games",
+      "music",
+    ])
 
     useDockStore.getState().resetOrder()
     useDockStore.getState().unpinApp("finder", 1)
@@ -138,6 +146,7 @@ describe("useDockStore", () => {
     expect(useDockStore.getState().unpinnedOrder).toEqual([
       "library",
       "finder",
+      "games",
       "music",
       "settings",
     ])
@@ -149,7 +158,7 @@ describe("useDockStore", () => {
     expect(JSON.parse(window.localStorage.getItem("dock")!)).toEqual({
       state: {
         order: ["browser", "terminal", "finder", "code", "mail"],
-        unpinnedOrder: ["settings", "library", "music"],
+        unpinnedOrder: ["settings", "library", "games", "music"],
         autoHide: true,
         magnification: true,
         iconSize: "medium",
@@ -184,6 +193,7 @@ describe("useDockStore", () => {
       "browser",
       "code",
       "terminal",
+      "games",
       "mail",
     ])
 
@@ -235,6 +245,7 @@ describe("useDockStore", () => {
       "finder",
       "terminal",
       "library",
+      "games",
       "music",
       "settings",
     ])
@@ -306,7 +317,7 @@ describe("useDockStore", () => {
     await useDockStore.persist.rehydrate()
     expect(useDockStore.getState()).toMatchObject({
       order: ["browser", "terminal", "finder", "code", "mail"],
-      unpinnedOrder: ["settings", "library", "music"],
+      unpinnedOrder: ["settings", "library", "music", "games"],
       ...DEFAULT_DOCK_PREFERENCES,
     })
 
@@ -374,6 +385,7 @@ describe("useDockStore", () => {
     expect(useDockStore.getState().unpinnedOrder).toEqual([
       "music",
       "library",
+      "games",
       "settings",
     ])
 
@@ -394,6 +406,7 @@ describe("useDockStore", () => {
       "library",
       "finder",
       "terminal",
+      "games",
     ])
   })
 })

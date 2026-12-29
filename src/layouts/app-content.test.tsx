@@ -30,6 +30,9 @@ vi.mock("@/features/library/components/library-app", () => ({
     <p>{`library:${windowId}`}</p>
   ),
 }))
+vi.mock("@/features/games/components/game-library-app", () => ({
+  GameLibraryApp: () => <p>games-app</p>,
+}))
 vi.mock("@/features/mail/components/mail-app", () => ({
   MailApp: () => {
     if (mailMock.shouldThrow) throw new Error("mail exploded")
@@ -55,6 +58,11 @@ vi.mock("@/features/library/components/library-offline", () => ({
 vi.mock("@/features/music/components/music-offline", () => ({
   MusicOffline: ({ windowId }: { windowId: string }) => (
     <p>{`music-offline:${windowId}`}</p>
+  ),
+}))
+vi.mock("@/features/games/components/games-offline", () => ({
+  GamesOffline: ({ windowId }: { windowId: string }) => (
+    <p>{`games-offline:${windowId}`}</p>
   ),
 }))
 
@@ -108,6 +116,12 @@ describe("renderAppContent", () => {
     render(renderAppContent(makeWindow("library"), false))
     expect(screen.getByText(/Loading library\.\.\./)).toBeInTheDocument()
     expect(await screen.findByText("library:window-1")).toBeInTheDocument()
+  })
+
+  it("loads the games app", async () => {
+    render(renderAppContent(makeWindow("games"), false))
+    expect(screen.getByText(/Loading games\.\.\./)).toBeInTheDocument()
+    expect(await screen.findByText("games-app")).toBeInTheDocument()
   })
 
   it("loads the mail app", async () => {
@@ -182,6 +196,13 @@ describe("renderAppContent", () => {
     ).toBeInTheDocument()
     expect(screen.queryByText("music-app")).not.toBeInTheDocument()
     music.unmount()
+
+    const games = render(renderAppContent(makeWindow("games"), false))
+    expect(
+      await screen.findByText("games-offline:window-1")
+    ).toBeInTheDocument()
+    expect(screen.queryByText("games-app")).not.toBeInTheDocument()
+    games.unmount()
 
     render(renderAppContent(makeWindow("browser"), false))
     expect(

@@ -51,8 +51,9 @@
 - **Terminal** — Runs an interactive shell with persistent sessions, workspace and skill files, and a live audio spectrum TUI that pauses with clear feedback while Wi-Fi is offline.
 - **Mail** — Simulates an inbox with search, message actions, and basic contact form; stays open offline in cached read-only mode with an Offline badge and disabled mailbox actions.
 - **Library** — Keeps a personal reading journal with search, sorting, and book details, gated behind Wi-Fi with its own offline view.
+- **Game Library** — Launcher-style view of a static curated Steam favorites catalog plus a placeholder entry, with a cover rail and full-height featured hero artwork and metadata: Steam favorites hand off to `Open in Steam` and fall back to a Steam store page notice when Steam does not respond, while the placeholder's `Play` action is disabled; gated behind Wi-Fi with its own offline view.
 - **Music** — Plays global lofi music with live spectrum, queue controls, and system-wide Media Session controls; stays in the tray while offline with disabled playback controls and a signal-lost offline view.
-- **Wi-Fi app gate** — Browser, Library, and Music declare `needWifi` in the app catalog and show their own offline UI when Wi-Fi is off or disconnected; reconnecting restores their state.
+- **Wi-Fi app gate** — Browser, Library, Game Library, and Music declare `needWifi` in the app catalog and show their own offline UI when Wi-Fi is off or disconnected; reconnecting restores their state.
 - **Onboarding & session** — Guides first visits through creating a password, choosing Light/Dark or the automatic sunrise-to-sunset theme, setting time/date formats, seconds display, and time source, and optionally connecting Wi-Fi, then secures the desktop with a password lock screen, optional WebAuthn fingerprint unlock, password changes, configurable auto-lock, logout, and shutdown.
 - **Crash isolation** — Isolates feature app, terminal pane, and desktop shell render errors with retry and recovery actions.
 - **Pending** — Plans Finder and mobile support.
@@ -116,6 +117,7 @@ src/
     browser/         KSE fake browser: shell, pages (with integrated error page and offline view), search, project, shared components; lib/ (readme, snake), hooks/ (project README, synthetic load)
     code/            virtual IDE: explorer, tabs, highlighted file viewer, Markdown preview, Shiki highlighter, terminal panel
     dock/            dock rendering, items, app drawer, shared app context menu, visibility; lib/dock
+    games/           launcher-style Steam favorites library with cover rail, full-height hero, and offline view
     library/         reading journal with shelf rail, catalog, covers, ratings, book detail, and offline view
     mail/            simulated inbox rail, list, reader, contact view, and contact form; lib/contact validation
     music/           track list, footer media player, queue sidebar, compact sheet panel, and offline view
@@ -136,6 +138,7 @@ src/
     common/          date, initials, markdown, DOM, and OPFS helpers
     github/          GitHub Releases API helpers, validation, and in-memory cache
     http/            shared fetch helpers with timeout, abort, and typed errors
+    games/           static Steam favorites catalog, validation, and Steam launch URL helper
     library/         reading list data and shelf/filter/sort helpers
     licenses/        project license, direct dependency credits, and bundled resource credits
     events/          calendar event schema, validation, sorting, date grouping, and ICS parser adapter

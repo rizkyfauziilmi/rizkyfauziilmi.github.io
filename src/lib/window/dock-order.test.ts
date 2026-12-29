@@ -46,6 +46,7 @@ describe("dock order", () => {
   it("normalizes unpinned apps as the catalog complement of pinned apps", () => {
     expect(DEFAULT_UNPINNED_DOCK_ORDER).toEqual([
       "library",
+      "games",
       "music",
       "settings",
     ])
@@ -57,7 +58,7 @@ describe("dock order", () => {
         ["settings", "settings", "finder", "music", "missing", 7],
         DEFAULT_DOCK_ORDER
       )
-    ).toEqual(["settings", "music", "library"])
+    ).toEqual(["settings", "music", "library", "games"])
     expect(normalizeUnpinnedDockOrder([], undefined)).toEqual(
       DEFAULT_UNPINNED_DOCK_ORDER
     )

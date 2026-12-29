@@ -13,6 +13,7 @@ Read this before changing stores, persistence, window/session lifecycle, auth ve
 ## External Requests
 
 - All network requests go through `src/lib/http/fetch.ts` (`fetchText`/`fetchJson`), a shared `ky` instance configured with a default timeout and retries disabled, which raises typed `FetchError` kinds for HTTP, network, timeout, abort, and parse failures. Features and domain libs must not import `ky` or call `fetch()` directly; add request conventions to the shared helper instead.
+- Game Library renders its bundled static Steam catalog without runtime network requests; remote artwork (hero, capsule, cover, logo) is optional and falls back locally.
 - GitHub domain requests live in `src/lib/github` (release notes use the public Releases API without a token). Treat external payloads as untrusted: validate with Zod in the lib layer, keep caches in memory only, and render returned Markdown through `MarkdownPreview` for sanitization. Do not persist third-party responses in localStorage.
 
 ## Per-Window State
@@ -43,8 +44,8 @@ Read this before changing stores, persistence, window/session lifecycle, auth ve
 
 ## Wi-Fi Gating & Offline Modes
 
-- `APPS` declares `needWifi`. Gated apps (`browser`, `library`, `music`) render their own offline view through the shared `WifiGate` backed by `useWifiConnected` (`isWifiConnected` requires Wi-Fi on plus a known connected network). Offline views are lazy-registered and rendered outside the main app Suspense; reconnect restores app content with store state preserved.
-- Each gated app owns its offline UI (`BrowserOffline`, `LibraryOffline`, `MusicOffline`); `AppOfflineFallback` is only an emergency fallback when no offline view is registered.
+- `APPS` declares `needWifi`. Gated apps (`browser`, `library`, `games`, `music`) render their own offline view through the shared `WifiGate` backed by `useWifiConnected` (`isWifiConnected` requires Wi-Fi on plus a known connected network). Offline views are lazy-registered and rendered outside the main app Suspense; reconnect restores app content with store state preserved.
+- Each gated app owns its offline UI (`BrowserOffline`, `LibraryOffline`, `GamesOffline`, `MusicOffline`); `AppOfflineFallback` is only an emergency fallback when no offline view is registered.
 - Mail is intentionally not gated: offline it remains usable for cached folders/search/reading/navigation with `Offline` badges, while read/star/trash/restore and contact sending are disabled and no-op in the store. Opening an unread message offline does not mark it read; skipped changes are not replayed on reconnect.
 - Enforce offline restrictions at the store boundary as well as disabled UI: Music playback mutations and Mail mailbox mutations check connectivity. System volume and other non-Wi-Fi settings remain available.
 
