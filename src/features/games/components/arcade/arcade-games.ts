@@ -1,21 +1,12 @@
 import type { ComponentType } from "react"
-import {
-  Brain,
-  BrickWall,
-  Grid3X3,
-  Hash,
-  Wind,
-  type LucideIcon,
-} from "lucide-react"
+import { Brain, BrickWall, Grid3X3, Hash, type LucideIcon } from "lucide-react"
 
 import { BreakoutGame } from "@/features/games/components/arcade/breakout-game"
-import { FlappyGame } from "@/features/games/components/arcade/flappy-game"
 import { Game2048 } from "@/features/games/components/arcade/game-2048"
 import { MemoryGame } from "@/features/games/components/arcade/memory-game"
 import { MinesweeperGame } from "@/features/games/components/arcade/minesweeper-game"
 
-export type ArcadeGameId =
-  "breakout" | "2048" | "minesweeper" | "flappy" | "memory"
+export type ArcadeGameId = "breakout" | "2048" | "minesweeper" | "memory"
 
 export type ArcadeGameOption = {
   id: ArcadeGameId
@@ -49,13 +40,6 @@ export const ARCADE_OPTIONS: readonly ArcadeGameOption[] = [
     icon: Grid3X3,
   },
   {
-    id: "flappy",
-    title: "Sky Hopper",
-    category: "Reflex",
-    tagline: "Dodge pipes with one-button flaps.",
-    icon: Wind,
-  },
-  {
     id: "memory",
     title: "Memory Match",
     category: "Memory",
@@ -69,6 +53,5 @@ export const ARCADE_COMPONENTS: Record<ArcadeGameId, ComponentType> = {
   breakout: BreakoutGame,
   "2048": Game2048,
   minesweeper: MinesweeperGame,
-  flappy: FlappyGame,
   memory: MemoryGame,
 }

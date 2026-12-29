@@ -223,7 +223,7 @@ export function GameHero({
               overArtwork ? "text-white/60" : "text-muted-foreground"
             )}
           />
-          {game.kind === "steam" ? "Steam favorite" : "5 mini games"}
+          {game.kind === "steam" ? "Steam favorite" : "4 mini games"}
         </Badge>
       </div>
 

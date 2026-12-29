@@ -156,7 +156,7 @@ describe("GameLibraryApp", () => {
     expect(
       within(arcadeHero).getByText(arcade.shortDescription)
     ).toBeInTheDocument()
-    expect(within(arcadeHero).getByText("5 mini games")).toBeInTheDocument()
+    expect(within(arcadeHero).getByText("4 mini games")).toBeInTheDocument()
     expect(
       within(arcadeHero).getByRole("button", { name: "Play" })
     ).toBeEnabled()

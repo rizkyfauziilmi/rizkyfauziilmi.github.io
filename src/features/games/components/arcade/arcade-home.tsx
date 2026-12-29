@@ -32,7 +32,7 @@ export function ArcadeHome({
   const actions = [
     {
       label: "Start game",
-      description: "Browse five mini games with previews and jump in.",
+      description: "Browse four mini games with previews and jump in.",
       icon: Play,
       onClick: onStartGame,
       primary: true,
@@ -70,7 +70,7 @@ export function ArcadeHome({
           Main menu
         </h2>
         <p className="max-w-md text-sm text-muted-foreground">
-          Five quick local games, built for short breaks.
+          Four quick local games, built for short breaks.
         </p>
         <Badge variant="outline" className="mt-1 gap-1.5">
           <DisplayIcon aria-hidden="true" className="size-3" />

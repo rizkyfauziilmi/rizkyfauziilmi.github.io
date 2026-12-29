@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { GameArcade } from "@/features/games/components/arcade/game-arcade"
@@ -117,7 +117,9 @@ describe("GameArcade", () => {
     await screen.findByRole("heading", { level: 2, name: "Choose a game" })
     expect(region).toHaveFocus()
 
-    expect(container.querySelectorAll("[data-arcade-preview]")).toHaveLength(5)
+    expect(container.querySelectorAll("[data-arcade-preview]")).toHaveLength(
+      ARCADE_OPTIONS.length
+    )
     for (const option of ARCADE_OPTIONS) {
       expect(
         screen.getByRole("button", { name: `Play ${option.title}` })
@@ -133,7 +135,9 @@ describe("GameArcade", () => {
         screen.getByText(`Now playing · ${option.title}`)
       ).toBeInTheDocument()
       const game = screen.getByLabelText(`${option.title} mini game`)
-      expect(game).toContainElement(document.activeElement as HTMLElement)
+      await waitFor(() =>
+        expect(game).toContainElement(document.activeElement as HTMLElement)
+      )
 
       await user.click(screen.getByRole("button", { name: "Back to games" }))
       await screen.findByRole("heading", { level: 2, name: "Choose a game" })
@@ -241,7 +245,7 @@ describe("GameArcade", () => {
     await user.click(screen.getByRole("button", { name: "Play Brick Basher" }))
     await screen.findByRole("heading", { level: 2, name: "Brick Basher" })
     const game = screen.getByLabelText("Brick Basher mini game")
-    expect(game).toHaveFocus()
+    await waitFor(() => expect(game).toHaveFocus())
 
     const back = screen.getByRole("button", { name: "Back to games" })
     back.focus()
@@ -265,7 +269,9 @@ describe("GameArcade", () => {
     expect(region).toHaveFocus()
     await user.click(screen.getByRole("button", { name: "Play Merge 2048" }))
     await screen.findByRole("heading", { level: 2, name: "Merge 2048" })
-    expect(screen.getByLabelText("Merge 2048 mini game")).toHaveFocus()
+    await waitFor(() =>
+      expect(screen.getByLabelText("Merge 2048 mini game")).toHaveFocus()
+    )
   })
 
   it("ignores rejected fullscreen requests and exit failures", async () => {

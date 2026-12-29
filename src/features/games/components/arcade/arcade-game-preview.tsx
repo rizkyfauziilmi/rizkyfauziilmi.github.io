@@ -139,19 +139,6 @@ function MinefieldPreview() {
   )
 }
 
-function SkyHopperPreview() {
-  return (
-    <div className="absolute inset-0 overflow-hidden bg-linear-to-b from-sky/30 via-card to-mint/20">
-      <div className="absolute top-0 left-[18%] h-[36%] w-[12%] border-b-2 border-mint bg-mint/70" />
-      <div className="absolute bottom-0 left-[18%] h-[28%] w-[12%] border-t-2 border-mint bg-mint/70" />
-      <div className="absolute top-0 right-[20%] h-[48%] w-[12%] border-b-2 border-mint bg-mint/70" />
-      <div className="absolute right-[20%] bottom-0 h-[24%] w-[12%] border-t-2 border-mint bg-mint/70" />
-      <span className="absolute top-[44%] left-[46%] size-3.5 rounded-full border-2 border-background bg-primary shadow-md" />
-      <div className="absolute inset-x-0 bottom-0 h-[4%] bg-mint/70" />
-    </div>
-  )
-}
-
 function MemoryPreview() {
   return (
     <div className="absolute inset-0 flex items-center justify-center bg-linear-to-br from-rose/15 via-card to-violet/15">
@@ -194,8 +181,6 @@ function PreviewContent({ game }: { game: ArcadeGameId }) {
       return <MergePreview />
     case "minesweeper":
       return <MinefieldPreview />
-    case "flappy":
-      return <SkyHopperPreview />
     case "memory":
       return <MemoryPreview />
   }

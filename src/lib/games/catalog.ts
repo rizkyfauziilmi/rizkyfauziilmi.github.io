@@ -325,7 +325,7 @@ export const GAME_CATALOG: Game[] = [
     kind: "arcade",
     title: "Pocket Arcade",
     shortDescription:
-      "Five tiny browser games built into the library: Brick Basher, Merge 2048, Minefield, Sky Hopper, and Memory Match. No downloads or Steam required.",
+      "Four tiny browser games built into the library: Brick Basher, Merge 2048, Minefield, and Memory Match. No downloads or Steam required.",
     genres: ["Arcade", "Puzzle"],
     releaseDate: "Built in",
   },
