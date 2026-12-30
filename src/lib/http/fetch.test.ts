@@ -1,6 +1,7 @@
 import {
   DEFAULT_FETCH_TIMEOUT_MS,
   FetchError,
+  fetchArrayBuffer,
   fetchJson,
   fetchText,
 } from "@/lib/http/fetch"
@@ -34,6 +35,27 @@ describe("shared fetch helpers", () => {
     expect(request?.headers.get("accept")).toBe("text/plain")
     expect(request?.signal).toBeInstanceOf(AbortSignal)
     expect(DEFAULT_FETCH_TIMEOUT_MS).toBe(10_000)
+  })
+
+  it("fetches binary bodies as ArrayBuffer and rejects existing aborts", async () => {
+    stubFetch(async () => new Response(new Uint8Array([1, 2, 3])))
+    const buffer = await fetchArrayBuffer("https://example.test/file.pdf")
+    expect([...new Uint8Array(buffer)]).toEqual([1, 2, 3])
+
+    const controller = new AbortController()
+    controller.abort()
+    await expect(
+      fetchArrayBuffer("https://example.test/file.pdf", {
+        signal: controller.signal,
+      })
+    ).rejects.toMatchObject({ kind: "abort" })
+
+    stubFetch(async () => {
+      throw new Error("offline")
+    })
+    await expect(
+      fetchArrayBuffer("https://example.test/file.pdf")
+    ).rejects.toMatchObject({ kind: "network" })
   })
 
   it("parses JSON responses and raises parse errors for invalid JSON", async () => {

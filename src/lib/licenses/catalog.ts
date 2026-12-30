@@ -107,6 +107,11 @@ export const RUNTIME_DEPENDENCIES: readonly CreditEntry[] = [
     license: "MIT",
   },
   {
+    name: "pdfjs-dist",
+    purpose: "Read-only PDF rendering in the Viewer window",
+    license: "Apache-2.0",
+  },
+  {
     name: "react",
     purpose: "UI component runtime",
     license: "MIT",

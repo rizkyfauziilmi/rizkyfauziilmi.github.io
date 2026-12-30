@@ -3,12 +3,11 @@ import {
   CodeBlockContent,
   CodeBlockLine,
 } from "@/components/ui/code-block"
-import { useHighlightedCode } from "@/features/code/hooks/use-highlighted-code"
-import type { WorkspaceLanguage } from "@/lib/code/workspace"
+import { useHighlightedCode } from "@/hooks/use-highlighted-code"
 
 type HighlightedCodeProps = {
   value: string
-  language: WorkspaceLanguage
+  language: string
   wrap?: boolean
 }
 

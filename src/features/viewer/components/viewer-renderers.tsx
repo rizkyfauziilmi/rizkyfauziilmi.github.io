@@ -1,5 +1,7 @@
 import type { ComponentType } from "react"
 
+import { MarkdownPreview } from "@/components/markdown-preview"
+import { HighlightedCode } from "@/components/highlighted-code"
 import {
   Empty,
   EmptyDescription,
@@ -7,6 +9,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { PdfDocumentPreview } from "@/features/viewer/components/pdf-preview"
 import type { FileFormat, FsFile } from "@/lib/filesystem/types"
 
 export type ViewerRendererProps = {
@@ -43,19 +46,36 @@ function PdfRenderer({ file }: ViewerRendererProps) {
   if (!url || !isSameOriginAssetUrl(url)) {
     return <PreviewUnavailable file={file} />
   }
+  return <PdfDocumentPreview key={url} url={url} />
+}
+
+function MarkdownRenderer({ file }: ViewerRendererProps) {
+  if (file.content.source !== "inline") {
+    return <PreviewUnavailable file={file} />
+  }
   return (
-    <iframe
-      title={file.name}
-      src={url}
-      className="h-full w-full border-0 bg-muted"
-    />
+    <div className="h-full overflow-y-auto">
+      <MarkdownPreview markdown={file.content.text} />
+    </div>
   )
+}
+
+function CodeRenderer({ file }: ViewerRendererProps) {
+  if (file.content.source !== "inline") {
+    return <PreviewUnavailable file={file} />
+  }
+  return <HighlightedCode value={file.content.text} language={file.format} />
 }
 
 const VIEWER_RENDERERS: Partial<
   Record<FileFormat, ComponentType<ViewerRendererProps>>
 > = {
   pdf: PdfRenderer,
+  markdown: MarkdownRenderer,
+  text: CodeRenderer,
+  json: CodeRenderer,
+  yaml: CodeRenderer,
+  typescript: CodeRenderer,
 }
 
 /** Renders a file through its format-specific viewer registry entry. */

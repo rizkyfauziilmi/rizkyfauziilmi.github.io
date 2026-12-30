@@ -48,6 +48,7 @@
 - **Browser (KSE)** — Simulates a search browser with tabs, project pages, and offline error pages.
 - **Browser extras** — Adds fake latency, an offline Snake game, and playful search actions.
 - **Code** — Provides a virtual editor with file explorer, syntax highlighting, and integrated terminals.
+- **Viewer** — Opens files read-only in independent windows: PDFs render with pdf.js, Markdown uses the shared preview, and code/text files use the shared highlighted code block.
 - **Terminal** — Runs an interactive shell with persistent sessions, `cd` directory navigation, workspace and skill files, and a live audio spectrum TUI that pauses with clear feedback while Wi-Fi is offline.
 - **Mail** — Simulates an inbox with search, message actions, and basic contact form; stays open offline in cached read-only mode with an Offline badge and disabled mailbox actions.
 - **Library** — Keeps a personal reading journal with search, sorting, and book details, gated behind Wi-Fi with its own offline view.
@@ -107,7 +108,9 @@ src/
     app-icon.tsx          shared app-id to Lucide icon mapping
     wifi-signal-icon.tsx  shared Wi-Fi strength icon mapping
     battery-icon.tsx      shared battery level/charging icon mapping
-    markdown-preview.tsx  shared sanitized Markdown renderer (project README + Code preview)
+    markdown-preview.tsx  shared sanitized Markdown renderer (project README + Code + Viewer)
+    highlighted-code.tsx  shared Shiki-highlighted CodeBlock surface (Code + Viewer)
+    highlighter.tsx       lazy Shiki highlighter for workspace languages
     terminal-surface.tsx  shared xterm surface (Terminal window + Code terminal panel)
     error-fallback.tsx    shared crash fallback with retry and optional action
     wifi-gate.tsx         shared needWifi gating logic with per-app offline fallback
@@ -115,7 +118,8 @@ src/
     ui/              shadcn/Base UI primitives (presentational, reusable)
   features/          feature UI, hooks, and local domain logic
     browser/         KSE fake browser: shell, pages (with integrated error page and offline view), search, project, shared components; lib/ (readme, snake), hooks/ (project README, synthetic load)
-    code/            virtual IDE: explorer, tabs, highlighted file viewer, Markdown preview, Shiki highlighter, terminal panel
+    code/            virtual IDE: explorer, tabs, highlighted file viewer, Markdown preview, terminal panel
+    viewer/          read-only file viewer: pdf.js canvas, shared Markdown preview, shared code block
     dock/            dock rendering, items, app drawer, shared app context menu, visibility; lib/dock
     games/           launcher-style Steam favorites library with cover rail, full-height hero, built-in arcade mini games, and offline view
     library/         reading journal with shelf rail, catalog, covers, ratings, book detail, and offline view
