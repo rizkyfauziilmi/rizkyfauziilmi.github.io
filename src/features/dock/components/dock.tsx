@@ -17,6 +17,7 @@ import { getDockInstances } from "@/features/dock/lib/dock"
 import { DOCK_ICON_METRICS } from "@/lib/window/dock-preferences"
 import {
   getAppDefinition,
+  isAppPinnable,
   type AppDefinition,
   type AppId,
 } from "@/lib/window/apps"
@@ -189,7 +190,11 @@ export function Dock() {
           }
           onSelect={() => useWindowStore.getState().toggleAppMinimize(app.id)}
           onNewWindow={() => useWindowStore.getState().openWindow(app.id)}
-          onTogglePin={() => (pinned ? unpinApp(app.id) : pinApp(app.id))}
+          onTogglePin={
+            isAppPinnable(app.id)
+              ? () => (pinned ? unpinApp(app.id) : pinApp(app.id))
+              : undefined
+          }
           onQuit={() => useWindowStore.getState().quitApp(app.id)}
         />
       </Reorder.Item>

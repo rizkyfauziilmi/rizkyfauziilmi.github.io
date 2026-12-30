@@ -168,6 +168,24 @@ describe("AppDrawer", () => {
     ).toBeInTheDocument()
   })
 
+  it("omits pin actions for Viewer in the app context menu", async () => {
+    render(<Harness />)
+
+    const dialog = screen.getByRole("dialog", { name: "Applications" })
+    fireEvent.contextMenu(
+      within(dialog).getByRole("option", { name: "Viewer" })
+    )
+    expect(
+      await screen.findByRole("menuitem", { name: "New Window" })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("menuitem", { name: "Pin to Dock" })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("menuitem", { name: "Unpin from Dock" })
+    ).not.toBeInTheDocument()
+  })
+
   it("closes from the dialog close button", async () => {
     const user = userEvent.setup()
     render(<Harness />)

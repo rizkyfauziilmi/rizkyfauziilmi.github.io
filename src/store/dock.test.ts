@@ -123,6 +123,43 @@ describe("useDockStore", () => {
     )
   })
 
+  it("never pins Viewer through store actions or persisted layouts", async () => {
+    const store = useDockStore.getState()
+    const initialOrder = store.order
+    const initialUnpinned = store.unpinnedOrder
+    store.pinApp("viewer", 0)
+    expect(useDockStore.getState()).toBe(store)
+    expect(useDockStore.getState().order).toBe(initialOrder)
+    expect(useDockStore.getState().unpinnedOrder).toBe(initialUnpinned)
+
+    useDockStore.getState().setOrder(["viewer", "finder", "browser"])
+    expect(useDockStore.getState().order).toEqual(["finder", "browser"])
+    expect(useDockStore.getState().unpinnedOrder).toContain("viewer")
+
+    useDockStore
+      .getState()
+      .setDockLayout(["viewer", "finder"], ["settings", "viewer", "music"])
+    expect(useDockStore.getState().order).toEqual(["finder"])
+    expect(useDockStore.getState().unpinnedOrder).toEqual(
+      expect.arrayContaining(["settings", "viewer", "music"])
+    )
+    expect(useDockStore.getState().unpinnedOrder).not.toContain("finder")
+
+    window.localStorage.setItem(
+      "dock",
+      JSON.stringify({
+        state: {
+          order: ["viewer", "finder", "browser"],
+          unpinnedOrder: [...DEFAULT_UNPINNED_DOCK_ORDER],
+        },
+        version: 3,
+      })
+    )
+    await useDockStore.persist.rehydrate()
+    expect(useDockStore.getState().order).toEqual(["finder", "browser"])
+    expect(useDockStore.getState().unpinnedOrder).toContain("viewer")
+  })
+
   it("inserts menu pin and unpin actions at requested positions", () => {
     useDockStore.getState().pinApp("settings", 1)
     expect(useDockStore.getState().order).toEqual([

@@ -28,11 +28,12 @@ describe("dock order", () => {
     expect(normalizeDockOrder("corrupt")).toEqual(DEFAULT_DOCK_ORDER)
   })
 
-  it("drops unknown and duplicate ids without appending missing apps", () => {
+  it("drops unknown, duplicate, and non-pinnable ids without appending missing apps", () => {
     expect(
       normalizeDockOrder([
         "terminal",
         "finder",
+        "viewer",
         "terminal",
         "settings",
         "missing",
@@ -41,6 +42,7 @@ describe("dock order", () => {
       ])
     ).toEqual(["terminal", "finder", "settings"])
     expect(normalizeDockOrder([])).toEqual([])
+    expect(normalizeDockOrder(["viewer"])).toEqual([])
   })
 
   it("normalizes unpinned apps as the catalog complement of pinned apps", () => {
@@ -63,6 +65,17 @@ describe("dock order", () => {
     expect(normalizeUnpinnedDockOrder([], undefined)).toEqual(
       DEFAULT_UNPINNED_DOCK_ORDER
     )
+    expect(normalizeUnpinnedDockOrder([], ["viewer", "finder"])).toEqual([
+      "browser",
+      "code",
+      "terminal",
+      "library",
+      "games",
+      "mail",
+      "music",
+      "settings",
+      "viewer",
+    ])
   })
 
   it("detects whether both dock sections match their defaults", () => {

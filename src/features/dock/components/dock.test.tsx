@@ -262,6 +262,23 @@ describe("Dock", () => {
     ).toEqual(["Mail", "Settings", "Music", "Trash"])
   })
 
+  it("omits Pin to Dock for running Viewer windows", async () => {
+    render(<Dock />)
+    act(() => useWindowStore.getState().openWindow("viewer"))
+
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Viewer" }))
+    expect(
+      await screen.findByRole("menuitem", { name: "New Window" })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("menuitem", { name: "Pin to Dock" })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole("menuitem", { name: "Quit Window" })
+    ).toBeInTheDocument()
+    expect(useDockStore.getState().order).toEqual(DEFAULT_DOCK_ORDER)
+  })
+
   it("pins and unpins apps from the dock context menu", async () => {
     const user = userEvent.setup()
     render(<Dock />)

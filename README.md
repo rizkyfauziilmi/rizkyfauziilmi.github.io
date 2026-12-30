@@ -49,7 +49,7 @@
 - **Browser extras** — Adds fake latency, an offline Snake game, and playful search actions.
 - **Code** — Provides a virtual editor with file explorer, syntax highlighting, and integrated terminals.
 - **Finder** — Provides a read-only file browser with per-window persisted location, history, selection, and grid/list view, sidebar shortcuts, breadcrumbs, back/forward/up navigation, double-click or Enter opening into Viewer, a location bar with `~`/relative/absolute path resolution and cross-folder suggestions, and read-only warnings for write actions.
-- **Viewer** — Opens files read-only in independent windows: PDFs render with pdf.js, Markdown uses the shared preview, and code/text files use the shared highlighted code block.
+- **Viewer** — Opens files read-only in independent windows: PDFs render with pdf.js, Markdown uses the shared preview, and code/text files use the shared highlighted code block; Viewer windows stay unpinned in the dock.
 - **Terminal** — Runs an interactive shell with persistent sessions, `cd` directory navigation, workspace and skill files, and a live audio spectrum TUI that pauses with clear feedback while Wi-Fi is offline.
 - **Mail** — Simulates an inbox with search, message actions, and basic contact form; stays open offline in cached read-only mode with an Offline badge and disabled mailbox actions.
 - **Library** — Keeps a personal reading journal with search, sorting, and book details, gated behind Wi-Fi with its own offline view.
