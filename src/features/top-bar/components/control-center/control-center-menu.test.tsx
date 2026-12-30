@@ -29,15 +29,15 @@ describe("ControlCenterMenu", () => {
     renderMenu()
     const trigger = screen.getByRole("button", { name: "Open control center" })
 
-    expect(screen.queryByText("Software Engineer")).not.toBeInTheDocument()
+    expect(screen.queryByText("Software Developer")).not.toBeInTheDocument()
 
     await user.click(trigger)
 
-    expect(await screen.findByText("Software Engineer")).toBeInTheDocument()
+    expect(await screen.findByText("Software Developer")).toBeInTheDocument()
     expect(screen.getByText("Control center")).toBeInTheDocument()
 
     const controlCard = screen
-      .getByText("Software Engineer")
+      .getByText("Software Developer")
       .closest('[data-slot="card"]')
     const mediaCard = screen
       .getByText("Bells Before Sunrise")
@@ -55,7 +55,7 @@ describe("ControlCenterMenu", () => {
 
     await user.click(trigger)
     await waitFor(() => {
-      expect(screen.queryByText("Software Engineer")).not.toBeInTheDocument()
+      expect(screen.queryByText("Software Developer")).not.toBeInTheDocument()
     })
   })
 
@@ -65,7 +65,7 @@ describe("ControlCenterMenu", () => {
     await user.click(
       screen.getByRole("button", { name: "Open control center" })
     )
-    await screen.findByText("Software Engineer")
+    await screen.findByText("Software Developer")
     expect(screen.queryByText("Bells Before Sunrise")).not.toBeInTheDocument()
 
     act(() => {
@@ -126,7 +126,7 @@ describe("ControlCenterMenu", () => {
     expect(settingsWindows).toHaveLength(1)
     expect(useWindowStore.getState().focusedId).toBe(settingsWindows[0].id)
     await waitFor(() => {
-      expect(screen.queryByText("Software Engineer")).not.toBeInTheDocument()
+      expect(screen.queryByText("Software Developer")).not.toBeInTheDocument()
     })
 
     await user.click(
@@ -146,13 +146,13 @@ describe("ControlCenterMenu", () => {
     await user.click(
       screen.getByRole("button", { name: "Open control center" })
     )
-    await screen.findByText("Software Engineer")
+    await screen.findByText("Software Developer")
 
     await user.click(screen.getByRole("button", { name: "Session options" }))
 
     expect(useSessionStore.getState().sessionActionsOpen).toBe(true)
     await waitFor(() => {
-      expect(screen.queryByText("Software Engineer")).not.toBeInTheDocument()
+      expect(screen.queryByText("Software Developer")).not.toBeInTheDocument()
     })
   })
 
@@ -162,16 +162,16 @@ describe("ControlCenterMenu", () => {
     await user.click(
       screen.getByRole("button", { name: "Open control center" })
     )
-    await screen.findByText("Software Engineer")
+    await screen.findByText("Software Developer")
 
     act(() => {
       useSessionStore.setState({ screen: "desktop", sessionActionsOpen: false })
     })
 
-    expect(screen.queryByText("Software Engineer")).not.toBeInTheDocument()
+    expect(screen.queryByText("Software Developer")).not.toBeInTheDocument()
     await user.click(
       screen.getByRole("button", { name: "Open control center" })
     )
-    expect(await screen.findByText("Software Engineer")).toBeInTheDocument()
+    expect(await screen.findByText("Software Developer")).toBeInTheDocument()
   })
 })

@@ -55,7 +55,7 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
       { name: "Git" },
       { name: "Docker" },
       { name: "Linux" },
-      { name: "T3 Code (Agent Orchestration)" },
+      { name: "Orca (Agent Orchestration)" },
       { name: "OpenCode (Agent Harness)" },
       { name: "Zed (Code Editor)" },
     ],

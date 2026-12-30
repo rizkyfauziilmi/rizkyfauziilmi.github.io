@@ -33,7 +33,7 @@ const SKILL_NAMES = SKILL_CATEGORIES.flatMap((category) =>
 const README_LINES = [
   "# Rizky Fauzi Ilmi",
   "",
-  "Software Engineer who likes turning ideas into fast, thoughtful interfaces.",
+  "Software Developer who cares about how software feels as much as how it works.",
   "",
   "This virtual workspace is a read-only showcase inside the desktop. Every skill file is generated from the same source as the terminal, so the explorer and `cat skills.json` always agree.",
   "",
@@ -57,14 +57,14 @@ const README_LINES = [
   "> Open the Terminal app and try `skills --list` or `cat skills/frontend.json`.",
   "",
   "```ts",
-  'const mindset = "ship small, learn fast, keep it readable"',
+  'const mindset = "understand the problem, earn the complexity"',
   "```",
 ]
 
 const PROFILE_LINES = [
   "export const profile = {",
   '  name: "Rizky Fauzi Ilmi",',
-  '  role: "Software Engineer",',
+  '  role: "Software Developer",',
   '  location: "Bandung, Indonesia",',
   `  focus: ${JSON.stringify(SKILL_NAMES)},`,
   "  openToWork: true,",

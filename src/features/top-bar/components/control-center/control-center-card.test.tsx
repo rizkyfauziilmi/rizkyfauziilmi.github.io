@@ -77,7 +77,7 @@ describe("ControlCenterCard", () => {
     const { container, props } = renderCard()
 
     expect(screen.getByText("Rizky")).toBeInTheDocument()
-    expect(screen.getByText("Software Engineer")).toBeInTheDocument()
+    expect(screen.getByText("Software Developer")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Settings" })).toBeInTheDocument()
     expect(screen.queryByText("Battery")).not.toBeInTheDocument()
 

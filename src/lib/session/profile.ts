@@ -101,7 +101,7 @@ export const USER = {
   username: "rizkyfauziilmi",
   name: "Rizky Fauzi Ilmi",
   displayName: "Rizky",
-  role: "Software Engineer",
+  role: "Software Developer",
   avatarUrl: "https://avatars.githubusercontent.com/u/104153142?v=4",
 } as const
 

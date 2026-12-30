@@ -355,7 +355,7 @@ describe("CodeFileViewer", () => {
     expect(ts.container.textContent).toContain("TS")
     expect(ts.container.querySelector('[data-numbered="true"]')).not.toBeNull()
     expect(ts.container.querySelector('[data-wrap="true"]')).not.toBeNull()
-    expect(ts.container.textContent).toContain("Software Engineer")
+    expect(ts.container.textContent).toContain("Software Developer")
     const wrap = tsView.getByRole("button", { name: "Wrap lines" })
     expect(wrap).toBeInTheDocument()
     expect(wrap).toHaveAttribute("aria-pressed", "true")
