@@ -62,7 +62,15 @@ describe("virtual filesystem", () => {
 
   it("lists directory children folders first and supports empty folders", () => {
     const rootNames = readdir("/").map((node) => node.name)
-    expect(rootNames).toEqual(["etc", "home", "opt", "tmp", "usr", "var"])
+    expect(rootNames).toEqual([
+      "etc",
+      "home",
+      "opt",
+      "tmp",
+      "Trash",
+      "usr",
+      "var",
+    ])
 
     const home = readdir(HOME_PATH)
     expect(home.map((node) => `${node.kind}:${node.name}`)).toEqual([

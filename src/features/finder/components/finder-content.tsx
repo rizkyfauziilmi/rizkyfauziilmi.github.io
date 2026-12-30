@@ -1,4 +1,4 @@
-import { File, Folder } from "lucide-react"
+import { File, Folder, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -121,6 +121,7 @@ type FinderContentProps = {
   onSelect: (path: string) => void
   onOpen: (node: FsNode) => void
   onWrite: (action: string) => void
+  isTrash?: boolean
 }
 
 /** Folder contents in grid or list layout with read-only context actions. */
@@ -131,7 +132,27 @@ export function FinderContent({
   onSelect,
   onOpen,
   onWrite,
+  isTrash = false,
 }: FinderContentProps) {
+  if (isTrash) {
+    return (
+      <ScrollArea className="h-full">
+        <Empty className="h-full rounded-none border-0">
+          <EmptyMedia variant="icon">
+            <Trash2 aria-hidden="true" />
+          </EmptyMedia>
+          <EmptyHeader>
+            <EmptyTitle>Trash is empty</EmptyTitle>
+            <EmptyDescription>
+              Files cannot be deleted or moved to Trash because this workspace
+              is read-only.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </ScrollArea>
+    )
+  }
+
   return (
     <ContextMenu>
       <ContextMenuTrigger className="min-h-0 flex-1 overflow-hidden">

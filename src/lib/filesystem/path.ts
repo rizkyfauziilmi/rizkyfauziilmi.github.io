@@ -3,6 +3,7 @@ import { FileSystemError } from "./errors"
 
 export const ROOT_PATH = "/"
 export const HOME_PATH = MACHINE.paths.home
+export const TRASH_PATH = "/Trash"
 
 function normalizeSegments(source: string, original: string): string {
   const segments: string[] = []

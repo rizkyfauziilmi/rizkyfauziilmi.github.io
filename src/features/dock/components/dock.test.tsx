@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event"
 import { Dock } from "@/features/dock/components/dock"
 import { DEFAULT_DOCK_ORDER } from "@/lib/window/dock-order"
 import { useDockStore } from "@/store/dock"
+import { useFinderStore } from "@/store/finder"
 import { useWindowStore } from "@/store/windows"
 
 const defaultLabels = [
@@ -70,6 +71,19 @@ describe("Dock", () => {
     await user.click(finder)
     expect(windows()[0].minimized).toBe(false)
     expect(useWindowStore.getState().focusedId).toBe(windows()[0].id)
+  })
+
+  it("opens Finder at the empty Trash view from the Trash icon", async () => {
+    const user = userEvent.setup()
+    render(<Dock />)
+
+    await user.click(screen.getByRole("button", { name: "Trash" }))
+
+    const finderWindows = windows().filter((win) => win.appId === "finder")
+    expect(finderWindows).toHaveLength(1)
+    expect(useFinderStore.getState().sessions[finderWindows[0].id]?.path).toBe(
+      "/Trash"
+    )
   })
 
   it("opens a new window and quits the app from its context menu", async () => {

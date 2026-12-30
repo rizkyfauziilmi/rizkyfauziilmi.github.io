@@ -56,6 +56,7 @@ type FinderToolbarProps = {
   onUp: () => void
   onViewModeChange: (mode: FinderViewMode) => void
   onWrite: (action: string) => void
+  showWriteActions?: boolean
 }
 
 /** Navigation, breadcrumb, location bar, view switch, and read-only action bar. */
@@ -78,6 +79,7 @@ export function FinderToolbar({
   onUp,
   onViewModeChange,
   onWrite,
+  showWriteActions = true,
 }: FinderToolbarProps) {
   const crumbs = buildBreadcrumbs(path)
 
@@ -233,15 +235,17 @@ export function FinderToolbar({
           </ToggleGroupItem>
         </ToggleGroup>
 
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => onWrite("New folder")}
-        >
-          <FolderPlus aria-hidden="true" />
-          New folder
-        </Button>
+        {showWriteActions && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onWrite("New folder")}
+          >
+            <FolderPlus aria-hidden="true" />
+            New folder
+          </Button>
+        )}
       </div>
 
       {error && (

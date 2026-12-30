@@ -14,6 +14,7 @@ import {
 } from "@/features/dock/hooks/use-dock-reorder"
 import { useDockVisibility } from "@/features/dock/hooks/use-dock-visibility"
 import { getDockInstances } from "@/features/dock/lib/dock"
+import { TRASH_PATH } from "@/lib/filesystem/path"
 import { DOCK_ICON_METRICS } from "@/lib/window/dock-preferences"
 import {
   getAppDefinition,
@@ -315,6 +316,9 @@ export function Dock() {
                 magnification={magnification}
                 iconSize={iconSize}
                 dangerous
+                onSelect={() =>
+                  useWindowStore.getState().openFinderWindow(TRASH_PATH)
+                }
               />
             </li>
           </Reorder.Group>

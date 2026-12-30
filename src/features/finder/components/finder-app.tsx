@@ -21,6 +21,7 @@ import {
   readdir,
   searchPaths,
 } from "@/lib/filesystem/filesystem"
+import { TRASH_PATH } from "@/lib/filesystem/path"
 import type { FsNode } from "@/lib/filesystem/types"
 import { useFinderStore, type FinderSession } from "@/store/finder"
 import { useWindowStore } from "@/store/windows"
@@ -73,6 +74,7 @@ export function FinderApp({ windowId }: FinderAppProps) {
   }, [windowId])
 
   const nodes = React.useMemo(() => readdir(session.path), [session.path])
+  const isTrash = session.path === TRASH_PATH
   const suggestions = React.useMemo(() => searchPaths(draft), [draft])
 
   const navigateTo = (target: string) => {
@@ -156,6 +158,7 @@ export function FinderApp({ windowId }: FinderAppProps) {
           }}
           onViewModeChange={(mode) => setViewMode(windowId, mode)}
           onWrite={setWarning}
+          showWriteActions={!isTrash}
         />
 
         <FinderContent
@@ -165,6 +168,7 @@ export function FinderApp({ windowId }: FinderAppProps) {
           onSelect={(path) => setSelection(windowId, path)}
           onOpen={openNode}
           onWrite={setWarning}
+          isTrash={isTrash}
         />
       </div>
 

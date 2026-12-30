@@ -3,6 +3,7 @@ import {
   Folder,
   House,
   Sparkles,
+  Trash2,
   type LucideIcon,
 } from "lucide-react"
 
@@ -18,7 +19,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import { HOME_PATH } from "@/lib/filesystem/filesystem"
-import { joinPath } from "@/lib/filesystem/path"
+import { joinPath, TRASH_PATH } from "@/lib/filesystem/path"
 
 type Shortcut = {
   label: string
@@ -37,12 +38,13 @@ const PLACE_SHORTCUTS: Shortcut[] = [
 ]
 
 const SYSTEM_SHORTCUTS: Shortcut[] = [
-  "/etc",
-  "/usr",
-  "/var",
-  "/tmp",
-  "/opt",
-].map((path) => ({ label: path, path, icon: Folder }))
+  ...["/etc", "/usr", "/var", "/tmp", "/opt"].map((path) => ({
+    label: path,
+    path,
+    icon: Folder,
+  })),
+  { label: "Trash", path: TRASH_PATH, icon: Trash2 },
+]
 
 const SIDEBAR_SECTIONS = [
   { label: "Places", shortcuts: PLACE_SHORTCUTS },

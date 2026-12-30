@@ -61,6 +61,7 @@ type WindowStore = {
   snapPreview: SnapPreview | null
   openWindow: (appId: AppId) => void
   openFileWindow: (path: string) => void
+  openFinderWindow: (path: string) => void
   openOrFocusApp: (appId: AppId) => void
   closeWindow: (id: string) => void
   closeAllWindows: () => void
@@ -360,6 +361,12 @@ export const useWindowStore = create<WindowStore>()(
           }
         })
         if (openedId) useViewerStore.getState().setFile(openedId, path)
+      },
+
+      openFinderWindow: (path) => {
+        get().openWindow("finder")
+        const id = get().focusedId
+        if (id) useFinderStore.getState().navigate(id, path)
       },
 
       openOrFocusApp: (appId) => {

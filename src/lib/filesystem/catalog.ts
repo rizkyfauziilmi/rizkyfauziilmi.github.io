@@ -10,6 +10,7 @@ import {
   joinPath,
   resolvePath,
   ROOT_PATH,
+  TRASH_PATH,
 } from "./path"
 import type {
   FsDirectory,
@@ -287,6 +288,7 @@ export function buildDefaultCatalogInput(): CatalogInput {
       "/var",
       "/tmp",
       "/opt",
+      TRASH_PATH,
     ],
     assets: STATIC_ASSET_FILES,
   }

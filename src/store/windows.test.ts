@@ -28,6 +28,14 @@ describe("window store", () => {
     expect(useWindowStore.getState().focusedId).toBe(second.id)
   })
 
+  it("opens a Finder window at an explicit location", () => {
+    useWindowStore.getState().openFinderWindow("/Trash")
+
+    const finder = windowsList().at(-1) as AppWindow
+    expect(finder.appId).toBe("finder")
+    expect(useFinderStore.getState().sessions[finder.id]?.path).toBe("/Trash")
+  })
+
   it("reuses a single-instance app window and focuses it", () => {
     const first = open("settings")
     const second = open("settings")

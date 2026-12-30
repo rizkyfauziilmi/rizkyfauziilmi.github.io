@@ -211,6 +211,28 @@ describe("FinderApp", () => {
     expect(input).toHaveValue("/etc")
   })
 
+  it("opens the empty read-only Trash view from the System sidebar", async () => {
+    const user = userEvent.setup()
+    await renderFinder()
+
+    const trash = within(placesNav()).getByRole("button", { name: "Trash" })
+    await user.click(trash)
+
+    expect(session()?.path).toBe("/Trash")
+    expect(trash).toHaveAttribute("aria-current", "page")
+    expect(screen.getByText("Trash is empty")).toBeInTheDocument()
+    expect(
+      screen.getByText(/cannot be deleted or moved to Trash/i)
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("list", { name: "Folder contents" })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "New folder" })
+    ).not.toBeInTheDocument()
+    expect(locationInput()).toHaveValue("/Trash")
+  })
+
   it("shows read-only warnings for toolbar and context-menu write actions", async () => {
     const user = userEvent.setup()
     await renderFinder()

@@ -231,6 +231,7 @@ describe("filesystem catalog", () => {
       "/var",
       "/tmp",
       "/opt",
+      "/Trash",
     ])
     const home = catalog.children.get(HOME_PATH) ?? []
     expect(home.map((node) => node.name)).toEqual([
@@ -246,6 +247,7 @@ describe("filesystem catalog", () => {
       "directory:home",
       "directory:opt",
       "directory:tmp",
+      "directory:Trash",
       "directory:usr",
       "directory:var",
     ])
