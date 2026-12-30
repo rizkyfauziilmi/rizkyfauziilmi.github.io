@@ -29,6 +29,11 @@ Read the section for the app you are changing. These are non-obvious invariants;
 - Mail is not Wi-Fi-gated; offline behavior is defined in `architecture.md`. Mail per-window navigation is component-local, while read/starred/trashed IDs persist globally with no per-window cleanup. Search matches subject, body, bullets, and platform metadata; selection stays aligned with the visible list across search/folder changes and trashing or restoring the selected message.
 - Mail simulated data and platform metadata live in `src/lib/mail`; the contact form validates with Zod and hands off via an RFC 6068 `mailto:` URL (spaces encoded as `%20`); no real messages are sent. Opening an unread message marks it read only while online.
 
+## Finder
+
+- Finder is a read-only browser over the shared `src/lib/filesystem` catalog. Each window persists `{ path, history, historyIndex, selection, viewMode }` under `finder`; locations, history entries, and selection are validated against the filesystem during rehydration and normalized to home when invalid. Sidebar shortcuts cover home, Documents, skills, and system roots; toolbar back/forward/up, breadcrumbs, and moving to another folder reset selection.
+- Grid/list mode is per window. Double-click or Enter opens folders in place and files through `windows.openFileWindow(path)` into Viewer. The location bar displays the active absolute path, resolves absolute, `~`, and relative input on Enter, offers cross-folder path suggestions from `searchPaths`, keeps the previous location with an inline error for invalid paths, opens file paths in Viewer, and focuses via `Ctrl/Cmd+L`. Write actions from the toolbar or item/background context menus only open the read-only `AlertDialog`; the filesystem boundary remains the enforcement point.
+
 ## Code & Terminal
 
 - Code sessions are persisted per window and read-only. The default session opens `README.md` and `skills/frontend.json` with `README.md` active in markdown preview; store version 1 migrates existing sessions to active `README.md` (adding the tab if missing), and closing all tabs shows the empty state with `Open README.md`. Persist open tabs, active file, expanded folders, terminal panel state, split orientation, active pane, next terminal number, and panel/pane sizes; split resize persistence only updates when `meta.isUserInteraction` is true.

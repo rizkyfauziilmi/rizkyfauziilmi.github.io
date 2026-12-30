@@ -18,6 +18,7 @@ import { resizeSnappedWindows } from "@/lib/window/window-layout"
 import { useBrowserStore } from "@/store/browser"
 import { useDockStore } from "@/store/dock"
 import { useEditorStore } from "@/store/editor"
+import { useFinderStore } from "@/store/finder"
 import { useLibraryStore } from "@/store/library"
 import { useMusicStore } from "@/store/music"
 import { useMusicPlaybackStore } from "@/store/music-playback"
@@ -260,7 +261,7 @@ function focusExistingPatch(
  * Manages window layout, focus order, snapping, and resizing.
  * Persists window state/layout but not interactions or snap previews. Closing
  * windows, quitting apps, and resetting also clean up browser/terminal/editor/
- * library/viewer state.
+ * finder/library/viewer state.
  */
 export const useWindowStore = create<WindowStore>()(
   persist(
@@ -318,6 +319,9 @@ export const useWindowStore = create<WindowStore>()(
         }
         if (openedId && appId === "code") {
           useEditorStore.getState().ensureSession(openedId)
+        }
+        if (openedId && appId === "finder") {
+          useFinderStore.getState().ensureSession(openedId)
         }
         if (openedId && appId === "library") {
           useLibraryStore.getState().ensureSession(openedId)
@@ -378,6 +382,7 @@ export const useWindowStore = create<WindowStore>()(
           useTerminalStore.getState().removeSessions([id])
           useBrowserStore.getState().removeSessions([id])
           useEditorStore.getState().removeSessions([id])
+          useFinderStore.getState().removeSessions([id])
           useLibraryStore.getState().removeSessions([id])
           useViewerStore.getState().removeSessions([id])
           const windows = { ...state.windows }
@@ -396,6 +401,7 @@ export const useWindowStore = create<WindowStore>()(
         useTerminalStore.getState().removeSessions(ids)
         useBrowserStore.getState().removeSessions(ids)
         useEditorStore.getState().removeSessions(ids)
+        useFinderStore.getState().removeSessions(ids)
         useLibraryStore.getState().removeSessions(ids)
         useViewerStore.getState().removeSessions(ids)
         set({
@@ -706,6 +712,7 @@ export const useWindowStore = create<WindowStore>()(
           useTerminalStore.getState().removeSessions(removedIds)
           useBrowserStore.getState().removeSessions(removedIds)
           useEditorStore.getState().removeSessions(removedIds)
+          useFinderStore.getState().removeSessions(removedIds)
           useLibraryStore.getState().removeSessions(removedIds)
           useViewerStore.getState().removeSessions(removedIds)
           if (appId === "music") {
@@ -781,6 +788,7 @@ export const useWindowStore = create<WindowStore>()(
         useTerminalStore.getState().reset()
         useBrowserStore.getState().reset()
         useEditorStore.getState().reset()
+        useFinderStore.getState().reset()
         useLibraryStore.getState().reset()
         useViewerStore.getState().reset()
         useMusicPlaybackStore.getState().stopAndReset()

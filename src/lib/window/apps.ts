@@ -32,7 +32,6 @@ export const APPS: AppDefinition[] = [
     instanceMode: "multiple",
     pinToDock: true,
     needWifi: false,
-    // TODO: file explorer for portfolio sections; folders open projects, experience, and skills.
   },
   {
     id: "browser",

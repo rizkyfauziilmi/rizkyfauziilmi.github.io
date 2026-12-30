@@ -25,6 +25,11 @@ vi.mock("@/features/code/components/code-app", () => ({
     <p>{`code:${windowId}:${String(focused)}`}</p>
   ),
 }))
+vi.mock("@/features/finder/components/finder-app", () => ({
+  FinderApp: ({ windowId }: { windowId: string }) => (
+    <p>{`finder:${windowId}`}</p>
+  ),
+}))
 vi.mock("@/features/library/components/library-app", () => ({
   LibraryApp: ({ windowId }: { windowId: string }) => (
     <p>{`library:${windowId}`}</p>
@@ -153,8 +158,19 @@ describe("renderAppContent", () => {
     expect(await screen.findByText("viewer:window-1")).toBeInTheDocument()
   })
 
+  it("loads the finder app", async () => {
+    render(renderAppContent(makeWindow("finder"), false))
+    expect(screen.getByText(/Loading finder\.\.\./)).toBeInTheDocument()
+    expect(await screen.findByText("finder:window-1")).toBeInTheDocument()
+  })
+
   it("renders nothing for apps without content", () => {
-    const { container } = render(renderAppContent(makeWindow("finder"), false))
+    const { container } = render(
+      renderAppContent(
+        { ...makeWindow("finder"), appId: "unknown" as AppId },
+        false
+      )
+    )
     expect(container).toBeEmptyDOMElement()
   })
 

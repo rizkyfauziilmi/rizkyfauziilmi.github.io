@@ -27,6 +27,12 @@ const CodeApp = React.lazy(() =>
   }))
 )
 
+const FinderApp = React.lazy(() =>
+  import("@/features/finder/components/finder-app").then((module) => ({
+    default: module.FinderApp,
+  }))
+)
+
 const LibraryApp = React.lazy(() =>
   import("@/features/library/components/library-app").then((module) => ({
     default: module.LibraryApp,
@@ -207,6 +213,10 @@ export function renderAppContent(win: AppWindow, focused: boolean) {
       "code",
       <CodeApp windowId={win.id} focused={focused} />
     )
+  }
+
+  if (win.appId === "finder") {
+    return renderAppView(win, "finder", <FinderApp windowId={win.id} />)
   }
 
   if (win.appId === "library") {

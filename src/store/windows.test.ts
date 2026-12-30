@@ -2,6 +2,7 @@ import type { AppId } from "@/lib/window/apps"
 
 import { useDockStore } from "@/store/dock"
 import { useEditorStore } from "@/store/editor"
+import { useFinderStore } from "@/store/finder"
 import { useLibraryStore } from "@/store/library"
 import { useViewerStore } from "@/store/viewer"
 import { useWindowStore, type AppWindow } from "@/store/windows"
@@ -532,6 +533,28 @@ describe("window store", () => {
     open("code")
     useWindowStore.getState().resetWindows()
     expect(useEditorStore.getState().sessions).toEqual({})
+  })
+
+  it("creates finder sessions with finder windows and cleans them up", () => {
+    const first = open("finder")
+    const second = open("finder")
+    expect(useFinderStore.getState().sessions[first.id]).toBeDefined()
+    expect(useFinderStore.getState().sessions[second.id]).toBeDefined()
+
+    useWindowStore.getState().closeWindow(first.id)
+    expect(useFinderStore.getState().sessions[first.id]).toBeUndefined()
+    expect(useFinderStore.getState().sessions[second.id]).toBeDefined()
+
+    useWindowStore.getState().quitApp("finder")
+    expect(useFinderStore.getState().sessions).toEqual({})
+
+    open("finder")
+    useWindowStore.getState().closeAllWindows()
+    expect(useFinderStore.getState().sessions).toEqual({})
+
+    open("finder")
+    useWindowStore.getState().resetWindows()
+    expect(useFinderStore.getState().sessions).toEqual({})
   })
 
   it("creates library sessions with library windows and cleans them up", () => {
