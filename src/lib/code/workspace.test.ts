@@ -16,7 +16,12 @@ describe("workspace files", () => {
     for (const file of SKILL_FILES) {
       expect(paths).toContain(file.path)
     }
+    expect(paths).not.toContain("secret.txt")
+    expect(paths).not.toContain("coffee.log")
     expect(new Set(paths).size).toBe(paths.length)
+    expect(getWorkspaceFile("skills/frontend.json")?.categoryId).toBe(
+      "frontend"
+    )
   })
 
   it("groups nested files under top-level folders", () => {

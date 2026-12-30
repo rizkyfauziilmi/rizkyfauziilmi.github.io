@@ -1,9 +1,21 @@
 import stringWidth from "string-width"
 
 import { formatClockTime, formatDate } from "@/lib/common/date"
+import type { ReadOnlyFileSystemError } from "@/lib/filesystem/errors"
+import {
+  copyPath,
+  createFile,
+  deletePath,
+  findNode,
+  HOME_PATH,
+  mkdir,
+  movePath,
+  readdir,
+  readFile,
+  writeFile,
+} from "@/lib/filesystem/filesystem"
 import type { AppId } from "@/lib/window/apps"
-import { WORKSPACE_FILES } from "@/lib/code/workspace"
-import { SKILL_FILES, SKILL_FILE_BY_PATH } from "@/lib/skills/files"
+import { SKILL_FILE_BY_PATH } from "@/lib/skills/files"
 import { SKILL_CATEGORIES, type SkillCategory } from "@/lib/skills/skills"
 import { MACHINE, USER } from "@/lib/session/profile"
 import type { TimeFormat } from "@/lib/system/os-clock"
@@ -33,6 +45,7 @@ export type TerminalTuiId = "spectrum"
 /** Side effects requested by a shell command and applied by the xterm host. */
 export type TerminalEffect =
   | { type: "openApp"; appId: AppId }
+  | { type: "openFile"; path: string }
   | { type: "setTheme"; theme: TerminalTheme }
   | { type: "closeWindow" }
   | { type: "launchTui"; id: TerminalTuiId }
@@ -198,54 +211,6 @@ function splitFileLines(content: string) {
   return content.replace(/\n$/, "").split("\n")
 }
 
-const WORKSPACE_TERMINAL_FILES: Record<string, string[]> = Object.fromEntries(
-  WORKSPACE_FILES.map((file) => [file.path, splitFileLines(file.content)])
-)
-
-const FILES: Record<string, string[]> = {
-  ...WORKSPACE_TERMINAL_FILES,
-  readme: splitFileLines(
-    WORKSPACE_FILES.find((file) => file.path === "README.md")?.content ?? ""
-  ),
-  "secret.txt": [
-    "You found the terminal.",
-    "The real portfolio lives in Finder, Library, Mail, and Browser.",
-  ],
-  "coffee.log": [
-    "03:00 brew --strong",
-    "03:02 compile",
-    "03:03 compile",
-    "03:04 ship it",
-  ],
-}
-
-function findTerminalFile(path: string) {
-  const normalized = path.replace(/^\.\/+/, "").toLowerCase()
-  const direct = FILES[normalized]
-  if (direct) return direct
-  const key = Object.keys(FILES).find(
-    (candidate) => candidate.toLowerCase() === normalized
-  )
-  return key ? FILES[key] : null
-}
-
-const SKILLS_LISTING = SKILL_FILES.filter((file) =>
-  file.path.startsWith("skills/")
-)
-  .map((file) => cyan(file.path.slice("skills/".length)))
-  .join("  ")
-
-const LISTING = [
-  cyan("skills/"),
-  cyan("library/"),
-  cyan("projects/"),
-  "README.md",
-  "profile.ts",
-  "skills.json",
-  "secret.txt",
-  "coffee.log",
-].join("  ")
-
 const SKILL_NAME_WIDTH = Math.max(
   12,
   ...SKILL_CATEGORIES.flatMap((category) =>
@@ -296,6 +261,11 @@ const COMMAND_NAMES = [
   "neofetch",
   "theme",
   "open",
+  "mkdir",
+  "touch",
+  "rm",
+  "mv",
+  "cp",
   "skills",
   "spectrum",
   "history",
@@ -770,6 +740,21 @@ function submitLine(
   return { state: nextState, output, effects }
 }
 
+function writeWarning(command: string, attempt: () => never): string {
+  try {
+    return attempt()
+  } catch (error) {
+    return red(`${command}: ${(error as ReadOnlyFileSystemError).message}`)
+  }
+}
+
+function redirectTarget(tokens: string[]): string | null {
+  const index = tokens.findIndex((token) => /^>>?\S*$/.test(token))
+  if (index === -1) return null
+  const attached = tokens[index].replace(/^>>?/, "")
+  return attached || (tokens[index + 1] ?? "")
+}
+
 /** Dispatches a parsed command line to the fake shell's built-in commands. */
 function runCommand(
   commandLine: string,
@@ -789,33 +774,88 @@ function runCommand(
     ...extra,
   })
 
+  const target = redirectTarget(tokens)
+  if (target !== null) {
+    return result([writeWarning("redirect", () => writeFile(target, ""))])
+  }
+
   switch (name) {
     case "help":
       return result(HELP_LINES)
     case "ls": {
-      const target = args[0]?.replace(/\/+$/, "").toLowerCase()
-      if (!target) {
-        return result([LISTING])
+      const target = args[0] ?? HOME_PATH
+      let node
+      try {
+        node = findNode(target)
+      } catch (error) {
+        return result([
+          red(`ls: cannot access '${target}': ${(error as Error).message}`),
+        ])
       }
-      if (target === "skills") {
-        return result([SKILLS_LISTING])
+      if (!node) {
+        return result([
+          red(`ls: cannot access '${target}': No such file or directory`),
+        ])
       }
-      if (findTerminalFile(target)) {
-        return result([args[0]])
+      if (node.kind === "file") {
+        return result([target])
+      }
+      const entries = readdir(node.path)
+      if (entries.length === 0) {
+        return result([])
       }
       return result([
-        red(`ls: cannot access '${args[0]}': No such file or directory`),
+        entries
+          .map((entry) =>
+            entry.kind === "directory" ? cyan(`${entry.name}/`) : entry.name
+          )
+          .join("  "),
       ])
     }
     case "cat": {
-      if (!args[0]) {
+      const target = args[0]
+      if (!target) {
         return result([red("cat: missing file operand")])
       }
-      const file = findTerminalFile(args[0])
-      if (!file) {
-        return result([red(`cat: ${args[0]}: No such file or directory`)])
+      let node
+      try {
+        node = findNode(target)
+      } catch (error) {
+        return result([red(`cat: ${target}: ${(error as Error).message}`)])
       }
-      return result(file)
+      if (!node) {
+        return result([red(`cat: ${target}: No such file or directory`)])
+      }
+      if (node.kind !== "file") {
+        return result([red(`cat: ${target}: Is a directory`)])
+      }
+      if (node.content.source === "asset") {
+        return result([
+          yellow(
+            `cat: ${target}: cannot display ${node.format} file (${node.mime})`
+          ),
+        ])
+      }
+      return result(splitFileLines(readFile(node.path)))
+    }
+    case "mkdir":
+    case "touch":
+    case "rm":
+    case "mv":
+    case "cp": {
+      const first = args[0] ?? ""
+      const second = args[1] ?? ""
+      const warning =
+        name === "mkdir"
+          ? writeWarning("mkdir", () => mkdir(first))
+          : name === "touch"
+            ? writeWarning("touch", () => createFile(first))
+            : name === "rm"
+              ? writeWarning("rm", () => deletePath(first))
+              : name === "mv"
+                ? writeWarning("mv", () => movePath(first, second))
+                : writeWarning("cp", () => copyPath(first, second))
+      return result([warning])
     }
     case "skills": {
       const option = args[0]?.toLowerCase() ?? "--list"
@@ -860,7 +900,7 @@ function runCommand(
     case "hostname":
       return result([MACHINE.hostname])
     case "pwd":
-      return result([MACHINE.paths.home])
+      return result([HOME_PATH])
     case "date": {
       const now = context.now ?? new Date()
       // Render the UTC fields through local formatters so UTC stays stable
@@ -895,16 +935,33 @@ function runCommand(
       })
     }
     case "open": {
-      const app = args[0]?.toLowerCase() ?? ""
-      if (!OPENABLE_APPS.includes(app as AppId)) {
-        return result([
-          red(`open: unknown app '${app || "?"}'`),
-          "Try finder, browser, code, library, mail, or music.",
-        ])
+      const arg = args[0] ?? ""
+      const app = arg.toLowerCase()
+      if (OPENABLE_APPS.includes(app as AppId)) {
+        return result([`Opening ${app}...`], {
+          effects: [{ type: "openApp", appId: app as AppId }],
+        })
       }
-      return result([`Opening ${app}...`], {
-        effects: [{ type: "openApp", appId: app as AppId }],
-      })
+      let node = null
+      if (arg) {
+        try {
+          node = findNode(arg)
+        } catch {
+          node = null
+        }
+      }
+      if (node?.kind === "file") {
+        return result([`Opening ${arg}...`], {
+          effects: [{ type: "openFile", path: node.path }],
+        })
+      }
+      if (node?.kind === "directory") {
+        return result([red(`open: '${arg}' is a directory`)])
+      }
+      return result([
+        red(`open: unknown app '${arg || "?"}'`),
+        "Try finder, browser, code, library, mail, or music.",
+      ])
     }
     case "history":
       return result(
@@ -934,12 +991,6 @@ function runCommand(
       return result([
         red(
           `sudo: ${username} is not in the sudoers file. This incident will be reported.`
-        ),
-      ])
-    case "rm":
-      return result([
-        red(
-          "rm: cannot remove files: Read-only file system (and please don't)."
         ),
       ])
     case "coffee":

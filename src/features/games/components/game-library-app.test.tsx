@@ -269,7 +269,9 @@ describe("GameLibraryApp", () => {
         screen.getByRole("button", { name: "Play Brick Basher" })
       )
       await screen.findByRole("heading", { level: 2, name: "Brick Basher" })
-      expect(screen.getByLabelText("Brick Basher mini game")).toHaveFocus()
+      await waitFor(() =>
+        expect(screen.getByLabelText("Brick Basher mini game")).toHaveFocus()
+      )
 
       await user.click(screen.getByRole("button", { name: "Exit game" }))
       await waitFor(() => {

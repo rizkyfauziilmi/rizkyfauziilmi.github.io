@@ -267,8 +267,11 @@ describe("terminal shell", () => {
 
     result = run(state, "ls")
     state = result.state
-    expect(result.output).toContain("library/")
+    expect(result.output).toContain("Documents/")
+    expect(result.output).toContain("Projects/")
+    expect(result.output).toContain("skills/")
     expect(result.output).toContain("secret.txt")
+    expect(result.output).not.toContain("library/")
 
     result = run(state, "cat secret.txt")
     state = result.state
@@ -594,8 +597,8 @@ describe("terminal shell", () => {
     expect(result.output).toContain("frontend.json")
     state = result.state
 
-    result = run(state, "ls README")
-    expect(result.output).toContain("README")
+    result = run(state, "ls README.md")
+    expect(result.output).toContain("README.md")
     state = result.state
 
     result = run(state, "cat README.md")
@@ -642,6 +645,95 @@ describe("terminal shell", () => {
       "It works on my machine. That is why it is called a portfolio.",
     ]
     expect(fortunes.some((entry) => fortune.output.includes(entry))).toBe(true)
+  })
+
+  it("lists and reads paths from the shared Linux filesystem", () => {
+    let result = run(createInitialShellState(), "ls /etc")
+    expect(result.output).toContain("hostname")
+    expect(result.output).toContain("os-release")
+
+    result = run(result.state, "ls ~/skills")
+    expect(result.output).toContain("frontend.json")
+
+    result = run(result.state, "ls /var")
+    expect(stripAnsi(result.output)).not.toContain("_")
+
+    result = run(result.state, "ls SKILLS/")
+    expect(result.output).toContain("backend.yaml")
+
+    result = run(result.state, "ls /..")
+    expect(result.output).toContain("escapes root")
+
+    result = run(result.state, "cat /etc/hostname")
+    expect(stripAnsi(result.output)).toContain(MACHINE.hostname)
+
+    result = run(result.state, "cat ~/SKILLS/FRONTEND.JSON")
+    expect(result.output).toContain("React")
+
+    result = run(result.state, "cat skills")
+    expect(result.output).toContain("Is a directory")
+
+    result = run(result.state, "cat /..")
+    expect(result.output).toContain("escapes root")
+  })
+
+  it("warns on every write attempt and shell redirection", () => {
+    const writeCommands = [
+      ["mkdir", "cannot mkdir"],
+      ["touch", "cannot create"],
+      ["rm", "cannot delete"],
+      ["mv", "cannot move"],
+      ["cp", "cannot copy"],
+    ] as const
+
+    let state = createInitialShellState()
+    for (const [command, expected] of writeCommands) {
+      const result = run(state, `${command} source target`)
+      state = result.state
+      expect(result.output).toContain("Read-only file system")
+      expect(result.output).toContain(expected)
+    }
+
+    for (const command of ["mkdir", "touch", "rm", "mv", "cp"]) {
+      const result = run(state, command)
+      state = result.state
+      expect(result.output).toContain("Read-only file system")
+    }
+
+    let result = run(state, "echo hello > out.txt")
+    expect(result.output).toContain("Read-only file system")
+    expect(result.output).toContain("out.txt")
+    state = result.state
+
+    result = run(state, "echo hello >out.txt")
+    expect(result.output).toContain("out.txt")
+    state = result.state
+
+    result = run(state, "echo hello >>")
+    expect(result.output).toContain("Read-only file system")
+    state = result.state
+
+    result = run(state, 'echo "a > b"')
+    expect(result.output).not.toContain("Read-only file system")
+    expect(result.output).toContain("a > b")
+  })
+
+  it("opens files through the viewer effect and rejects directories", () => {
+    let result = run(createInitialShellState(), "open README.md")
+    expect(result.effects).toEqual([
+      { type: "openFile", path: `${MACHINE.paths.home}/README.md` },
+    ])
+    expect(result.output).toContain("Opening README.md...")
+
+    result = run(result.state, "open skills")
+    expect(result.effects).toEqual([])
+    expect(result.output).toContain("is a directory")
+
+    result = run(result.state, "open /..")
+    expect(result.output).toContain("unknown app")
+
+    result = run(result.state, "open nope")
+    expect(result.output).toContain("unknown app 'nope'")
   })
 
   it("tokenizes empty quoted strings and unclosed quotes", () => {

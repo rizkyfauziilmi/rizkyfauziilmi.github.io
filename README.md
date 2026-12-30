@@ -142,6 +142,7 @@ src/
     library/         reading list data and shelf/filter/sort helpers
     licenses/        project license, direct dependency credits, and bundled resource credits
     events/          calendar event schema, validation, sorting, date grouping, and ICS parser adapter
+    filesystem/      read-only Linux-style virtual filesystem, path helpers, and static asset manifest
     mail/            platforms, seeded emails, folder/search helpers
     music/           CC0 track catalog, queue, volume, formatting, state, audio engine, Web Audio spectrum analyzer
     session/         password validation/hashing, auth proof verification, profile, session, WebAuthn fingerprint helpers
