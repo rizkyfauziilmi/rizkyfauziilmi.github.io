@@ -431,6 +431,7 @@ describe("Dock drag wiring", () => {
     )
     expect(useDockStore.getState().unpinnedOrder).toEqual([
       "library",
+      "games",
       "settings",
       "music",
     ])

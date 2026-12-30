@@ -166,6 +166,97 @@ describe("terminal shell", () => {
     expect(state.cursor).toBe(1)
   })
 
+  it("edits and moves across surrogate pairs as whole code points", () => {
+    let state = type(createInitialShellState(), "a🙂b").state
+    expect(state.buffer).toBe("a🙂b")
+    expect(state.cursor).toBe(4)
+
+    state = type(state, "\x1b[D").state
+    expect(state.cursor).toBe(3)
+    state = type(state, "\x1b[D").state
+    expect(state.cursor).toBe(1)
+    state = type(state, "\x1b[C").state
+    expect(state.cursor).toBe(3)
+
+    state = type(state, "\x1b[3~").state
+    expect(state.buffer).toBe("a🙂")
+    expect(state.cursor).toBe(3)
+    state = type(state, "\x1b[D").state
+    expect(state.cursor).toBe(1)
+    state = type(state, "\x1b[3~").state
+    expect(state.buffer).toBe("a")
+    expect(state.cursor).toBe(1)
+
+    state = type(state, "🙂").state
+    expect(state.buffer).toBe("a🙂")
+    expect(state.cursor).toBe(3)
+    state = type(state, "\x7f").state
+    expect(state.buffer).toBe("a")
+    expect(state.cursor).toBe(1)
+
+    const lone = type(createInitialShellState(), "a\uDC00").state
+    expect(type(lone, "\x7f").state.buffer).toBe("a")
+  })
+
+  it("renders cursor offsets by display width for wide characters", () => {
+    let result = type(createInitialShellState(), "a漢b")
+    expect(result.state.cursor).toBe(3)
+
+    result = type(result.state, "\x1b[D")
+    expect(result.output).toBe("\x1b[D")
+    result = type(result.state, "\x1b[D")
+    expect(result.state.cursor).toBe(1)
+    expect(result.output).toBe("\x1b[D\x1b[D")
+
+    result = type(result.state, "\x1b[C")
+    expect(result.output).toBe("\x1b[C\x1b[C")
+
+    result = type(result.state, "\x1b[D")
+    result = type(result.state, "Z")
+    expect(result.state.buffer).toBe("aZ漢b")
+    expect(result.state.cursor).toBe(2)
+    expect(result.output.endsWith("aZ漢b\x1b[3D")).toBe(true)
+  })
+
+  it("edits grapheme clusters as single units", () => {
+    const family = "👨\u200D👩\u200D👧\u200D👦"
+    const flag = "🇮🇩"
+    let state = type(createInitialShellState(), `a${family}b`).state
+    expect(state.cursor).toBe(state.buffer.length)
+
+    state = type(state, "\x1b[D").state
+    expect(state.cursor).toBe(1 + family.length)
+    state = type(state, "\x1b[D").state
+    expect(state.cursor).toBe(1)
+    state = type(state, "\x1b[C").state
+    expect(state.cursor).toBe(1 + family.length)
+    state = type(state, "\x1b[D").state
+    expect(state.cursor).toBe(1)
+
+    state = type(state, "\x1b[3~").state
+    expect(state.buffer).toBe("ab")
+    expect(state.cursor).toBe(1)
+
+    state = type(createInitialShellState(), `x${family}`).state
+    state = type(state, "\x7f").state
+    expect(state.buffer).toBe("x")
+    expect(state.cursor).toBe(1)
+
+    state = type(createInitialShellState(), `${flag}e\u0301`).state
+    state = type(state, "\x7f").state
+    expect(state.buffer).toBe(flag)
+    expect(state.cursor).toBe(flag.length)
+    state = type(state, "\x7f").state
+    expect(state.buffer).toBe("")
+    expect(state.cursor).toBe(0)
+
+    state = type(createInitialShellState(), "e\u0301b").state
+    state = type(state, "\x1b[D\x1b[D").state
+    expect(state.cursor).toBe(0)
+    state = type(state, "\x1b[C").state
+    expect(state.cursor).toBe(2)
+  })
+
   it("runs help, ls, cat, and echo", () => {
     let state = createInitialShellState()
     let result = run(state, "help")

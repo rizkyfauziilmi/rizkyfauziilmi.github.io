@@ -1,3 +1,5 @@
+import stringWidth from "string-width"
+
 import { formatClockTime, formatDate } from "@/lib/common/date"
 import type { AppId } from "@/lib/window/apps"
 import { WORKSPACE_FILES } from "@/lib/code/workspace"
@@ -419,7 +421,10 @@ export function handleTerminalInput(
     if (data.startsWith("\x1b[C", index)) {
       index += 3
       previousWasCarriageReturn = false
-      const moved = moveCursor(current, 1)
+      const moved = moveCursorTo(
+        current,
+        nextGraphemeIndex(current.buffer, current.cursor)
+      )
       current = moved.state
       chunks.push(moved.output)
       continue
@@ -427,7 +432,10 @@ export function handleTerminalInput(
     if (data.startsWith("\x1b[D", index)) {
       index += 3
       previousWasCarriageReturn = false
-      const moved = moveCursor(current, -1)
+      const moved = moveCursorTo(
+        current,
+        previousGraphemeIndex(current.buffer, current.cursor)
+      )
       current = moved.state
       chunks.push(moved.output)
       continue
@@ -456,7 +464,9 @@ export function handleTerminalInput(
           ...current,
           buffer:
             current.buffer.slice(0, current.cursor) +
-            current.buffer.slice(current.cursor + 1),
+            current.buffer.slice(
+              nextGraphemeIndex(current.buffer, current.cursor)
+            ),
         }
         chunks.push(redrawLine(current, username))
       }
@@ -490,11 +500,12 @@ export function handleTerminalInput(
 
     if (char === "\x7f" || char === "\b") {
       if (current.cursor > 0) {
+        const previous = previousGraphemeIndex(current.buffer, current.cursor)
         current = {
           ...current,
-          cursor: current.cursor - 1,
+          cursor: previous,
           buffer:
-            current.buffer.slice(0, current.cursor - 1) +
+            current.buffer.slice(0, previous) +
             current.buffer.slice(current.cursor),
         }
         chunks.push(redrawLine(current, username))
@@ -634,11 +645,27 @@ function recallHistory(
   return { state: next, output: redrawLine(next, username) }
 }
 
-function moveCursor(state: TerminalShellState, delta: number) {
-  return moveCursorTo(
-    state,
-    Math.min(Math.max(state.cursor + delta, 0), state.buffer.length)
-  )
+const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, {
+  granularity: "grapheme",
+})
+
+function previousGraphemeIndex(value: string, index: number) {
+  if (index <= 0) return 0
+  let previous = 0
+  for (const { index: segmentIndex } of GRAPHEME_SEGMENTER.segment(
+    value.slice(0, index)
+  )) {
+    previous = segmentIndex
+  }
+  return previous
+}
+
+function nextGraphemeIndex(value: string, index: number) {
+  if (index >= value.length) return value.length
+  for (const { segment } of GRAPHEME_SEGMENTER.segment(value.slice(index))) {
+    return index + segment.length
+  }
+  return value.length
 }
 
 /** Moves the logical cursor with ANSI left/right sequences instead of repainting. */
@@ -647,10 +674,15 @@ function moveCursorTo(state: TerminalShellState, cursor: number) {
     return { state, output: "" }
   }
   const delta = cursor - state.cursor
+  const width = stringWidth(
+    delta < 0
+      ? state.buffer.slice(cursor, state.cursor)
+      : state.buffer.slice(state.cursor, cursor)
+  )
   const sequence = delta < 0 ? "\x1b[D" : "\x1b[C"
   return {
     state: { ...state, cursor },
-    output: sequence.repeat(Math.abs(delta)),
+    output: sequence.repeat(width),
   }
 }
 
@@ -952,9 +984,10 @@ function renderPrompt(username: string) {
 // Renders prompt + buffer as one string, then moves the cursor left from the
 // end so the visual caret matches state.cursor (which may sit mid-buffer).
 function renderPromptLine(state: TerminalShellState, username: string) {
-  const moveLeft =
+  const moveLeftWidth =
     state.buffer.length > state.cursor
-      ? `\x1b[${state.buffer.length - state.cursor}D`
-      : ""
+      ? stringWidth(state.buffer.slice(state.cursor))
+      : 0
+  const moveLeft = moveLeftWidth > 0 ? `\x1b[${moveLeftWidth}D` : ""
   return `${renderPrompt(username)}${state.buffer}${moveLeft}`
 }

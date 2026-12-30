@@ -1,3 +1,5 @@
+import { addDays, addMinutes, format } from "date-fns"
+
 import {
   dateFromDateKey,
   dateKeyFromDate,
@@ -16,6 +18,13 @@ const DATE_TIME_PATTERN =
 const DURATION_PATTERN =
   /^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/
 const RECURRENCE_PROPERTIES = new Set(["RRULE", "RDATE", "EXDATE"])
+
+/** Maximum ICS input size accepted from untrusted calendar files (1 MB). */
+export const MAX_ICS_FILE_BYTES = 1_000_000
+/** Maximum unfolded lines accepted in an ICS file. */
+export const MAX_ICS_LINES = 10_000
+/** Maximum VEVENT entries accepted in one ICS file or import batch. */
+export const MAX_ICS_EVENTS = 1_000
 
 type IcsProperty = {
   name: string
@@ -41,12 +50,8 @@ type ParsedMoment =
     }
   | TimedMoment
 
-function pad2(value: number) {
-  return String(value).padStart(2, "0")
-}
-
 function localTimeKey(date: Date) {
-  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+  return format(date, "HH:mm")
 }
 
 function isValidIcsDate(year: number, month: number, day: number) {
@@ -210,20 +215,20 @@ function parseDuration(value: string) {
   }
 }
 
-function addDays(dateKey: string, days: number) {
-  const date = dateFromDateKey(dateKey)
-  date.setDate(date.getDate() + days)
-  return dateKeyFromDate(date)
+function addDaysToKey(dateKey: string, days: number) {
+  return dateKeyFromDate(addDays(dateFromDateKey(dateKey), days))
 }
 
 function endAfterDuration(start: TimedMoment, totalMinutes: number) {
+  let startDate: Date
   if (start.instant !== null) {
-    const end = new Date(start.instant + totalMinutes * 60_000)
-    return { date: dateKeyFromDate(end), time: localTimeKey(end) }
+    startDate = new Date(start.instant)
+  } else {
+    const [hours, minutes] = start.time.split(":").map(Number)
+    startDate = dateFromDateKey(start.date)
+    startDate.setHours(hours, minutes, 0, 0)
   }
-  const [hours, minutes] = start.time.split(":").map(Number)
-  const end = dateFromDateKey(start.date)
-  end.setHours(hours, minutes + totalMinutes, 0, 0)
+  const end = addMinutes(startDate, totalMinutes)
   return { date: dateKeyFromDate(end), time: localTimeKey(end) }
 }
 
@@ -322,7 +327,7 @@ function parseEvent(
       if (!end.value.allDay) {
         return reject("Event end date must be a date.")
       }
-      endDate = addDays(end.value.date, -1)
+      endDate = addDaysToKey(end.value.date, -1)
       if (endDate < start.value.date) {
         return reject("Event end date must be after start date.")
       }
@@ -331,7 +336,7 @@ function parseEvent(
       if (!duration || duration.minutes !== 0 || duration.days < 1) {
         return reject("Invalid event duration.")
       }
-      endDate = addDays(start.value.date, duration.days - 1)
+      endDate = addDaysToKey(start.value.date, duration.days - 1)
     } else {
       endDate = start.value.date
     }
@@ -388,7 +393,13 @@ function parseIcsCalendar(
   input: string,
   sourceId: string | null
 ): CalendarSourceParseResult {
+  if (input.length > MAX_ICS_FILE_BYTES) {
+    return { ok: false, error: "This calendar file is too large." }
+  }
   const lines = input.replace(/\r?\n[ \t]/g, "").split(/\r?\n/)
+  if (lines.length > MAX_ICS_LINES) {
+    return { ok: false, error: "This calendar file has too many lines." }
+  }
   const updatedAt = new Date().toISOString()
   const events: ImportedCalendarEvent[] = []
   const rejected: CalendarSourceRejection[] = []
@@ -407,6 +418,9 @@ function parseIcsCalendar(
       if (component === "VCALENDAR") sawCalendar = true
       if (component === "VEVENT") {
         eventCount += 1
+        if (eventCount > MAX_ICS_EVENTS) {
+          return { ok: false, error: "This calendar file has too many events." }
+        }
         currentEvent = []
       }
       continue

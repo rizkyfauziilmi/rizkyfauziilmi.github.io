@@ -12,6 +12,7 @@ import {
   type CalendarEventSaveResult,
   type ImportedCalendarEvent,
 } from "@/lib/events/events"
+import { MAX_ICS_EVENTS } from "@/lib/events/ics"
 import { createPersistStorage } from "@/store/storage"
 
 /** Result returned by the store after importing external events. */
@@ -86,6 +87,9 @@ export const useEventsStore = create<EventsStore>()(
         if (!Array.isArray(incoming)) {
           return { ok: false, error: "Invalid imported events." }
         }
+        if (incoming.length > MAX_ICS_EVENTS) {
+          return { ok: false, error: "Too many events to import." }
+        }
         const parsedEvents: ImportedCalendarEvent[] = []
         for (const value of incoming) {
           const parsed = parseImportedCalendarEvent(value)
@@ -96,17 +100,23 @@ export const useEventsStore = create<EventsStore>()(
         let imported = 0
         let updated = 0
         const next = [...useEventsStore.getState().events]
+        const indices = new Map<string, number>()
+        next.forEach((event, index) => {
+          if (event.source === "ics") {
+            indices.set(JSON.stringify([event.sourceId, event.uid]), index)
+          }
+        })
         for (const incomingEvent of parsedEvents) {
-          const index = next.findIndex(
-            (event) =>
-              event.source === "ics" &&
-              event.uid === incomingEvent.uid &&
-              event.sourceId === incomingEvent.sourceId
-          )
-          if (index >= 0) {
+          const key = JSON.stringify([
+            incomingEvent.sourceId,
+            incomingEvent.uid,
+          ])
+          const index = indices.get(key)
+          if (index !== undefined) {
             next[index] = { ...incomingEvent, id: next[index].id }
             updated += 1
           } else {
+            indices.set(key, next.length)
             next.push({ ...incomingEvent, id: createCalendarEventId() })
             imported += 1
           }

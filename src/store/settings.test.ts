@@ -193,6 +193,8 @@ describe("useSettingsStore", () => {
           nightLightScheduleStart: "25:00",
           nightLightScheduleEnd: "05:30",
           solarLocation: { latitude: 200, longitude: 10 },
+          arcadeDisplayMode: "bogus",
+          arcadeAnimations: "yes",
         },
         version: 1,
       })
@@ -659,6 +661,38 @@ describe("useSettingsStore", () => {
       defaultEventEndTime: "10:00",
       osdEnabled: true,
       osdEvents: DEFAULT_OSD_EVENTS,
+      arcadeDisplayMode: "fullscreen",
+      arcadeAnimations: true,
+    })
+  })
+
+  it("persists arcade display mode and animation preferences", async () => {
+    expect(useSettingsStore.getInitialState()).toMatchObject({
+      arcadeDisplayMode: "fullscreen",
+      arcadeAnimations: true,
+    })
+
+    useSettingsStore.getState().setArcadeDisplayMode("windowed")
+    useSettingsStore.getState().setArcadeAnimations(false)
+    expect(useSettingsStore.getState()).toMatchObject({
+      arcadeDisplayMode: "windowed",
+      arcadeAnimations: false,
+    })
+
+    useSettingsStore.getState().setArcadeDisplayMode("fullscreen")
+    expect(useSettingsStore.getState().arcadeDisplayMode).toBe("fullscreen")
+
+    window.localStorage.setItem(
+      "settings",
+      JSON.stringify({
+        state: { arcadeDisplayMode: "windowed", arcadeAnimations: false },
+        version: 1,
+      })
+    )
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState()).toMatchObject({
+      arcadeDisplayMode: "windowed",
+      arcadeAnimations: false,
     })
   })
 

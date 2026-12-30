@@ -45,7 +45,7 @@ import {
   type CalendarEvent,
   type CalendarEventDraft,
 } from "@/lib/events/events"
-import { createIcsCalendarSource } from "@/lib/events/ics"
+import { createIcsCalendarSource, MAX_ICS_FILE_BYTES } from "@/lib/events/ics"
 import type { TimeFormat } from "@/lib/system/os-clock"
 import { useEventsStore } from "@/store/events"
 import { useSettingsStore } from "@/store/settings"
@@ -181,6 +181,10 @@ export function CalendarEventsPanel({
     if (!file) return
     setImportMessage(null)
     setImportError(null)
+    if (file.size > MAX_ICS_FILE_BYTES) {
+      setImportError("This calendar file is too large.")
+      return
+    }
     setImporting(true)
     try {
       const parsed = createIcsCalendarSource(file.name).parse(await file.text())

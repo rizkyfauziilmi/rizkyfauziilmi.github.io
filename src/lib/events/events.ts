@@ -1,4 +1,4 @@
-import { format } from "date-fns"
+import { differenceInCalendarDays, format } from "date-fns"
 import { z } from "zod"
 
 /** Sources a calendar event can come from. External sources are imported only. */
@@ -53,11 +53,19 @@ const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
 const TIMESTAMP_PATTERN =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/
+const MAX_EVENT_SPAN_DAYS = 366
 
 /** Converts a local `yyyy-MM-dd` key into a local Date at midnight. */
 export function dateFromDateKey(value: string) {
   const [year, month, day] = value.split("-").map(Number)
   return new Date(year, month - 1, day)
+}
+
+function eventSpanDays(date: string, endDate: string) {
+  return differenceInCalendarDays(
+    dateFromDateKey(endDate),
+    dateFromDateKey(date)
+  )
 }
 
 function isValidDateKey(value: string) {
@@ -98,6 +106,12 @@ function addEventScheduleIssues(
       code: "custom",
       path: ["endDate"],
       message: "End date must be on or after start date.",
+    })
+  } else if (eventSpanDays(value.date, value.endDate) >= MAX_EVENT_SPAN_DAYS) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["endDate"],
+      message: "Events can span at most 366 days.",
     })
   }
   if (value.endTime && !value.startTime) {

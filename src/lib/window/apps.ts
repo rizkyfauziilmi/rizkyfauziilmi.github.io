@@ -5,6 +5,7 @@ export type AppId =
   | "code"
   | "terminal"
   | "library"
+  | "games"
   | "mail"
   | "music"
   | "settings"
@@ -56,6 +57,13 @@ export const APPS: AppDefinition[] = [
   {
     id: "library",
     label: "Library",
+    instanceMode: "multiple",
+    pinToDock: false,
+    needWifi: true,
+  },
+  {
+    id: "games",
+    label: "Game Library",
     instanceMode: "multiple",
     pinToDock: false,
     needWifi: true,
