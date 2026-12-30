@@ -1,4 +1,4 @@
-import { format } from "date-fns"
+import { differenceInCalendarDays, format } from "date-fns"
 import { z } from "zod"
 
 /** Sources a calendar event can come from. External sources are imported only. */
@@ -62,12 +62,9 @@ export function dateFromDateKey(value: string) {
 }
 
 function eventSpanDays(date: string, endDate: string) {
-  const [startYear, startMonth, startDay] = date.split("-").map(Number)
-  const [endYear, endMonth, endDay] = endDate.split("-").map(Number)
-  return (
-    (Date.UTC(endYear, endMonth - 1, endDay) -
-      Date.UTC(startYear, startMonth - 1, startDay)) /
-    86_400_000
+  return differenceInCalendarDays(
+    dateFromDateKey(endDate),
+    dateFromDateKey(date)
   )
 }
 

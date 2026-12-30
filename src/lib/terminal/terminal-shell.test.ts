@@ -198,6 +198,26 @@ describe("terminal shell", () => {
     expect(type(lone, "\x7f").state.buffer).toBe("a")
   })
 
+  it("renders cursor offsets by display width for wide characters", () => {
+    let result = type(createInitialShellState(), "a漢b")
+    expect(result.state.cursor).toBe(3)
+
+    result = type(result.state, "\x1b[D")
+    expect(result.output).toBe("\x1b[D")
+    result = type(result.state, "\x1b[D")
+    expect(result.state.cursor).toBe(1)
+    expect(result.output).toBe("\x1b[D\x1b[D")
+
+    result = type(result.state, "\x1b[C")
+    expect(result.output).toBe("\x1b[C\x1b[C")
+
+    result = type(result.state, "\x1b[D")
+    result = type(result.state, "Z")
+    expect(result.state.buffer).toBe("aZ漢b")
+    expect(result.state.cursor).toBe(2)
+    expect(result.output.endsWith("aZ漢b\x1b[3D")).toBe(true)
+  })
+
   it("runs help, ls, cat, and echo", () => {
     let state = createInitialShellState()
     let result = run(state, "help")

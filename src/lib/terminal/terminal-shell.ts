@@ -1,3 +1,5 @@
+import stringWidth from "string-width"
+
 import { formatClockTime, formatDate } from "@/lib/common/date"
 import type { AppId } from "@/lib/window/apps"
 import { WORKSPACE_FILES } from "@/lib/code/workspace"
@@ -663,10 +665,15 @@ function moveCursorTo(state: TerminalShellState, cursor: number) {
     return { state, output: "" }
   }
   const delta = cursor - state.cursor
+  const width = stringWidth(
+    delta < 0
+      ? state.buffer.slice(cursor, state.cursor)
+      : state.buffer.slice(state.cursor, cursor)
+  )
   const sequence = delta < 0 ? "\x1b[D" : "\x1b[C"
   return {
     state: { ...state, cursor },
-    output: sequence.repeat(Math.abs(delta)),
+    output: sequence.repeat(width),
   }
 }
 
@@ -968,9 +975,10 @@ function renderPrompt(username: string) {
 // Renders prompt + buffer as one string, then moves the cursor left from the
 // end so the visual caret matches state.cursor (which may sit mid-buffer).
 function renderPromptLine(state: TerminalShellState, username: string) {
-  const moveLeft =
+  const moveLeftWidth =
     state.buffer.length > state.cursor
-      ? `\x1b[${state.buffer.length - state.cursor}D`
-      : ""
+      ? stringWidth(state.buffer.slice(state.cursor))
+      : 0
+  const moveLeft = moveLeftWidth > 0 ? `\x1b[${moveLeftWidth}D` : ""
   return `${renderPrompt(username)}${state.buffer}${moveLeft}`
 }
