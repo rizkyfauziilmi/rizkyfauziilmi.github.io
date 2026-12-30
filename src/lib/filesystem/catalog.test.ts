@@ -44,7 +44,7 @@ describe("filesystem catalog", () => {
             categoryId: "frontend",
           },
           {
-            path: "/home/test/coffee.log",
+            path: "/home/test/notes.log",
             format: "text",
             text: "brew",
           },
@@ -76,7 +76,7 @@ describe("filesystem catalog", () => {
       categoryId: "frontend",
       content: { source: "inline", text: "# Hi" },
     })
-    expect(fileAt(catalog, "/home/test/coffee.log").categoryId).toBeNull()
+    expect(fileAt(catalog, "/home/test/notes.log").categoryId).toBeNull()
     expect(catalog.lowerNodes.get("/home/test/readme.md")?.name).toBe(
       "README.md"
     )
@@ -106,7 +106,7 @@ describe("filesystem catalog", () => {
   it("sorts directory children folders first then by case-insensitive name", () => {
     const catalog = createCatalog(
       baseInput({
-        directories: ["/home/test/Projects", "/home/test/Documents"],
+        directories: ["/home/test/Archive", "/home/test/Documents"],
         inlineFiles: [
           { path: "/home/test/Beta.txt", format: "text", text: "b" },
           { path: "/home/test/alpha.txt", format: "text", text: "a" },
@@ -115,8 +115,8 @@ describe("filesystem catalog", () => {
     )
 
     expect(childNames(catalog.children.get("/home/test") ?? [])).toEqual([
+      "directory:Archive",
       "directory:Documents",
-      "directory:Projects",
       "file:alpha.txt",
       "file:Beta.txt",
     ])
@@ -226,7 +226,6 @@ describe("filesystem catalog", () => {
     expect(input.home).toBe(HOME_PATH)
     expect(input.directories).toEqual([
       `${HOME_PATH}/Documents`,
-      `${HOME_PATH}/Projects`,
       "/etc",
       "/usr",
       "/var",
@@ -236,12 +235,9 @@ describe("filesystem catalog", () => {
     const home = catalog.children.get(HOME_PATH) ?? []
     expect(home.map((node) => node.name)).toEqual([
       "Documents",
-      "Projects",
       "skills",
-      "coffee.log",
       "profile.ts",
       "README.md",
-      "secret.txt",
       "skills.json",
     ])
     expect(catalog.children.get("/usr")).toBeUndefined()

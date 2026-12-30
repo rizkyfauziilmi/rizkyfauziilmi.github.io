@@ -68,6 +68,7 @@ describe("useDockReorder", () => {
       "games",
       "settings",
       "music",
+      "viewer",
     ])
     expect(result.current.apps.map((app) => app.id)).toEqual([
       ...reopenedPinned,
@@ -91,6 +92,7 @@ describe("useDockReorder", () => {
       "games",
       "settings",
       "music",
+      "viewer",
     ])
     expect(result.current.announcement).toBe("Mail unpinned")
     expect(result.current.pinnedCount).toBe(4)
@@ -239,6 +241,7 @@ describe("useDockReorder", () => {
       "library",
       "games",
       "music",
+      "viewer",
     ])
     expect(result.current.announcement).toBe(
       "Settings pinned to position 3 of 6"
@@ -285,6 +288,7 @@ describe("useDockReorder", () => {
       "games",
       "music",
       "settings",
+      "viewer",
       "mail",
     ])
     expect(result.current.announcement).toBe("Mail unpinned")
@@ -352,6 +356,7 @@ describe("useDockReorder", () => {
       "games",
       "settings",
       "music",
+      "viewer",
     ])
     expect(result.current.announcement).toBe(
       "Settings moved to position 1 of 2"

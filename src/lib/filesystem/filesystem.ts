@@ -24,6 +24,16 @@ export function findNode(path: string, cwd: string = HOME_PATH): FsNode | null {
   return CATALOG.lowerNodes.get(resolved.toLowerCase()) ?? null
 }
 
+/** Resolves a path to a file node, returning null for missing, invalid, or directory paths. */
+export function findFile(path: string, cwd: string = HOME_PATH): FsFile | null {
+  try {
+    const node = findNode(path, cwd)
+    return node?.kind === "file" ? node : null
+  } catch {
+    return null
+  }
+}
+
 /** Lists direct children of a directory, folders first then by name. */
 export function readdir(path: string, cwd: string = HOME_PATH): FsNode[] {
   const resolved = resolvePath(path, cwd)

@@ -57,6 +57,12 @@ const SettingsApp = React.lazy(() =>
   }))
 )
 
+const ViewerApp = React.lazy(() =>
+  import("@/features/viewer/components/viewer-app").then((module) => ({
+    default: module.ViewerApp,
+  }))
+)
+
 const BrowserOffline = React.lazy(() =>
   import("@/features/browser/components/pages/browser-offline").then(
     (module) => ({
@@ -181,7 +187,7 @@ function renderAppView(
   )
 }
 
-/** Lazy-loads the browser, code, terminal, library, games, mail, music, and settings apps; other apps have no content yet. */
+/** Lazy-loads every app with window content; other apps have no content yet. */
 export function renderAppContent(win: AppWindow, focused: boolean) {
   if (win.appId === "terminal") {
     return renderAppView(
@@ -221,6 +227,10 @@ export function renderAppContent(win: AppWindow, focused: boolean) {
 
   if (win.appId === "settings") {
     return renderAppView(win, "settings", <SettingsApp />)
+  }
+
+  if (win.appId === "viewer") {
+    return renderAppView(win, "viewer", <ViewerApp windowId={win.id} />)
   }
 
   return null

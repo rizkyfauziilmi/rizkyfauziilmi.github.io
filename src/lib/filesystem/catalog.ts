@@ -266,16 +266,6 @@ export function buildDefaultCatalogInput(): CatalogInput {
       categoryId: file.categoryId,
     })),
     {
-      path: joinPath(home, "secret.txt"),
-      format: "text",
-      text: "You found the terminal.\nThe real portfolio lives in Finder, Library, Mail, and Browser.",
-    },
-    {
-      path: joinPath(home, "coffee.log"),
-      format: "text",
-      text: "03:00 brew --strong\n03:02 compile\n03:03 compile\n03:04 ship it",
-    },
-    {
       path: "/etc/hostname",
       format: "text",
       text: `${MACHINE.hostname}\n`,
@@ -292,7 +282,6 @@ export function buildDefaultCatalogInput(): CatalogInput {
     inlineFiles,
     directories: [
       joinPath(home, "Documents"),
-      joinPath(home, "Projects"),
       "/etc",
       "/usr",
       "/var",

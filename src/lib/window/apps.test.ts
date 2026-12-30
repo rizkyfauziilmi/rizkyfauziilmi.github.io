@@ -14,6 +14,7 @@ describe("app catalog", () => {
       "terminal",
       "mail",
       "settings",
+      "viewer",
     ])
   })
 
@@ -30,6 +31,7 @@ describe("app catalog", () => {
       "games",
       "music",
       "settings",
+      "viewer",
     ])
   })
 
@@ -49,6 +51,12 @@ describe("app catalog", () => {
       label: "Mail",
       needWifi: false,
       pinToDock: true,
+    })
+    expect(getAppDefinition("viewer")).toMatchObject({
+      label: "Viewer",
+      instanceMode: "multiple",
+      needWifi: false,
+      pinToDock: false,
     })
     expect(getAppDefinition("missing" as AppId)).toBeUndefined()
   })

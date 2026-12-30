@@ -50,8 +50,9 @@ export type TerminalEffect =
   | { type: "closeWindow" }
   | { type: "launchTui"; id: TerminalTuiId }
 
-/** In-progress prompt line plus reverse-search-style draft/history tracking. */
+/** In-progress prompt line, working directory, and draft/history tracking. */
 export type TerminalShellState = {
+  cwd: string
   buffer: string
   cursor: number
   history: string[]
@@ -82,6 +83,7 @@ export type TerminalInputResult = {
 type CommandResult = {
   lines: string[]
   effects: TerminalEffect[]
+  cwd?: string
   clear?: boolean
   exit?: boolean
 }
@@ -110,7 +112,8 @@ const HELP_LINES = [
   "Profile details stay in Finder, Library, Mail, and Browser.",
   "",
   `${cyan("help")}              show this help`,
-  `${cyan("ls")}                list files`,
+  `${cyan("ls [path]")}         list files`,
+  `${cyan("cd [dir]")}          change directory`,
   `${cyan("cat <file>")}        read a file`,
   `${cyan("whoami")}            current user`,
   `${cyan("hostname")}          machine name`,
@@ -252,6 +255,7 @@ const FORTUNES = [
 const COMMAND_NAMES = [
   "help",
   "ls",
+  "cd",
   "cat",
   "whoami",
   "hostname",
@@ -273,14 +277,26 @@ const COMMAND_NAMES = [
   "exit",
 ]
 
-/** Creates an empty editable prompt state. */
+/** Creates an empty editable prompt state at the home directory. */
 export function createInitialShellState(): TerminalShellState {
   return {
+    cwd: HOME_PATH,
     buffer: "",
     cursor: 0,
     history: [],
     historyIndex: null,
     draft: "",
+  }
+}
+
+/** Normalizes persisted working directories to an existing directory path. */
+export function normalizeShellCwd(value: unknown): string {
+  if (typeof value !== "string" || value === "") return HOME_PATH
+  try {
+    const node = findNode(value)
+    return node?.kind === "directory" ? node.path : HOME_PATH
+  } catch {
+    return HOME_PATH
   }
 }
 
@@ -707,7 +723,7 @@ function submitLine(
     commandLine && state.history.at(-1) !== commandLine
       ? [...state.history, commandLine].slice(-HISTORY_LIMIT)
       : state.history
-  const nextState: TerminalShellState = {
+  const clearedState: TerminalShellState = {
     ...state,
     buffer: "",
     cursor: 0,
@@ -719,14 +735,18 @@ function submitLine(
 
   if (!commandLine) {
     return {
-      state: nextState,
-      output: `\r\n${renderPromptLine(nextState, context.username)}`,
+      state: clearedState,
+      output: `\r\n${renderPromptLine(clearedState, context.username)}`,
       effects,
     }
   }
 
   const result = runCommand(commandLine, { ...state, history }, context)
   effects.push(...result.effects)
+  const nextState: TerminalShellState = {
+    ...clearedState,
+    cwd: result.cwd ?? clearedState.cwd,
+  }
   let output = "\r\n"
   if (result.clear) {
     output += CLEAR_SCREEN
@@ -783,10 +803,10 @@ function runCommand(
     case "help":
       return result(HELP_LINES)
     case "ls": {
-      const target = args[0] ?? HOME_PATH
+      const target = args[0] ?? state.cwd
       let node
       try {
-        node = findNode(target)
+        node = findNode(target, state.cwd)
       } catch (error) {
         return result([
           red(`ls: cannot access '${target}': ${(error as Error).message}`),
@@ -812,6 +832,22 @@ function runCommand(
           .join("  "),
       ])
     }
+    case "cd": {
+      const target = args[0] ?? "~"
+      let node
+      try {
+        node = findNode(target, state.cwd)
+      } catch (error) {
+        return result([red(`cd: ${target}: ${(error as Error).message}`)])
+      }
+      if (!node) {
+        return result([red(`cd: ${target}: No such file or directory`)])
+      }
+      if (node.kind !== "directory") {
+        return result([red(`cd: ${target}: Not a directory`)])
+      }
+      return result([], { cwd: node.path })
+    }
     case "cat": {
       const target = args[0]
       if (!target) {
@@ -819,7 +855,7 @@ function runCommand(
       }
       let node
       try {
-        node = findNode(target)
+        node = findNode(target, state.cwd)
       } catch (error) {
         return result([red(`cat: ${target}: ${(error as Error).message}`)])
       }
@@ -900,7 +936,7 @@ function runCommand(
     case "hostname":
       return result([MACHINE.hostname])
     case "pwd":
-      return result([HOME_PATH])
+      return result([state.cwd])
     case "date": {
       const now = context.now ?? new Date()
       // Render the UTC fields through local formatters so UTC stays stable
@@ -945,7 +981,7 @@ function runCommand(
       let node = null
       if (arg) {
         try {
-          node = findNode(arg)
+          node = findNode(arg, state.cwd)
         } catch {
           node = null
         }
@@ -1014,9 +1050,15 @@ function redrawLine(state: TerminalShellState, username: string) {
   return `\r\x1b[2K${renderPromptLine(state, username)}`
 }
 
+function formatPromptPath(cwd: string) {
+  if (cwd === HOME_PATH) return "~"
+  if (cwd.startsWith(`${HOME_PATH}/`)) return `~${cwd.slice(HOME_PATH.length)}`
+  return cwd
+}
+
 // The machine prompt carries the primary user's name; swap in the active
 // username while preserving the configured user:path$ shape.
-function renderPrompt(username: string) {
+function renderPrompt(username: string, cwd: string = HOME_PATH) {
   const configured = MACHINE.shell.prompt
   const prompt = configured.startsWith(USER.username)
     ? `${username}${configured.slice(USER.username.length)}`
@@ -1028,7 +1070,7 @@ function renderPrompt(username: string) {
     return `${bold(green(head))} `
   }
   const endsWithDollar = tail.endsWith("$")
-  const path = endsWithDollar ? tail.slice(0, -1) : tail
+  const path = formatPromptPath(cwd)
   return `${bold(green(head))}:${bold(cyan(path))}${endsWithDollar ? "$" : ""} `
 }
 
@@ -1040,5 +1082,5 @@ function renderPromptLine(state: TerminalShellState, username: string) {
       ? stringWidth(state.buffer.slice(state.cursor))
       : 0
   const moveLeft = moveLeftWidth > 0 ? `\x1b[${moveLeftWidth}D` : ""
-  return `${renderPrompt(username)}${state.buffer}${moveLeft}`
+  return `${renderPrompt(username, state.cwd)}${state.buffer}${moveLeft}`
 }

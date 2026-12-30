@@ -49,6 +49,7 @@ describe("dock order", () => {
       "games",
       "music",
       "settings",
+      "viewer",
     ])
     expect(normalizeUnpinnedDockOrder(undefined, DEFAULT_DOCK_ORDER)).toEqual(
       DEFAULT_UNPINNED_DOCK_ORDER
@@ -58,7 +59,7 @@ describe("dock order", () => {
         ["settings", "settings", "finder", "music", "missing", 7],
         DEFAULT_DOCK_ORDER
       )
-    ).toEqual(["settings", "music", "library", "games"])
+    ).toEqual(["settings", "music", "library", "games", "viewer"])
     expect(normalizeUnpinnedDockOrder([], undefined)).toEqual(
       DEFAULT_UNPINNED_DOCK_ORDER
     )

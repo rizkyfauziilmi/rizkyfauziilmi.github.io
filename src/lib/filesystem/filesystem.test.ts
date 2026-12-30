@@ -2,6 +2,7 @@ import {
   copyPath,
   createFile,
   deletePath,
+  findFile,
   findNode,
   HOME_PATH,
   mkdir,
@@ -47,6 +48,18 @@ describe("virtual filesystem", () => {
     expect(findNode("missing.txt")).toBeNull()
   })
 
+  it("resolves file nodes and returns null for missing, invalid, or directory paths", () => {
+    expect(findFile("~/documents/CV.PDF")).toMatchObject({
+      path: `${HOME_PATH}/Documents/cv.pdf`,
+      format: "pdf",
+    })
+    expect(findFile("README.md")).toMatchObject({ format: "markdown" })
+    expect(findFile("/missing.txt")).toBeNull()
+    expect(findFile("~/Documents")).toBeNull()
+    expect(findFile("")).toBeNull()
+    expect(findFile("/..")).toBeNull()
+  })
+
   it("lists directory children folders first and supports empty folders", () => {
     const rootNames = readdir("/").map((node) => node.name)
     expect(rootNames).toEqual(["etc", "home", "opt", "tmp", "usr", "var"])
@@ -54,12 +67,9 @@ describe("virtual filesystem", () => {
     const home = readdir(HOME_PATH)
     expect(home.map((node) => `${node.kind}:${node.name}`)).toEqual([
       "directory:Documents",
-      "directory:Projects",
       "directory:skills",
-      "file:coffee.log",
       "file:profile.ts",
       "file:README.md",
-      "file:secret.txt",
       "file:skills.json",
     ])
     expect(readdir("/etc").map((node) => node.name)).toEqual([
@@ -97,8 +107,6 @@ describe("virtual filesystem", () => {
   it("reads inline text files and matches the generated skills", () => {
     expect(readFile("README.md")).toContain("# Rizky Fauzi Ilmi")
     expect(readFile("profile.ts")).toContain("export const profile")
-    expect(readFile("secret.txt")).toContain("You found the terminal.")
-    expect(readFile("./coffee.log")).toContain("03:04 ship it")
     expect(readFile("skills/frontend.json")).toBe(
       SKILL_FILES.find((file) => file.path === "skills/frontend.json")?.content
     )
@@ -129,8 +137,7 @@ describe("virtual filesystem", () => {
       "backend.yaml",
       "tools.md",
       "skills.json",
-      "secret.txt",
-      "coffee.log",
+      "cv.pdf",
     ])
     expect(walkFiles("/etc").map((file) => file.path)).toEqual([
       "/etc/hostname",
@@ -146,7 +153,10 @@ describe("virtual filesystem", () => {
   it("searches paths case-insensitively across the filesystem", () => {
     expect(searchPaths("")).toEqual([])
     expect(searchPaths("~")).toContain(HOME_PATH)
-    expect(searchPaths("~/Doc")).toEqual([`${HOME_PATH}/Documents`])
+    expect(searchPaths("~/Doc")).toEqual([
+      `${HOME_PATH}/Documents`,
+      `${HOME_PATH}/Documents/cv.pdf`,
+    ])
     expect(searchPaths("/etc")).toEqual([
       "/etc",
       "/etc/hostname",

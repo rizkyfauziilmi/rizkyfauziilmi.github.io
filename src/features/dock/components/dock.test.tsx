@@ -248,6 +248,7 @@ describe("Dock", () => {
       "games",
       "settings",
       "music",
+      "viewer",
     ])
     expect(screen.getByRole("status")).toHaveTextContent(
       "Settings moved to position 1 of 2"

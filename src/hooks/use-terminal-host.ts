@@ -27,6 +27,9 @@ export function useTerminalHost(onCloseWindow: () => void) {
         case "openApp":
           useWindowStore.getState().openWindow(effect.appId)
           break
+        case "openFile":
+          useWindowStore.getState().openFileWindow(effect.path)
+          break
         case "setTheme":
           setTheme(effect.theme)
           break

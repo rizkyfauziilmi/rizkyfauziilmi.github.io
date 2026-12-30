@@ -44,6 +44,7 @@ describe("useDockStore", () => {
       "library",
       "games",
       "music",
+      "viewer",
     ])
     const stableUnpinned = useDockStore.getState().unpinnedOrder
     useDockStore.getState().moveUnpinnedApp("settings", 0)
@@ -60,6 +61,7 @@ describe("useDockStore", () => {
       "library",
       "games",
       "music",
+      "viewer",
       "finder",
       "browser",
       "code",
@@ -87,6 +89,7 @@ describe("useDockStore", () => {
       "settings",
       "library",
       "games",
+      "viewer",
       "finder",
       "browser",
       "code",
@@ -110,6 +113,7 @@ describe("useDockStore", () => {
       "terminal",
       "mail",
       "games",
+      "viewer",
     ])
 
     useDockStore.getState().resetOrder()
@@ -133,6 +137,7 @@ describe("useDockStore", () => {
       "library",
       "games",
       "music",
+      "viewer",
     ])
 
     useDockStore.getState().resetOrder()
@@ -149,6 +154,7 @@ describe("useDockStore", () => {
       "games",
       "music",
       "settings",
+      "viewer",
     ])
   })
 
@@ -158,7 +164,7 @@ describe("useDockStore", () => {
     expect(JSON.parse(window.localStorage.getItem("dock")!)).toEqual({
       state: {
         order: ["browser", "terminal", "finder", "code", "mail"],
-        unpinnedOrder: ["settings", "library", "games", "music"],
+        unpinnedOrder: ["settings", "library", "games", "music", "viewer"],
         autoHide: true,
         magnification: true,
         iconSize: "medium",
@@ -195,6 +201,7 @@ describe("useDockStore", () => {
       "terminal",
       "games",
       "mail",
+      "viewer",
     ])
 
     window.localStorage.setItem(
@@ -248,6 +255,7 @@ describe("useDockStore", () => {
       "games",
       "music",
       "settings",
+      "viewer",
     ])
     expect(useDockStore.getState()).toMatchObject(DEFAULT_DOCK_PREFERENCES)
   })
@@ -317,7 +325,7 @@ describe("useDockStore", () => {
     await useDockStore.persist.rehydrate()
     expect(useDockStore.getState()).toMatchObject({
       order: ["browser", "terminal", "finder", "code", "mail"],
-      unpinnedOrder: ["settings", "library", "music", "games"],
+      unpinnedOrder: ["settings", "library", "music", "games", "viewer"],
       ...DEFAULT_DOCK_PREFERENCES,
     })
 
@@ -387,6 +395,7 @@ describe("useDockStore", () => {
       "library",
       "games",
       "settings",
+      "viewer",
     ])
 
     window.localStorage.setItem(
@@ -407,6 +416,7 @@ describe("useDockStore", () => {
       "finder",
       "terminal",
       "games",
+      "viewer",
     ])
   })
 })

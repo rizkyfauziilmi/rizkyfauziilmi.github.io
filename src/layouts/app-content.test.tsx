@@ -45,6 +45,11 @@ vi.mock("@/features/music/components/music-app", () => ({
 vi.mock("@/features/settings/components/settings-app", () => ({
   SettingsApp: () => <p>settings-app</p>,
 }))
+vi.mock("@/features/viewer/components/viewer-app", () => ({
+  ViewerApp: ({ windowId }: { windowId: string }) => (
+    <p>{`viewer:${windowId}`}</p>
+  ),
+}))
 vi.mock("@/features/browser/components/pages/browser-offline", () => ({
   BrowserOffline: ({ windowId }: { windowId: string }) => (
     <p>{`browser-offline:${windowId}`}</p>
@@ -140,6 +145,12 @@ describe("renderAppContent", () => {
     render(renderAppContent(makeWindow("settings"), false))
     expect(screen.getByText(/Loading settings\.\.\./)).toBeInTheDocument()
     expect(await screen.findByText("settings-app")).toBeInTheDocument()
+  })
+
+  it("loads the viewer app", async () => {
+    render(renderAppContent(makeWindow("viewer"), false))
+    expect(screen.getByText(/Loading viewer\.\.\./)).toBeInTheDocument()
+    expect(await screen.findByText("viewer:window-1")).toBeInTheDocument()
   })
 
   it("renders nothing for apps without content", () => {

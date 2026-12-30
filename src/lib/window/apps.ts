@@ -9,6 +9,7 @@ export type AppId =
   | "mail"
   | "music"
   | "settings"
+  | "viewer"
 
 /** Whether opening an app focuses its existing window or adds another. */
 export type WindowInstanceMode = "single" | "multiple"
@@ -86,6 +87,13 @@ export const APPS: AppDefinition[] = [
     id: "settings",
     label: "Settings",
     instanceMode: "single",
+    pinToDock: false,
+    needWifi: false,
+  },
+  {
+    id: "viewer",
+    label: "Viewer",
+    instanceMode: "multiple",
     pinToDock: false,
     needWifi: false,
   },
