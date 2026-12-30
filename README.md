@@ -48,7 +48,7 @@
 - **Browser (KSE)** — Simulates a search browser with tabs, project pages, and offline error pages.
 - **Browser extras** — Adds fake latency, an offline Snake game, and playful search actions.
 - **Code** — Provides a virtual editor with file explorer, syntax highlighting, and integrated terminals.
-- **Finder** — Provides a read-only file browser with per-window persisted location, history, selection, and grid/list view, sidebar shortcuts (including the empty read-only Trash under System and the dock Trash icon), breadcrumbs, back/forward/up navigation, double-click or Enter opening into Viewer, a location bar with `~`/relative/absolute path resolution and cross-folder suggestions, and read-only warnings for write actions.
+- **Finder** — Provides a read-only file browser with per-window persisted location, history, selection, and grid/list view, sidebar shortcuts (including the empty read-only Trash under System and the dock Trash icon), a single-row toolbar with back/forward/up navigation, read-only badge, and location bar with `~`/relative/absolute path resolution and cross-folder suggestions, double-click or Enter opening into Viewer, and read-only warnings for write actions.
 - **Viewer** — Opens files read-only in independent windows: PDFs render with pdf.js, Markdown uses the shared preview, and code/text files use the shared highlighted code block; Viewer windows stay unpinned in the dock.
 - **Terminal** — Runs an interactive shell with persistent sessions, `cd` directory navigation, workspace and skill files, and a live audio spectrum TUI that pauses with clear feedback while Wi-Fi is offline.
 - **Mail** — Simulates an inbox with search, message actions, and basic contact form; stays open offline in cached read-only mode with an Offline badge and disabled mailbox actions.
@@ -120,7 +120,7 @@ src/
   features/          feature UI, hooks, and local domain logic
     browser/         KSE fake browser: shell, pages (with integrated error page and offline view), search, project, shared components; lib/ (readme, snake), hooks/ (project README, synthetic load)
     code/            virtual IDE: explorer, tabs, highlighted file viewer, Markdown preview, terminal panel
-    finder/          read-only file browser: sidebar, toolbar/location bar, breadcrumb, grid/list content
+    finder/          read-only file browser: sidebar, toolbar/location bar, grid/list content
     viewer/          read-only file viewer: pdf.js canvas, shared Markdown preview, shared code block
     dock/            dock rendering, items, app drawer, shared app context menu, visibility; lib/dock
     games/           launcher-style Steam favorites library with cover rail, full-height hero, built-in arcade mini games, and offline view

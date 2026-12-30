@@ -27,16 +27,12 @@ function placesNav() {
   return screen.getByRole("navigation", { name: "Places" })
 }
 
-function breadcrumbNav() {
-  return screen.getByRole("navigation", { name: "Breadcrumb" })
-}
-
 function locationInput() {
   return screen.getByRole("combobox", { name: "Location" })
 }
 
 describe("FinderApp", () => {
-  it("browses folders with sidebar, toolbar history, breadcrumb, and items", async () => {
+  it("browses folders with sidebar, toolbar history, location bar, and items", async () => {
     const user = userEvent.setup()
     await renderFinder()
 
@@ -67,10 +63,7 @@ describe("FinderApp", () => {
       within(placesNav()).getByRole("button", { name: "Documents" })
     )
     expect(session()).toMatchObject({ path: DOCS, historyIndex: 1 })
-    expect(within(breadcrumbNav()).getByText("Documents")).toHaveAttribute(
-      "aria-current",
-      "page"
-    )
+    expect(locationInput()).toHaveValue(DOCS)
     expect(screen.getByRole("button", { name: "cv.pdf" })).toBeInTheDocument()
     expect(back).toBeEnabled()
     expect(forward).toBeDisabled()
@@ -94,13 +87,12 @@ describe("FinderApp", () => {
     expect(session()?.path).toBe(DOCS)
     await user.click(up)
     expect(session()?.path).toBe(HOME_PATH)
+    expect(locationInput()).toHaveValue(HOME_PATH)
 
     await user.click(within(placesNav()).getByRole("button", { name: "/etc" }))
     expect(session()?.path).toBe("/etc")
     expect(screen.getByRole("button", { name: "hostname" })).toBeInTheDocument()
-    await user.click(
-      within(breadcrumbNav()).getByRole("button", { name: "Root" })
-    )
+    await user.click(up)
     expect(session()?.path).toBe("/")
     expect(up).toBeDisabled()
     expect(screen.getByRole("button", { name: "etc" })).toBeInTheDocument()
@@ -276,6 +268,17 @@ describe("FinderApp", () => {
     expect(dialog).toHaveTextContent("New file")
     fireEvent.keyDown(dialog, { key: "Escape" })
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+  })
+
+  it("updates the location bar when going Up from a content-opened folder", async () => {
+    const user = userEvent.setup()
+    await renderFinder()
+
+    await user.dblClick(screen.getByRole("button", { name: "skills" }))
+    expect(locationInput()).toHaveValue(SKILLS)
+    await user.click(screen.getByRole("button", { name: "Up" }))
+    expect(session()?.path).toBe(HOME_PATH)
+    expect(locationInput()).toHaveValue(HOME_PATH)
   })
 
   it("focuses the location bar with Ctrl or Cmd + L and restores persisted sessions", async () => {

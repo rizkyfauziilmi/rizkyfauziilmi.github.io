@@ -68,6 +68,10 @@ export function FinderApp({ windowId }: FinderAppProps) {
     setDraftState({ path: session.path, value })
   const setError = (message: string | null) =>
     setErrorState(message ? { path: session.path, message } : null)
+  const clearTransientState = () => {
+    setDraftState(null)
+    setError(null)
+  }
 
   React.useEffect(() => {
     useFinderStore.getState().ensureSession(windowId)
@@ -131,7 +135,6 @@ export function FinderApp({ windowId }: FinderAppProps) {
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <FinderToolbar
-          path={session.path}
           draft={draft}
           error={error}
           canBack={session.historyIndex > 0}
@@ -143,17 +146,16 @@ export function FinderApp({ windowId }: FinderAppProps) {
           onDraftChange={setDraft}
           onSubmit={submitLocation}
           onSelectSuggestion={submitLocation}
-          onNavigate={navigateTo}
           onBack={() => {
-            setError(null)
+            clearTransientState()
             back(windowId)
           }}
           onForward={() => {
-            setError(null)
+            clearTransientState()
             forward(windowId)
           }}
           onUp={() => {
-            setError(null)
+            clearTransientState()
             up(windowId)
           }}
           onViewModeChange={(mode) => setViewMode(windowId, mode)}
