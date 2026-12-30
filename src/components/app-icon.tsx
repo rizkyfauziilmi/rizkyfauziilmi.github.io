@@ -1,6 +1,7 @@
 import {
   CodeXml,
   Compass,
+  FileText,
   Folder,
   Gamepad2,
   LibraryBig,
@@ -24,6 +25,7 @@ const APP_ICONS: Record<AppId, LucideIcon> = {
   mail: Mail,
   music: Music,
   settings: Settings,
+  viewer: FileText,
 }
 
 /** Returns the Lucide icon used for an app in the dock and window titles. */

@@ -1,4 +1,9 @@
-import { APPS, type AppDefinition, type AppId } from "@/lib/window/apps"
+import {
+  APPS,
+  isAppPinnable,
+  type AppDefinition,
+  type AppId,
+} from "@/lib/window/apps"
 
 /**
  * Default pinned dock order: Browser first, followed by Finder and developer
@@ -36,7 +41,7 @@ export function normalizeDockOrder(candidate: unknown): AppId[] {
   const order: AppId[] = []
 
   for (const value of source) {
-    if (!isAppId(value) || seen.has(value)) continue
+    if (!isAppId(value) || seen.has(value) || !isAppPinnable(value)) continue
     seen.add(value)
     order.push(value)
   }

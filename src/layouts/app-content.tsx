@@ -27,6 +27,12 @@ const CodeApp = React.lazy(() =>
   }))
 )
 
+const FinderApp = React.lazy(() =>
+  import("@/features/finder/components/finder-app").then((module) => ({
+    default: module.FinderApp,
+  }))
+)
+
 const LibraryApp = React.lazy(() =>
   import("@/features/library/components/library-app").then((module) => ({
     default: module.LibraryApp,
@@ -54,6 +60,12 @@ const MusicApp = React.lazy(() =>
 const SettingsApp = React.lazy(() =>
   import("@/features/settings/components/settings-app").then((module) => ({
     default: module.SettingsApp,
+  }))
+)
+
+const ViewerApp = React.lazy(() =>
+  import("@/features/viewer/components/viewer-app").then((module) => ({
+    default: module.ViewerApp,
   }))
 )
 
@@ -181,7 +193,7 @@ function renderAppView(
   )
 }
 
-/** Lazy-loads the browser, code, terminal, library, games, mail, music, and settings apps; other apps have no content yet. */
+/** Lazy-loads every app with window content; other apps have no content yet. */
 export function renderAppContent(win: AppWindow, focused: boolean) {
   if (win.appId === "terminal") {
     return renderAppView(
@@ -203,6 +215,10 @@ export function renderAppContent(win: AppWindow, focused: boolean) {
     )
   }
 
+  if (win.appId === "finder") {
+    return renderAppView(win, "finder", <FinderApp windowId={win.id} />)
+  }
+
   if (win.appId === "library") {
     return renderAppView(win, "library", <LibraryApp windowId={win.id} />)
   }
@@ -221,6 +237,10 @@ export function renderAppContent(win: AppWindow, focused: boolean) {
 
   if (win.appId === "settings") {
     return renderAppView(win, "settings", <SettingsApp />)
+  }
+
+  if (win.appId === "viewer") {
+    return renderAppView(win, "viewer", <ViewerApp windowId={win.id} />)
   }
 
   return null

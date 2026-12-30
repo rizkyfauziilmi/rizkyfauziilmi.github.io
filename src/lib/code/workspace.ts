@@ -1,5 +1,6 @@
-import { SKILL_FILES } from "@/lib/skills/files"
-import { SKILL_CATEGORIES, type SkillCategoryId } from "@/lib/skills/skills"
+import { HOME_PATH, readFile, walkFiles } from "@/lib/filesystem/filesystem"
+import type { FileFormat, FsFile } from "@/lib/filesystem/types"
+import type { SkillCategoryId } from "@/lib/skills/skills"
 
 /** Language identifiers supported by the Code workspace files. */
 export type WorkspaceLanguage = "json" | "yaml" | "markdown" | "typescript"
@@ -26,71 +27,36 @@ export type WorkspaceTree = {
   rootFiles: WorkspaceFile[]
 }
 
-const SKILL_NAMES = SKILL_CATEGORIES.flatMap((category) =>
-  category.skills.map((skill) => skill.name)
-)
+const HOME_PREFIX = `${HOME_PATH}/`
 
-const README_LINES = [
-  "# Rizky Fauzi Ilmi",
-  "",
-  "Software Developer who cares about how software feels as much as how it works.",
-  "",
-  "This virtual workspace is a read-only showcase inside the desktop. Every skill file is generated from the same source as the terminal, so the explorer and `cat skills.json` always agree.",
-  "",
-  "## What is inside",
-  "",
-  "- `skills/frontend.json` — frontend stack as JSON",
-  "- `skills/backend.yaml` — backend stack as YAML",
-  "- `skills/tools.md` — tools and workflow as Markdown",
-  "- `skills.json` — all skills in one file",
-  "- `profile.ts` — a tiny typed profile",
-  "",
-  "## Quick overview",
-  "",
-  "| Area | Focus |",
-  "| --- | --- |",
-  ...SKILL_CATEGORIES.map(
-    (category) =>
-      `| ${category.title} | ${category.skills.map((skill) => skill.name).join(", ")} |`
-  ),
-  "",
-  "> Open the Terminal app and try `skills --list` or `cat skills/frontend.json`.",
-  "",
-  "```ts",
-  'const mindset = "understand the problem, earn the complexity"',
-  "```",
-]
-
-const PROFILE_LINES = [
-  "export const profile = {",
-  '  name: "Rizky Fauzi Ilmi",',
-  '  role: "Software Developer",',
-  '  location: "Bandung, Indonesia",',
-  `  focus: ${JSON.stringify(SKILL_NAMES)},`,
-  "  openToWork: true,",
-  "} as const",
-]
-
-const README_FILE: WorkspaceFile = {
-  path: "README.md",
-  name: "README.md",
-  language: "markdown",
-  content: `${README_LINES.join("\n")}\n`,
+function toWorkspaceLanguage(format: FileFormat): WorkspaceLanguage | null {
+  switch (format) {
+    case "json":
+    case "yaml":
+    case "markdown":
+    case "typescript":
+      return format
+    default:
+      return null
+  }
 }
 
-const PROFILE_FILE: WorkspaceFile = {
-  path: "profile.ts",
-  name: "profile.ts",
-  language: "typescript",
-  content: `${PROFILE_LINES.join("\n")}\n`,
+function toWorkspaceFile(file: FsFile): WorkspaceFile | null {
+  const language = toWorkspaceLanguage(file.format)
+  if (!language) return null
+  return {
+    path: file.path.slice(HOME_PREFIX.length),
+    name: file.name,
+    language,
+    content: readFile(file.path),
+    categoryId: file.categoryId,
+  }
 }
 
 /** All read-only files available in the Code app workspace. */
-export const WORKSPACE_FILES: WorkspaceFile[] = [
-  README_FILE,
-  PROFILE_FILE,
-  ...SKILL_FILES,
-]
+export const WORKSPACE_FILES: WorkspaceFile[] = walkFiles(HOME_PATH)
+  .map(toWorkspaceFile)
+  .filter((file): file is WorkspaceFile => file !== null)
 
 /** Workspace files keyed by their virtual path. */
 export const WORKSPACE_FILE_BY_PATH: Record<string, WorkspaceFile> =

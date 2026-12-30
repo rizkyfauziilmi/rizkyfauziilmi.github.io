@@ -1,3 +1,4 @@
+import { HOME_PATH, walkFiles } from "@/lib/filesystem/filesystem"
 import {
   buildWorkspaceTree,
   getWorkspaceFile,
@@ -17,6 +18,19 @@ describe("workspace files", () => {
       expect(paths).toContain(file.path)
     }
     expect(new Set(paths).size).toBe(paths.length)
+    expect(getWorkspaceFile("skills/frontend.json")?.categoryId).toBe(
+      "frontend"
+    )
+  })
+
+  it("is the editable-text projection of the shared filesystem home", () => {
+    const editableFormats = new Set(["json", "yaml", "markdown", "typescript"])
+    const expectedPaths = walkFiles(HOME_PATH)
+      .filter((file) => editableFormats.has(file.format))
+      .map((file) => file.path.slice(HOME_PATH.length + 1))
+
+    expect(WORKSPACE_FILES.map((file) => file.path)).toEqual(expectedPaths)
+    expect(expectedPaths).not.toContain("Documents/cv.pdf")
   })
 
   it("groups nested files under top-level folders", () => {

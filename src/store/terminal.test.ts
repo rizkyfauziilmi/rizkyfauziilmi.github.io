@@ -116,6 +116,66 @@ describe("terminal store", () => {
     expect(useTerminalStore.getState().sessions[windowId]).toBe(restored)
   })
 
+  it("tracks the working directory independently per terminal window", () => {
+    const first = openTerminal()
+    const second = openTerminal()
+    useTerminalStore.getState().ensureSession(first, USER.username)
+    useTerminalStore.getState().ensureSession(second, USER.username)
+
+    const result = useTerminalStore
+      .getState()
+      .processInput(first, "cd Documents\r", { theme: "dark" })
+    expect(result?.output).toContain("~/Documents")
+    expect(useTerminalStore.getState().sessions[first].shell.cwd).toBe(
+      `${MACHINE.paths.home}/Documents`
+    )
+    expect(useTerminalStore.getState().sessions[second].shell.cwd).toBe(
+      MACHINE.paths.home
+    )
+
+    const pwd = useTerminalStore
+      .getState()
+      .processInput(first, "pwd\r", { theme: "dark" })
+    expect(pwd?.output).toContain(`${MACHINE.paths.home}/Documents`)
+  })
+
+  it("normalizes legacy sessions that lack a working directory", () => {
+    const windowId = openTerminal()
+    const session = useTerminalStore
+      .getState()
+      .ensureSession(windowId, USER.username)
+    const legacy = {
+      ...session,
+      shell: { ...session.shell, cwd: undefined as never },
+    }
+    useTerminalStore.setState({ sessions: { [windowId]: legacy } })
+
+    const restored = useTerminalStore
+      .getState()
+      .ensureSession(windowId, USER.username)
+    expect(restored.shell.cwd).toBe(MACHINE.paths.home)
+    expect(useTerminalStore.getState().sessions[windowId]).toBe(restored)
+  })
+
+  it("normalizes persisted working directories during rehydration", () => {
+    const windowId = openTerminal()
+    const session = useTerminalStore
+      .getState()
+      .ensureSession(windowId, USER.username)
+    const merge = useTerminalStore.persist.getOptions().merge
+    const state = useTerminalStore.getState()
+
+    expect(merge?.(null, state)).toBe(state)
+
+    const legacy = {
+      ...session,
+      shell: { ...session.shell, cwd: "/missing" },
+    }
+    const merged = merge?.({ sessions: { [windowId]: legacy } }, state)
+    expect(merged?.sessions[windowId].shell.cwd).toBe(MACHINE.paths.home)
+    expect(merged?.sessions[windowId].activeTui).toBeNull()
+  })
+
   it("keeps the session when a window is minimized", () => {
     const windowId = openTerminal()
     useTerminalStore.getState().ensureSession(windowId, USER.username)

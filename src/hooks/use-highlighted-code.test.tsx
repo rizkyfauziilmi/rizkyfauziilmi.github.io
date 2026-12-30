@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react"
 
-import { useHighlightedCode } from "@/features/code/hooks/use-highlighted-code"
+import { useHighlightedCode } from "@/hooks/use-highlighted-code"
 
 const highlighterMock = vi.hoisted(() => ({
   loadHighlighter: vi.fn(),
 }))
 
-vi.mock("@/features/code/components/highlighter", () => ({
+vi.mock("@/components/highlighter", () => ({
   loadHighlighter: highlighterMock.loadHighlighter,
 }))
 

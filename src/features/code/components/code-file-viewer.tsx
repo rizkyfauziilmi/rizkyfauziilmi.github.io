@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { CodeBlockCopyButton } from "@/components/ui/code-block"
 import { Toggle } from "@/components/ui/toggle"
 import { FileTypeIcon } from "@/features/code/components/file-type-icon"
-import { HighlightedCode } from "@/features/code/components/highlighted-code"
+import { HighlightedCode } from "@/components/highlighted-code"
 import type { WorkspaceFile } from "@/lib/code/workspace"
 
 type CodeFileViewerProps = {

@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/command"
 import { AppContextMenu } from "@/features/dock/components/app-context-menu"
 import { getDockInstances } from "@/features/dock/lib/dock"
-import { APPS, type AppId } from "@/lib/window/apps"
+import { APPS, isAppPinnable, type AppId } from "@/lib/window/apps"
 import { useWindowStore } from "@/store/windows"
 
 /**
@@ -70,11 +70,15 @@ export function AppDrawer({
                     useWindowStore.getState().openWindow(app.id)
                     handleOpenChange(false)
                   }}
-                  onTogglePin={() => {
-                    if (pinned) onUnpin(app.id)
-                    else onPin(app.id)
-                    handleOpenChange(false)
-                  }}
+                  onTogglePin={
+                    isAppPinnable(app.id)
+                      ? () => {
+                          if (pinned) onUnpin(app.id)
+                          else onPin(app.id)
+                          handleOpenChange(false)
+                        }
+                      : undefined
+                  }
                   onQuit={() => {
                     useWindowStore.getState().quitApp(app.id)
                     handleOpenChange(false)

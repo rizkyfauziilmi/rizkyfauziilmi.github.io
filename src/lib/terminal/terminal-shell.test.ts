@@ -7,6 +7,7 @@ import {
   createInitialTranscript,
   handleTerminalInput,
   MAX_TRANSCRIPT_LENGTH,
+  normalizeShellCwd,
   tokenizeTerminalInput,
   type TerminalShellState,
 } from "@/lib/terminal/terminal-shell"
@@ -263,17 +264,22 @@ describe("terminal shell", () => {
     state = result.state
     expect(result.output).toContain("show this help")
     expect(result.output).toContain("Profile details stay")
+    expect(result.output).toContain("change directory")
     expect(result.output).toContain("finder | browser | code | library | mail")
 
     result = run(state, "ls")
     state = result.state
-    expect(result.output).toContain("library/")
-    expect(result.output).toContain("secret.txt")
+    expect(result.output).toContain("Documents/")
+    expect(result.output).toContain("skills/")
+    expect(result.output).not.toContain("Projects/")
+    expect(result.output).not.toContain("secret.txt")
+    expect(result.output).not.toContain("coffee.log")
+    expect(result.output).not.toContain("library/")
 
-    result = run(state, "cat secret.txt")
+    result = run(state, "cat README.md")
     state = result.state
-    expect(result.output).toContain("You found the terminal.")
-    expect(result.output).toContain("Finder, Library, Mail, and Browser.")
+    expect(result.output).toContain("Rizky Fauzi Ilmi")
+    expect(result.output).toContain("What is inside")
 
     result = run(state, "cat nope")
     state = result.state
@@ -564,6 +570,7 @@ describe("terminal shell", () => {
     result = type(createInitialShellState(), "c\t")
     expect(result.state.buffer).toBe("c")
     expect(result.output).toContain("cat")
+    expect(result.output).toContain("cd")
     expect(result.output).toContain("clear")
 
     result = type(createInitialShellState(), "echo x\t")
@@ -594,8 +601,8 @@ describe("terminal shell", () => {
     expect(result.output).toContain("frontend.json")
     state = result.state
 
-    result = run(state, "ls README")
-    expect(result.output).toContain("README")
+    result = run(state, "ls README.md")
+    expect(result.output).toContain("README.md")
     state = result.state
 
     result = run(state, "cat README.md")
@@ -642,6 +649,154 @@ describe("terminal shell", () => {
       "It works on my machine. That is why it is called a portfolio.",
     ]
     expect(fortunes.some((entry) => fortune.output.includes(entry))).toBe(true)
+  })
+
+  it("lists and reads paths from the shared Linux filesystem", () => {
+    let result = run(createInitialShellState(), "ls /etc")
+    expect(result.output).toContain("hostname")
+    expect(result.output).toContain("os-release")
+
+    result = run(result.state, "ls ~/skills")
+    expect(result.output).toContain("frontend.json")
+
+    result = run(result.state, "ls /var")
+    expect(stripAnsi(result.output)).not.toContain("_")
+
+    result = run(result.state, "ls SKILLS/")
+    expect(result.output).toContain("backend.yaml")
+
+    result = run(result.state, "ls /..")
+    expect(result.output).toContain("escapes root")
+
+    result = run(result.state, "cat /etc/hostname")
+    expect(stripAnsi(result.output)).toContain(MACHINE.hostname)
+
+    result = run(result.state, "cat ~/SKILLS/FRONTEND.JSON")
+    expect(result.output).toContain("React")
+
+    result = run(result.state, "cat skills")
+    expect(result.output).toContain("Is a directory")
+
+    result = run(result.state, "cat /..")
+    expect(result.output).toContain("escapes root")
+  })
+
+  it("tracks cwd with cd and resolves relative commands", () => {
+    const home = MACHINE.paths.home
+    let result = run(createInitialShellState(), "cd Documents")
+    expect(result.state.cwd).toBe(`${home}/Documents`)
+    expect(stripAnsi(result.output)).toContain(":~/Documents$ ")
+
+    result = run(result.state, "pwd")
+    expect(stripAnsi(result.output)).toContain(`${home}/Documents`)
+
+    result = run(result.state, "ls")
+    expect(result.output).toContain("cv.pdf")
+    expect(result.output).not.toContain("Documents/")
+
+    result = run(result.state, "cat ../README.md")
+    expect(result.output).toContain("Rizky Fauzi Ilmi")
+
+    result = run(result.state, "open cv.pdf")
+    expect(result.effects).toEqual([
+      { type: "openFile", path: `${home}/Documents/cv.pdf` },
+    ])
+
+    result = run(result.state, "cd ../skills")
+    expect(result.state.cwd).toBe(`${home}/skills`)
+    expect(stripAnsi(result.output)).toContain(":~/skills$ ")
+    expect(run(result.state, "ls").output).toContain("frontend.json")
+
+    result = run(result.state, "cd /etc")
+    expect(result.state.cwd).toBe("/etc")
+    expect(stripAnsi(result.output)).toContain(":/etc$ ")
+    expect(run(result.state, "ls").output).toContain("hostname")
+
+    result = run(result.state, "cd")
+    expect(result.state.cwd).toBe(home)
+    expect(stripAnsi(result.output)).toContain(":~$ ")
+
+    result = run(result.state, "cd nope")
+    expect(result.output).toContain("cd: nope: No such file or directory")
+    expect(result.state.cwd).toBe(home)
+
+    result = run(result.state, "cd README.md")
+    expect(result.output).toContain("cd: README.md: Not a directory")
+    expect(result.state.cwd).toBe(home)
+
+    result = run(result.state, "cd /..")
+    expect(result.output).toContain("cd: /..: Path escapes root")
+    expect(result.state.cwd).toBe(home)
+  })
+
+  it("normalizes persisted working directories", () => {
+    const home = MACHINE.paths.home
+    expect(normalizeShellCwd(undefined)).toBe(home)
+    expect(normalizeShellCwd("")).toBe(home)
+    expect(normalizeShellCwd("~/skills")).toBe(`${home}/skills`)
+    expect(normalizeShellCwd("/etc")).toBe("/etc")
+    expect(normalizeShellCwd("README.md")).toBe(home)
+    expect(normalizeShellCwd("/missing")).toBe(home)
+    expect(normalizeShellCwd("/..")).toBe(home)
+  })
+
+  it("warns on every write attempt and shell redirection", () => {
+    const writeCommands = [
+      ["mkdir", "cannot mkdir"],
+      ["touch", "cannot create"],
+      ["rm", "cannot delete"],
+      ["mv", "cannot move"],
+      ["cp", "cannot copy"],
+    ] as const
+
+    let state = createInitialShellState()
+    for (const [command, expected] of writeCommands) {
+      const result = run(state, `${command} source target`)
+      state = result.state
+      expect(result.output).toContain("Read-only file system")
+      expect(result.output).toContain(expected)
+    }
+
+    for (const command of ["mkdir", "touch", "rm", "mv", "cp"]) {
+      const result = run(state, command)
+      state = result.state
+      expect(result.output).toContain("Read-only file system")
+    }
+
+    let result = run(state, "echo hello > out.txt")
+    expect(result.output).toContain("Read-only file system")
+    expect(result.output).toContain("out.txt")
+    state = result.state
+
+    result = run(state, "echo hello >out.txt")
+    expect(result.output).toContain("out.txt")
+    state = result.state
+
+    result = run(state, "echo hello >>")
+    expect(result.output).toContain("Read-only file system")
+    state = result.state
+
+    result = run(state, 'echo "a > b"')
+    expect(result.output).not.toContain("Read-only file system")
+    expect(result.output).toContain("a > b")
+  })
+
+  it("opens files through the viewer effect and rejects directories", () => {
+    let result = run(createInitialShellState(), "open README.md")
+    expect(result.effects).toEqual([
+      { type: "openFile", path: `${MACHINE.paths.home}/README.md` },
+    ])
+    expect(result.output).toContain("Opening README.md...")
+
+    result = run(result.state, "open skills")
+    expect(result.effects).toEqual([])
+    expect(result.output).toContain("is a directory")
+
+    result = run(result.state, "open /..")
+    expect(result.output).toContain("unknown app")
+
+    result = run(result.state, "open nope")
+    expect(result.output).toContain("unknown app 'nope'")
   })
 
   it("tokenizes empty quoted strings and unclosed quotes", () => {

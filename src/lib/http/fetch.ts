@@ -83,6 +83,27 @@ export async function fetchText(
   }
 }
 
+/** Fetches a URL and returns its binary body as an ArrayBuffer. */
+export async function fetchArrayBuffer(
+  url: string,
+  options: FetchOptions = {}
+): Promise<ArrayBuffer> {
+  if (options.signal?.aborted) {
+    throw new FetchError("Request aborted", { kind: "abort" })
+  }
+  try {
+    return await http
+      .get(url, {
+        signal: options.signal,
+        timeout: options.timeoutMs ?? DEFAULT_FETCH_TIMEOUT_MS,
+        headers: options.headers,
+      })
+      .arrayBuffer()
+  } catch (error) {
+    throw toFetchError(error, options.signal)
+  }
+}
+
 /** Fetches a URL and parses its JSON body, raising a typed parse error on failure. */
 export async function fetchJson<T>(
   url: string,

@@ -1,6 +1,7 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
+import { findFile } from "@/lib/filesystem/filesystem"
 import { getAppDefinition, type AppId } from "@/lib/window/apps"
 import {
   clampMoveRect,
@@ -17,11 +18,13 @@ import { resizeSnappedWindows } from "@/lib/window/window-layout"
 import { useBrowserStore } from "@/store/browser"
 import { useDockStore } from "@/store/dock"
 import { useEditorStore } from "@/store/editor"
+import { useFinderStore } from "@/store/finder"
 import { useLibraryStore } from "@/store/library"
 import { useMusicStore } from "@/store/music"
 import { useMusicPlaybackStore } from "@/store/music-playback"
 import { createPersistStorage } from "@/store/storage"
 import { useTerminalStore } from "@/store/terminal"
+import { useViewerStore } from "@/store/viewer"
 
 /**
  * Window geometry and lifecycle metadata.
@@ -57,6 +60,8 @@ type WindowStore = {
   interaction: Interaction | null
   snapPreview: SnapPreview | null
   openWindow: (appId: AppId) => void
+  openFileWindow: (path: string) => void
+  openFinderWindow: (path: string) => void
   openOrFocusApp: (appId: AppId) => void
   closeWindow: (id: string) => void
   closeAllWindows: () => void
@@ -257,7 +262,7 @@ function focusExistingPatch(
  * Manages window layout, focus order, snapping, and resizing.
  * Persists window state/layout but not interactions or snap previews. Closing
  * windows, quitting apps, and resetting also clean up browser/terminal/editor/
- * library state.
+ * finder/library/viewer state.
  */
 export const useWindowStore = create<WindowStore>()(
   persist(
@@ -316,9 +321,52 @@ export const useWindowStore = create<WindowStore>()(
         if (openedId && appId === "code") {
           useEditorStore.getState().ensureSession(openedId)
         }
+        if (openedId && appId === "finder") {
+          useFinderStore.getState().ensureSession(openedId)
+        }
         if (openedId && appId === "library") {
           useLibraryStore.getState().ensureSession(openedId)
         }
+        if (openedId && appId === "viewer") {
+          useViewerStore.getState().ensureSession(openedId)
+        }
+      },
+
+      openFileWindow: (path) => {
+        const file = findFile(path)
+        let openedId: string | null = null
+        set((state) => {
+          const id = createWindowId(state.windows)
+          openedId = id
+          const rect = spawnRect(
+            state.bounds,
+            Object.keys(state.windows).length
+          )
+          const zIndex = state.topZ + 1
+          const win: AppWindow = {
+            id,
+            appId: "viewer",
+            title: file?.name ?? "Viewer",
+            ...rect,
+            restore: null,
+            minimized: false,
+            maximized: false,
+            snapped: null,
+            zIndex,
+          }
+          return {
+            windows: { ...state.windows, [id]: win },
+            focusedId: id,
+            topZ: zIndex,
+          }
+        })
+        if (openedId) useViewerStore.getState().setFile(openedId, path)
+      },
+
+      openFinderWindow: (path) => {
+        get().openWindow("finder")
+        const id = get().focusedId
+        if (id) useFinderStore.getState().navigate(id, path)
       },
 
       openOrFocusApp: (appId) => {
@@ -341,7 +389,9 @@ export const useWindowStore = create<WindowStore>()(
           useTerminalStore.getState().removeSessions([id])
           useBrowserStore.getState().removeSessions([id])
           useEditorStore.getState().removeSessions([id])
+          useFinderStore.getState().removeSessions([id])
           useLibraryStore.getState().removeSessions([id])
+          useViewerStore.getState().removeSessions([id])
           const windows = { ...state.windows }
           delete windows[id]
           return {
@@ -358,7 +408,9 @@ export const useWindowStore = create<WindowStore>()(
         useTerminalStore.getState().removeSessions(ids)
         useBrowserStore.getState().removeSessions(ids)
         useEditorStore.getState().removeSessions(ids)
+        useFinderStore.getState().removeSessions(ids)
         useLibraryStore.getState().removeSessions(ids)
+        useViewerStore.getState().removeSessions(ids)
         set({
           windows: {},
           focusedId: null,
@@ -667,7 +719,9 @@ export const useWindowStore = create<WindowStore>()(
           useTerminalStore.getState().removeSessions(removedIds)
           useBrowserStore.getState().removeSessions(removedIds)
           useEditorStore.getState().removeSessions(removedIds)
+          useFinderStore.getState().removeSessions(removedIds)
           useLibraryStore.getState().removeSessions(removedIds)
+          useViewerStore.getState().removeSessions(removedIds)
           if (appId === "music") {
             useMusicPlaybackStore.getState().stopAndReset()
           }
@@ -741,7 +795,9 @@ export const useWindowStore = create<WindowStore>()(
         useTerminalStore.getState().reset()
         useBrowserStore.getState().reset()
         useEditorStore.getState().reset()
+        useFinderStore.getState().reset()
         useLibraryStore.getState().reset()
+        useViewerStore.getState().reset()
         useMusicPlaybackStore.getState().stopAndReset()
         set({
           windows: {},

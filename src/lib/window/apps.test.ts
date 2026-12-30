@@ -1,4 +1,9 @@
-import { APPS, getAppDefinition, type AppId } from "@/lib/window/apps"
+import {
+  APPS,
+  getAppDefinition,
+  isAppPinnable,
+  type AppId,
+} from "@/lib/window/apps"
 
 describe("app catalog", () => {
   it("declares which apps require Wi-Fi", () => {
@@ -14,6 +19,7 @@ describe("app catalog", () => {
       "terminal",
       "mail",
       "settings",
+      "viewer",
     ])
   })
 
@@ -30,6 +36,7 @@ describe("app catalog", () => {
       "games",
       "music",
       "settings",
+      "viewer",
     ])
   })
 
@@ -50,6 +57,19 @@ describe("app catalog", () => {
       needWifi: false,
       pinToDock: true,
     })
+    expect(getAppDefinition("viewer")).toMatchObject({
+      label: "Viewer",
+      instanceMode: "multiple",
+      needWifi: false,
+      pinToDock: false,
+      pinnable: false,
+    })
     expect(getAppDefinition("missing" as AppId)).toBeUndefined()
+  })
+
+  it("marks Viewer as not pinnable", () => {
+    expect(isAppPinnable("viewer")).toBe(false)
+    expect(isAppPinnable("finder")).toBe(true)
+    expect(isAppPinnable("missing" as AppId)).toBe(true)
   })
 })

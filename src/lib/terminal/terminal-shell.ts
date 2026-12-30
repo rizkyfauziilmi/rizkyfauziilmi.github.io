@@ -1,9 +1,21 @@
 import stringWidth from "string-width"
 
 import { formatClockTime, formatDate } from "@/lib/common/date"
+import type { ReadOnlyFileSystemError } from "@/lib/filesystem/errors"
+import {
+  copyPath,
+  createFile,
+  deletePath,
+  findNode,
+  HOME_PATH,
+  mkdir,
+  movePath,
+  readdir,
+  readFile,
+  writeFile,
+} from "@/lib/filesystem/filesystem"
 import type { AppId } from "@/lib/window/apps"
-import { WORKSPACE_FILES } from "@/lib/code/workspace"
-import { SKILL_FILES, SKILL_FILE_BY_PATH } from "@/lib/skills/files"
+import { SKILL_FILE_BY_PATH } from "@/lib/skills/files"
 import { SKILL_CATEGORIES, type SkillCategory } from "@/lib/skills/skills"
 import { MACHINE, USER } from "@/lib/session/profile"
 import type { TimeFormat } from "@/lib/system/os-clock"
@@ -33,12 +45,14 @@ export type TerminalTuiId = "spectrum"
 /** Side effects requested by a shell command and applied by the xterm host. */
 export type TerminalEffect =
   | { type: "openApp"; appId: AppId }
+  | { type: "openFile"; path: string }
   | { type: "setTheme"; theme: TerminalTheme }
   | { type: "closeWindow" }
   | { type: "launchTui"; id: TerminalTuiId }
 
-/** In-progress prompt line plus reverse-search-style draft/history tracking. */
+/** In-progress prompt line, working directory, and draft/history tracking. */
 export type TerminalShellState = {
+  cwd: string
   buffer: string
   cursor: number
   history: string[]
@@ -69,6 +83,7 @@ export type TerminalInputResult = {
 type CommandResult = {
   lines: string[]
   effects: TerminalEffect[]
+  cwd?: string
   clear?: boolean
   exit?: boolean
 }
@@ -97,7 +112,8 @@ const HELP_LINES = [
   "Profile details stay in Finder, Library, Mail, and Browser.",
   "",
   `${cyan("help")}              show this help`,
-  `${cyan("ls")}                list files`,
+  `${cyan("ls [path]")}         list files`,
+  `${cyan("cd [dir]")}          change directory`,
   `${cyan("cat <file>")}        read a file`,
   `${cyan("whoami")}            current user`,
   `${cyan("hostname")}          machine name`,
@@ -198,54 +214,6 @@ function splitFileLines(content: string) {
   return content.replace(/\n$/, "").split("\n")
 }
 
-const WORKSPACE_TERMINAL_FILES: Record<string, string[]> = Object.fromEntries(
-  WORKSPACE_FILES.map((file) => [file.path, splitFileLines(file.content)])
-)
-
-const FILES: Record<string, string[]> = {
-  ...WORKSPACE_TERMINAL_FILES,
-  readme: splitFileLines(
-    WORKSPACE_FILES.find((file) => file.path === "README.md")?.content ?? ""
-  ),
-  "secret.txt": [
-    "You found the terminal.",
-    "The real portfolio lives in Finder, Library, Mail, and Browser.",
-  ],
-  "coffee.log": [
-    "03:00 brew --strong",
-    "03:02 compile",
-    "03:03 compile",
-    "03:04 ship it",
-  ],
-}
-
-function findTerminalFile(path: string) {
-  const normalized = path.replace(/^\.\/+/, "").toLowerCase()
-  const direct = FILES[normalized]
-  if (direct) return direct
-  const key = Object.keys(FILES).find(
-    (candidate) => candidate.toLowerCase() === normalized
-  )
-  return key ? FILES[key] : null
-}
-
-const SKILLS_LISTING = SKILL_FILES.filter((file) =>
-  file.path.startsWith("skills/")
-)
-  .map((file) => cyan(file.path.slice("skills/".length)))
-  .join("  ")
-
-const LISTING = [
-  cyan("skills/"),
-  cyan("library/"),
-  cyan("projects/"),
-  "README.md",
-  "profile.ts",
-  "skills.json",
-  "secret.txt",
-  "coffee.log",
-].join("  ")
-
 const SKILL_NAME_WIDTH = Math.max(
   12,
   ...SKILL_CATEGORIES.flatMap((category) =>
@@ -287,6 +255,7 @@ const FORTUNES = [
 const COMMAND_NAMES = [
   "help",
   "ls",
+  "cd",
   "cat",
   "whoami",
   "hostname",
@@ -296,6 +265,11 @@ const COMMAND_NAMES = [
   "neofetch",
   "theme",
   "open",
+  "mkdir",
+  "touch",
+  "rm",
+  "mv",
+  "cp",
   "skills",
   "spectrum",
   "history",
@@ -303,14 +277,26 @@ const COMMAND_NAMES = [
   "exit",
 ]
 
-/** Creates an empty editable prompt state. */
+/** Creates an empty editable prompt state at the home directory. */
 export function createInitialShellState(): TerminalShellState {
   return {
+    cwd: HOME_PATH,
     buffer: "",
     cursor: 0,
     history: [],
     historyIndex: null,
     draft: "",
+  }
+}
+
+/** Normalizes persisted working directories to an existing directory path. */
+export function normalizeShellCwd(value: unknown): string {
+  if (typeof value !== "string" || value === "") return HOME_PATH
+  try {
+    const node = findNode(value)
+    return node?.kind === "directory" ? node.path : HOME_PATH
+  } catch {
+    return HOME_PATH
   }
 }
 
@@ -737,7 +723,7 @@ function submitLine(
     commandLine && state.history.at(-1) !== commandLine
       ? [...state.history, commandLine].slice(-HISTORY_LIMIT)
       : state.history
-  const nextState: TerminalShellState = {
+  const clearedState: TerminalShellState = {
     ...state,
     buffer: "",
     cursor: 0,
@@ -749,14 +735,18 @@ function submitLine(
 
   if (!commandLine) {
     return {
-      state: nextState,
-      output: `\r\n${renderPromptLine(nextState, context.username)}`,
+      state: clearedState,
+      output: `\r\n${renderPromptLine(clearedState, context.username)}`,
       effects,
     }
   }
 
   const result = runCommand(commandLine, { ...state, history }, context)
   effects.push(...result.effects)
+  const nextState: TerminalShellState = {
+    ...clearedState,
+    cwd: result.cwd ?? clearedState.cwd,
+  }
   let output = "\r\n"
   if (result.clear) {
     output += CLEAR_SCREEN
@@ -768,6 +758,21 @@ function submitLine(
     output += renderPromptLine(nextState, context.username)
   }
   return { state: nextState, output, effects }
+}
+
+function writeWarning(command: string, attempt: () => never): string {
+  try {
+    return attempt()
+  } catch (error) {
+    return red(`${command}: ${(error as ReadOnlyFileSystemError).message}`)
+  }
+}
+
+function redirectTarget(tokens: string[]): string | null {
+  const index = tokens.findIndex((token) => /^>>?\S*$/.test(token))
+  if (index === -1) return null
+  const attached = tokens[index].replace(/^>>?/, "")
+  return attached || (tokens[index + 1] ?? "")
 }
 
 /** Dispatches a parsed command line to the fake shell's built-in commands. */
@@ -789,33 +794,104 @@ function runCommand(
     ...extra,
   })
 
+  const target = redirectTarget(tokens)
+  if (target !== null) {
+    return result([writeWarning("redirect", () => writeFile(target, ""))])
+  }
+
   switch (name) {
     case "help":
       return result(HELP_LINES)
     case "ls": {
-      const target = args[0]?.replace(/\/+$/, "").toLowerCase()
-      if (!target) {
-        return result([LISTING])
+      const target = args[0] ?? state.cwd
+      let node
+      try {
+        node = findNode(target, state.cwd)
+      } catch (error) {
+        return result([
+          red(`ls: cannot access '${target}': ${(error as Error).message}`),
+        ])
       }
-      if (target === "skills") {
-        return result([SKILLS_LISTING])
+      if (!node) {
+        return result([
+          red(`ls: cannot access '${target}': No such file or directory`),
+        ])
       }
-      if (findTerminalFile(target)) {
-        return result([args[0]])
+      if (node.kind === "file") {
+        return result([target])
+      }
+      const entries = readdir(node.path)
+      if (entries.length === 0) {
+        return result([])
       }
       return result([
-        red(`ls: cannot access '${args[0]}': No such file or directory`),
+        entries
+          .map((entry) =>
+            entry.kind === "directory" ? cyan(`${entry.name}/`) : entry.name
+          )
+          .join("  "),
       ])
     }
+    case "cd": {
+      const target = args[0] ?? "~"
+      let node
+      try {
+        node = findNode(target, state.cwd)
+      } catch (error) {
+        return result([red(`cd: ${target}: ${(error as Error).message}`)])
+      }
+      if (!node) {
+        return result([red(`cd: ${target}: No such file or directory`)])
+      }
+      if (node.kind !== "directory") {
+        return result([red(`cd: ${target}: Not a directory`)])
+      }
+      return result([], { cwd: node.path })
+    }
     case "cat": {
-      if (!args[0]) {
+      const target = args[0]
+      if (!target) {
         return result([red("cat: missing file operand")])
       }
-      const file = findTerminalFile(args[0])
-      if (!file) {
-        return result([red(`cat: ${args[0]}: No such file or directory`)])
+      let node
+      try {
+        node = findNode(target, state.cwd)
+      } catch (error) {
+        return result([red(`cat: ${target}: ${(error as Error).message}`)])
       }
-      return result(file)
+      if (!node) {
+        return result([red(`cat: ${target}: No such file or directory`)])
+      }
+      if (node.kind !== "file") {
+        return result([red(`cat: ${target}: Is a directory`)])
+      }
+      if (node.content.source === "asset") {
+        return result([
+          yellow(
+            `cat: ${target}: cannot display ${node.format} file (${node.mime})`
+          ),
+        ])
+      }
+      return result(splitFileLines(readFile(node.path)))
+    }
+    case "mkdir":
+    case "touch":
+    case "rm":
+    case "mv":
+    case "cp": {
+      const first = args[0] ?? ""
+      const second = args[1] ?? ""
+      const warning =
+        name === "mkdir"
+          ? writeWarning("mkdir", () => mkdir(first))
+          : name === "touch"
+            ? writeWarning("touch", () => createFile(first))
+            : name === "rm"
+              ? writeWarning("rm", () => deletePath(first))
+              : name === "mv"
+                ? writeWarning("mv", () => movePath(first, second))
+                : writeWarning("cp", () => copyPath(first, second))
+      return result([warning])
     }
     case "skills": {
       const option = args[0]?.toLowerCase() ?? "--list"
@@ -860,7 +936,7 @@ function runCommand(
     case "hostname":
       return result([MACHINE.hostname])
     case "pwd":
-      return result([MACHINE.paths.home])
+      return result([state.cwd])
     case "date": {
       const now = context.now ?? new Date()
       // Render the UTC fields through local formatters so UTC stays stable
@@ -895,16 +971,33 @@ function runCommand(
       })
     }
     case "open": {
-      const app = args[0]?.toLowerCase() ?? ""
-      if (!OPENABLE_APPS.includes(app as AppId)) {
-        return result([
-          red(`open: unknown app '${app || "?"}'`),
-          "Try finder, browser, code, library, mail, or music.",
-        ])
+      const arg = args[0] ?? ""
+      const app = arg.toLowerCase()
+      if (OPENABLE_APPS.includes(app as AppId)) {
+        return result([`Opening ${app}...`], {
+          effects: [{ type: "openApp", appId: app as AppId }],
+        })
       }
-      return result([`Opening ${app}...`], {
-        effects: [{ type: "openApp", appId: app as AppId }],
-      })
+      let node = null
+      if (arg) {
+        try {
+          node = findNode(arg, state.cwd)
+        } catch {
+          node = null
+        }
+      }
+      if (node?.kind === "file") {
+        return result([`Opening ${arg}...`], {
+          effects: [{ type: "openFile", path: node.path }],
+        })
+      }
+      if (node?.kind === "directory") {
+        return result([red(`open: '${arg}' is a directory`)])
+      }
+      return result([
+        red(`open: unknown app '${arg || "?"}'`),
+        "Try finder, browser, code, library, mail, or music.",
+      ])
     }
     case "history":
       return result(
@@ -936,12 +1029,6 @@ function runCommand(
           `sudo: ${username} is not in the sudoers file. This incident will be reported.`
         ),
       ])
-    case "rm":
-      return result([
-        red(
-          "rm: cannot remove files: Read-only file system (and please don't)."
-        ),
-      ])
     case "coffee":
       return result(["brew: 3 cups ready. Status: caffeinated."])
     case "fortune": {
@@ -963,9 +1050,15 @@ function redrawLine(state: TerminalShellState, username: string) {
   return `\r\x1b[2K${renderPromptLine(state, username)}`
 }
 
+function formatPromptPath(cwd: string) {
+  if (cwd === HOME_PATH) return "~"
+  if (cwd.startsWith(`${HOME_PATH}/`)) return `~${cwd.slice(HOME_PATH.length)}`
+  return cwd
+}
+
 // The machine prompt carries the primary user's name; swap in the active
 // username while preserving the configured user:path$ shape.
-function renderPrompt(username: string) {
+function renderPrompt(username: string, cwd: string = HOME_PATH) {
   const configured = MACHINE.shell.prompt
   const prompt = configured.startsWith(USER.username)
     ? `${username}${configured.slice(USER.username.length)}`
@@ -977,7 +1070,7 @@ function renderPrompt(username: string) {
     return `${bold(green(head))} `
   }
   const endsWithDollar = tail.endsWith("$")
-  const path = endsWithDollar ? tail.slice(0, -1) : tail
+  const path = formatPromptPath(cwd)
   return `${bold(green(head))}:${bold(cyan(path))}${endsWithDollar ? "$" : ""} `
 }
 
@@ -989,5 +1082,5 @@ function renderPromptLine(state: TerminalShellState, username: string) {
       ? stringWidth(state.buffer.slice(state.cursor))
       : 0
   const moveLeft = moveLeftWidth > 0 ? `\x1b[${moveLeftWidth}D` : ""
-  return `${renderPrompt(username)}${state.buffer}${moveLeft}`
+  return `${renderPrompt(username, state.cwd)}${state.buffer}${moveLeft}`
 }
