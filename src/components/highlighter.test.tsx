@@ -1,10 +1,7 @@
 // @vitest-environment jsdom
 import { render } from "@testing-library/react"
 
-import {
-  highlightCode,
-  loadHighlighter,
-} from "@/features/code/components/highlighter"
+import { highlightCode, loadHighlighter } from "@/components/highlighter"
 
 describe("highlighter", () => {
   it("loads every workspace language and rejects unknown ones", async () => {

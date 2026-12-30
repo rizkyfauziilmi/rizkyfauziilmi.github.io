@@ -322,10 +322,12 @@ describe("CodeWorkspace", () => {
       expandedFolders: ["skills"],
     })
 
-    fireEvent.click(screen.getByRole("button", { name: "Preview markdown" }))
     expect(
       screen.getByRole("heading", { level: 1, name: "Rizky Fauzi Ilmi" })
     ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Wrap lines" })
+    ).not.toBeInTheDocument()
 
     fireEvent.click(
       screen.getByRole("button", { name: "Show markdown source" })

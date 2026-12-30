@@ -23,7 +23,7 @@ describe("editor session helpers", () => {
     const session = createInitialEditorSession()
 
     expect(session.openFiles).toEqual(["README.md", "skills/frontend.json"])
-    expect(session.activeFileId).toBe("skills/frontend.json")
+    expect(session.activeFileId).toBe("README.md")
     expect(session.expandedFolders).toEqual(["skills"])
     expect(session.terminalOpen).toBe(false)
     expect(session.terminals).toEqual(["terminal-1"])

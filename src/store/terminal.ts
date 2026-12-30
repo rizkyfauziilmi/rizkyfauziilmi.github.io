@@ -8,6 +8,7 @@ import {
   createInitialShellState,
   createInitialTranscript,
   handleTerminalInput,
+  normalizeShellCwd,
   type TerminalEffect,
   type TerminalShellState,
   type TerminalTuiId,
@@ -114,6 +115,15 @@ function createThrottledTerminalStorage(): ThrottledTerminalStorage {
 
 const terminalStorage = createThrottledTerminalStorage()
 
+function normalizeTerminalSession(session: TerminalSession): TerminalSession {
+  const cwd = normalizeShellCwd(session.shell?.cwd)
+  const activeTui = session.activeTui ?? null
+  if (session.activeTui !== undefined && session.shell?.cwd === cwd) {
+    return session
+  }
+  return { ...session, shell: { ...session.shell, cwd }, activeTui }
+}
+
 /**
  * Persists transcripts and shell state per window; sessions are removed when
  * their window closes or the desktop resets. Keystroke updates are coalesced
@@ -128,8 +138,8 @@ export const useTerminalStore = create<TerminalStore>()(
         const existing = get().sessions[windowId]
         // A different active user gets a fresh shell and transcript.
         if (existing?.username === username) {
-          if (existing.activeTui !== undefined) return existing
-          const normalized: TerminalSession = { ...existing, activeTui: null }
+          const normalized = normalizeTerminalSession(existing)
+          if (normalized === existing) return existing
           set((state) => ({
             sessions: { ...state.sessions, [windowId]: normalized },
           }))
@@ -230,6 +240,24 @@ export const useTerminalStore = create<TerminalStore>()(
       name: "terminal",
       storage: terminalStorage,
       partialize: ({ sessions }): PersistedTerminal => ({ sessions }),
+      merge: (persistedState, currentState): TerminalStore => {
+        const sessions =
+          typeof persistedState === "object" &&
+          persistedState !== null &&
+          "sessions" in persistedState
+            ? (persistedState as PersistedTerminal).sessions
+            : undefined
+        if (!sessions) return currentState
+        return {
+          ...currentState,
+          sessions: Object.fromEntries(
+            Object.entries(sessions).map(([windowId, session]) => [
+              windowId,
+              normalizeTerminalSession(session),
+            ])
+          ),
+        }
+      },
     }
   )
 )

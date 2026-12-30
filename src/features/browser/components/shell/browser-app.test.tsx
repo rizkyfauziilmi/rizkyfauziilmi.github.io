@@ -273,6 +273,10 @@ describe("BrowserWorkspace", () => {
   })
 
   it("renders a project site page loading its README", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => {}))
+    )
     const { container } = await renderBrowser(
       seedSession("https://terasandi.kse.com")
     )

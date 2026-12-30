@@ -2,7 +2,9 @@ import type { AppId } from "@/lib/window/apps"
 
 import { useDockStore } from "@/store/dock"
 import { useEditorStore } from "@/store/editor"
+import { useFinderStore } from "@/store/finder"
 import { useLibraryStore } from "@/store/library"
+import { useViewerStore } from "@/store/viewer"
 import { useWindowStore, type AppWindow } from "@/store/windows"
 
 function windowsList() {
@@ -24,6 +26,14 @@ describe("window store", () => {
     expect(second.y).toBe(first.y + 24)
     expect(second.zIndex).toBeGreaterThan(first.zIndex)
     expect(useWindowStore.getState().focusedId).toBe(second.id)
+  })
+
+  it("opens a Finder window at an explicit location", () => {
+    useWindowStore.getState().openFinderWindow("/Trash")
+
+    const finder = windowsList().at(-1) as AppWindow
+    expect(finder.appId).toBe("finder")
+    expect(useFinderStore.getState().sessions[finder.id]?.path).toBe("/Trash")
   })
 
   it("reuses a single-instance app window and focuses it", () => {
@@ -533,6 +543,28 @@ describe("window store", () => {
     expect(useEditorStore.getState().sessions).toEqual({})
   })
 
+  it("creates finder sessions with finder windows and cleans them up", () => {
+    const first = open("finder")
+    const second = open("finder")
+    expect(useFinderStore.getState().sessions[first.id]).toBeDefined()
+    expect(useFinderStore.getState().sessions[second.id]).toBeDefined()
+
+    useWindowStore.getState().closeWindow(first.id)
+    expect(useFinderStore.getState().sessions[first.id]).toBeUndefined()
+    expect(useFinderStore.getState().sessions[second.id]).toBeDefined()
+
+    useWindowStore.getState().quitApp("finder")
+    expect(useFinderStore.getState().sessions).toEqual({})
+
+    open("finder")
+    useWindowStore.getState().closeAllWindows()
+    expect(useFinderStore.getState().sessions).toEqual({})
+
+    open("finder")
+    useWindowStore.getState().resetWindows()
+    expect(useFinderStore.getState().sessions).toEqual({})
+  })
+
   it("creates library sessions with library windows and cleans them up", () => {
     const first = open("library")
     const second = open("library")
@@ -549,6 +581,55 @@ describe("window store", () => {
     open("library")
     useWindowStore.getState().resetWindows()
     expect(useLibraryStore.getState().sessions).toEqual({})
+  })
+
+  it("opens file viewer windows with file titles and cleans up sessions", () => {
+    useWindowStore
+      .getState()
+      .openFileWindow("/home/rizkyfauziilmi/Documents/cv.pdf")
+    const first = windowsList().at(-1) as AppWindow
+    expect(first).toMatchObject({ appId: "viewer", title: "cv.pdf" })
+    expect(useViewerStore.getState().sessions[first.id]).toEqual({
+      path: "/home/rizkyfauziilmi/Documents/cv.pdf",
+    })
+
+    useWindowStore.getState().openFileWindow("README.md")
+    const second = windowsList().at(-1) as AppWindow
+    expect(second).toMatchObject({ appId: "viewer", title: "README.md" })
+    expect(second.id).not.toBe(first.id)
+    expect(useViewerStore.getState().sessions[second.id]).toEqual({
+      path: "/home/rizkyfauziilmi/README.md",
+    })
+
+    useWindowStore.getState().openFileWindow("/missing.pdf")
+    const missing = windowsList().at(-1) as AppWindow
+    expect(missing).toMatchObject({ appId: "viewer", title: "Viewer" })
+    expect(useViewerStore.getState().sessions[missing.id]).toEqual({
+      path: null,
+    })
+
+    useWindowStore.getState().openWindow("viewer")
+    const blank = windowsList().at(-1) as AppWindow
+    expect(useViewerStore.getState().sessions[blank.id]).toEqual({
+      path: null,
+    })
+    useWindowStore.getState().closeWindow(blank.id)
+    expect(useViewerStore.getState().sessions[blank.id]).toBeUndefined()
+
+    useWindowStore.getState().closeWindow(first.id)
+    expect(useViewerStore.getState().sessions[first.id]).toBeUndefined()
+    expect(useViewerStore.getState().sessions[second.id]).toBeDefined()
+
+    useWindowStore.getState().quitApp("viewer")
+    expect(useViewerStore.getState().sessions).toEqual({})
+
+    useWindowStore.getState().openFileWindow("README.md")
+    useWindowStore.getState().resetWindows()
+    expect(useViewerStore.getState().sessions).toEqual({})
+
+    useWindowStore.getState().openFileWindow("README.md")
+    useWindowStore.getState().closeAllWindows()
+    expect(useViewerStore.getState().sessions).toEqual({})
   })
 
   it("allows dragging past edges while keeping the title bar reachable", () => {

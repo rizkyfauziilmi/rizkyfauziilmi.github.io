@@ -1,6 +1,6 @@
 import * as React from "react"
 
-import { getAppDefinition, type AppId } from "@/lib/window/apps"
+import { getAppDefinition, isAppPinnable, type AppId } from "@/lib/window/apps"
 import {
   getOrderedDockApps,
   isDefaultDockLayout,
@@ -100,7 +100,7 @@ function parseReorderValues(values: string[]) {
   }
 
   const pinned = parse(values.slice(0, separatorIndex))
-  if (!pinned) return null
+  if (!pinned || pinned.some((appId) => !isAppPinnable(appId))) return null
   const visibleUnpinned = parse(values.slice(separatorIndex + 1))
   if (!visibleUnpinned) return null
 

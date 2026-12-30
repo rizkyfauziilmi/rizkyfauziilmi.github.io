@@ -1,6 +1,6 @@
 import * as React from "react"
 
-import type { LoadedHighlighter } from "@/features/code/components/highlighter"
+import type { LoadedHighlighter } from "@/components/highlighter"
 
 /** Returns one highlighted React node per source line, falling back to plain text while loading. */
 export function useHighlightedCode(value: string, language: string) {
@@ -15,7 +15,7 @@ export function useHighlightedCode(value: string, language: string) {
   React.useEffect(() => {
     let cancelled = false
 
-    import("@/features/code/components/highlighter")
+    import("@/components/highlighter")
       .then(({ loadHighlighter }) => loadHighlighter(language))
       .then((next) => {
         if (!cancelled && next) {

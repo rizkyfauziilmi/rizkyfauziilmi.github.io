@@ -32,6 +32,11 @@ describe("terminal session persistence", () => {
         USER.username,
         new Date("2026-12-23T12:00:00.000Z")
       )
+    first.useTerminalStore
+      .getState()
+      .processInput("window-1", "cd Documents\r", {
+        theme: "dark",
+      })
     first.useTerminalStore.getState().processInput("window-1", "echo hi\r", {
       theme: "dark",
       now: new Date("2026-12-23T12:01:00.000Z"),
@@ -45,6 +50,7 @@ describe("terminal session persistence", () => {
 
     expect(restored).toEqual(before)
     expect(restored.activeTui).toBe("spectrum")
+    expect(restored.shell.cwd.endsWith("/Documents")).toBe(true)
     expect(restored.transcript).toContain("hi")
     expect(
       second.useTerminalStore

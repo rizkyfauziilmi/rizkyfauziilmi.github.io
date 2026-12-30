@@ -80,7 +80,9 @@ export function CodeWorkspace({
   onTerminalSplitSizeChange,
   onPanelSizeChange,
 }: CodeWorkspaceProps) {
-  const [previewFileId, setPreviewFileId] = React.useState<string | null>(null)
+  const [previewFileId, setPreviewFileId] = React.useState<string | null>(() =>
+    session.activeFileId === "README.md" ? "README.md" : null
+  )
   const [wrap, setWrap] = React.useState(false)
   const terminalOpen = session.terminalOpen
   const terminalCount = session.terminals.length

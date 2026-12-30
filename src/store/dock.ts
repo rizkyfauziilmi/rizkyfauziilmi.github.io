@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
-import { getAppDefinition, type AppId } from "@/lib/window/apps"
+import { getAppDefinition, isAppPinnable, type AppId } from "@/lib/window/apps"
 import {
   DEFAULT_DOCK_ORDER,
   DEFAULT_UNPINNED_DOCK_ORDER,
@@ -119,7 +119,11 @@ export const useDockStore = create<DockStore>()(
         }),
       pinApp: (appId, toIndex) =>
         set((state) => {
-          if (!getAppDefinition(appId) || state.order.includes(appId)) {
+          if (
+            !getAppDefinition(appId) ||
+            !isAppPinnable(appId) ||
+            state.order.includes(appId)
+          ) {
             return state
           }
           const nextOrder = [...state.order]

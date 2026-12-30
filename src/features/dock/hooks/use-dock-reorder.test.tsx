@@ -68,6 +68,7 @@ describe("useDockReorder", () => {
       "games",
       "settings",
       "music",
+      "viewer",
     ])
     expect(result.current.apps.map((app) => app.id)).toEqual([
       ...reopenedPinned,
@@ -91,6 +92,7 @@ describe("useDockReorder", () => {
       "games",
       "settings",
       "music",
+      "viewer",
     ])
     expect(result.current.announcement).toBe("Mail unpinned")
     expect(result.current.pinnedCount).toBe(4)
@@ -239,10 +241,48 @@ describe("useDockReorder", () => {
       "library",
       "games",
       "music",
+      "viewer",
     ])
     expect(result.current.announcement).toBe(
       "Settings pinned to position 3 of 6"
     )
+  })
+
+  it("prevents Viewer from being pinned by drag while allowing unpinned reordering", () => {
+    const { result } = renderHook(() =>
+      useDockReorder(windowsWith("settings", "viewer"))
+    )
+    expect(result.current.unpinnedIds).toEqual(["settings", "viewer"])
+
+    act(() => result.current.startDrag("viewer"))
+    act(() =>
+      result.current.updateDrag(
+        withSeparator(
+          ["browser", "viewer", "finder", "terminal", "code", "mail"],
+          ["settings"]
+        )
+      )
+    )
+    expect(result.current.unpinnedIds).toEqual(["settings", "viewer"])
+    expect(result.current.pinnedIds).toEqual(DEFAULT_DOCK_ORDER)
+
+    act(() =>
+      result.current.updateDrag(
+        withSeparator(DEFAULT_DOCK_ORDER, ["viewer", "settings"])
+      )
+    )
+    expect(result.current.unpinnedIds).toEqual(["viewer", "settings"])
+
+    act(() => result.current.finishDrag("viewer"))
+    expect(useDockStore.getState().order).toEqual(DEFAULT_DOCK_ORDER)
+    expect(useDockStore.getState().unpinnedOrder).toEqual([
+      "library",
+      "games",
+      "music",
+      "viewer",
+      "settings",
+    ])
+    expect(result.current.announcement).toBe("Viewer moved to position 1 of 2")
   })
 
   it("unpins a pinned app dragged right and keeps its running icon in the new order", () => {
@@ -285,6 +325,7 @@ describe("useDockReorder", () => {
       "games",
       "music",
       "settings",
+      "viewer",
       "mail",
     ])
     expect(result.current.announcement).toBe("Mail unpinned")
@@ -352,6 +393,7 @@ describe("useDockReorder", () => {
       "games",
       "settings",
       "music",
+      "viewer",
     ])
     expect(result.current.announcement).toBe(
       "Settings moved to position 1 of 2"

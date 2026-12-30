@@ -142,6 +142,52 @@ describe("useEditorStore", () => {
     })
   })
 
+  it("forces persisted sessions to active README on migration", () => {
+    const migrate = useEditorStore.persist.getOptions().migrate
+    const legacy = {
+      ...createInitialEditorSession(),
+      openFiles: ["skills/frontend.json", "profile.ts"],
+      activeFileId: "profile.ts",
+      terminalOpen: true,
+    }
+    const migrated = migrate?.(
+      {
+        sessions: {
+          "window-1": legacy,
+          "window-2": {
+            ...legacy,
+            openFiles: ["README.md", "profile.ts"],
+          },
+          "window-3": null,
+          "window-4": { openFiles: "bad" },
+        },
+      },
+      0
+    )
+
+    expect(migrated).toEqual({
+      sessions: {
+        "window-1": {
+          ...legacy,
+          openFiles: ["README.md", "skills/frontend.json", "profile.ts"],
+          activeFileId: "README.md",
+        },
+        "window-2": {
+          ...legacy,
+          openFiles: ["README.md", "profile.ts"],
+          activeFileId: "README.md",
+        },
+      },
+    })
+    expect(migrate?.(null, 0)).toEqual({ sessions: {} })
+    expect(
+      migrate?.(
+        { sessions: "bad" } as unknown as Parameters<typeof migrate>[0],
+        0
+      )
+    ).toEqual({ sessions: {} })
+  })
+
   it("normalizes existing persisted sessions when ensured", () => {
     useEditorStore.setState({
       sessions: {

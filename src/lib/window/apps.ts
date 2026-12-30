@@ -9,6 +9,7 @@ export type AppId =
   | "mail"
   | "music"
   | "settings"
+  | "viewer"
 
 /** Whether opening an app focuses its existing window or adds another. */
 export type WindowInstanceMode = "single" | "multiple"
@@ -19,6 +20,8 @@ export type AppDefinition = {
   instanceMode: WindowInstanceMode
   /** Whether the app is pinned to the dock by default. */
   pinToDock: boolean
+  /** Whether the app may be pinned to the dock; defaults to true. */
+  pinnable?: boolean
   /** When true, the app window is gated behind an active Wi-Fi connection. */
   needWifi: boolean
 }
@@ -31,7 +34,6 @@ export const APPS: AppDefinition[] = [
     instanceMode: "multiple",
     pinToDock: true,
     needWifi: false,
-    // TODO: file explorer for portfolio sections; folders open projects, experience, and skills.
   },
   {
     id: "browser",
@@ -89,9 +91,22 @@ export const APPS: AppDefinition[] = [
     pinToDock: false,
     needWifi: false,
   },
+  {
+    id: "viewer",
+    label: "Viewer",
+    instanceMode: "multiple",
+    pinToDock: false,
+    pinnable: false,
+    needWifi: false,
+  },
 ]
 
 /** Looks up an app definition by id. */
 export function getAppDefinition(appId: AppId): AppDefinition | undefined {
   return APPS.find((app) => app.id === appId)
+}
+
+/** Returns whether the app may be added to the pinned dock section. */
+export function isAppPinnable(appId: AppId): boolean {
+  return getAppDefinition(appId)?.pinnable !== false
 }

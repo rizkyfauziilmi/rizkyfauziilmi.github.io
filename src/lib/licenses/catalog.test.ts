@@ -47,6 +47,7 @@ describe("license catalog", () => {
     expect(licenses["react"]).toBe("MIT")
     expect(licenses["class-variance-authority"]).toBe("Apache-2.0")
     expect(licenses["lucide-react"]).toBe("ISC")
+    expect(licenses["pdfjs-dist"]).toBe("Apache-2.0")
     expect(licenses["@fontsource-variable/geist"]).toBe("OFL-1.1")
     expect(licenses["@fontsource-variable/geist-mono"]).toBe("OFL-1.1")
   })
