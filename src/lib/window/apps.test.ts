@@ -5,6 +5,7 @@ describe("app catalog", () => {
     expect(APPS.filter((app) => app.needWifi).map((app) => app.id)).toEqual([
       "browser",
       "library",
+      "games",
       "music",
     ])
     expect(APPS.filter((app) => !app.needWifi).map((app) => app.id)).toEqual([
@@ -26,6 +27,7 @@ describe("app catalog", () => {
     ])
     expect(APPS.filter((app) => !app.pinToDock).map((app) => app.id)).toEqual([
       "library",
+      "games",
       "music",
       "settings",
     ])
@@ -34,6 +36,12 @@ describe("app catalog", () => {
   it("looks up app definitions", () => {
     expect(getAppDefinition("library")).toMatchObject({
       label: "Library",
+      needWifi: true,
+      pinToDock: false,
+    })
+    expect(getAppDefinition("games")).toMatchObject({
+      label: "Game Library",
+      instanceMode: "multiple",
       needWifi: true,
       pinToDock: false,
     })

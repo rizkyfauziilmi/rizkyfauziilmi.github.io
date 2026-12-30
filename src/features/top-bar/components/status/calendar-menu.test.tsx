@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 
 import { CalendarMenu } from "@/features/top-bar/components/status/calendar-menu"
+import { MAX_ICS_FILE_BYTES } from "@/lib/events/ics"
 import { useClockStore } from "@/store/clock"
 import { useEventsStore } from "@/store/events"
 import { useSettingsStore } from "@/store/settings"
@@ -449,6 +450,19 @@ describe("CalendarMenu", () => {
     })
     expect(
       screen.getByText("Not a valid ICS calendar file.")
+    ).toBeInTheDocument()
+
+    const oversized = icsFile(IMPORT_ICS, "huge.ics", () =>
+      Promise.reject(new Error("should not read"))
+    )
+    Object.defineProperty(oversized, "size", {
+      value: MAX_ICS_FILE_BYTES + 1,
+    })
+    await act(async () => {
+      fireEvent.change(input, { target: { files: [oversized] } })
+    })
+    expect(
+      screen.getByText("This calendar file is too large.")
     ).toBeInTheDocument()
 
     await act(async () => {

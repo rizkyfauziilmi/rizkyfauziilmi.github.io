@@ -245,6 +245,7 @@ describe("Dock", () => {
 
     expect(useDockStore.getState().unpinnedOrder).toEqual([
       "library",
+      "games",
       "settings",
       "music",
     ])

@@ -65,6 +65,7 @@ describe("useDockReorder", () => {
     act(() => result.current.moveUnpinnedApp("settings", 0))
     expect(useDockStore.getState().unpinnedOrder).toEqual([
       "library",
+      "games",
       "settings",
       "music",
     ])
@@ -87,6 +88,7 @@ describe("useDockReorder", () => {
     expect(useDockStore.getState().unpinnedOrder).toEqual([
       "mail",
       "library",
+      "games",
       "settings",
       "music",
     ])
@@ -233,7 +235,11 @@ describe("useDockReorder", () => {
       "code",
       "mail",
     ])
-    expect(useDockStore.getState().unpinnedOrder).toEqual(["library", "music"])
+    expect(useDockStore.getState().unpinnedOrder).toEqual([
+      "library",
+      "games",
+      "music",
+    ])
     expect(result.current.announcement).toBe(
       "Settings pinned to position 3 of 6"
     )
@@ -276,6 +282,7 @@ describe("useDockReorder", () => {
     ])
     expect(useDockStore.getState().unpinnedOrder).toEqual([
       "library",
+      "games",
       "music",
       "settings",
       "mail",
@@ -342,6 +349,7 @@ describe("useDockReorder", () => {
     act(() => result.current.finishDrag("settings"))
     expect(useDockStore.getState().unpinnedOrder).toEqual([
       "library",
+      "games",
       "settings",
       "music",
     ])

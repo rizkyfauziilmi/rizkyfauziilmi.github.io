@@ -1,4 +1,9 @@
-import { createIcsCalendarSource } from "@/lib/events/ics"
+import {
+  createIcsCalendarSource,
+  MAX_ICS_EVENTS,
+  MAX_ICS_FILE_BYTES,
+  MAX_ICS_LINES,
+} from "@/lib/events/ics"
 import type { CalendarSourceParseResult } from "@/lib/events/sources"
 
 const NOW = "2026-12-24T10:00:00.000Z"
@@ -384,6 +389,51 @@ describe("ICS calendar source", () => {
         reason: "End time must be after start time.",
       },
     ])
+  })
+
+  it("rejects events longer than 366 days", () => {
+    const result = parseEvents(
+      createIcsCalendarSource("feed").parse(
+        calendar([
+          "UID:too-long\nSUMMARY:Too long\nDTSTART;VALUE=DATE:01000101\nDTEND;VALUE=DATE:99991231",
+        ])
+      )
+    )
+
+    expect(result.events).toEqual([])
+    expect(result.rejected).toEqual([
+      {
+        uid: "too-long",
+        title: "Too long",
+        reason: "Events can span at most 366 days.",
+      },
+    ])
+  })
+
+  it("rejects oversized, overlong, and too-many-event input", () => {
+    const source = createIcsCalendarSource()
+    expect(source.parse("x".repeat(MAX_ICS_FILE_BYTES + 1))).toEqual({
+      ok: false,
+      error: "This calendar file is too large.",
+    })
+    expect(source.parse("\n".repeat(MAX_ICS_LINES + 1))).toEqual({
+      ok: false,
+      error: "This calendar file has too many lines.",
+    })
+    const events = Array.from({ length: MAX_ICS_EVENTS + 1 }, (_, index) =>
+      [
+        "BEGIN:VEVENT",
+        `UID:event-${index}`,
+        "DTSTART:20261224T090000",
+        "END:VEVENT",
+      ].join("\r\n")
+    )
+    expect(
+      source.parse(["BEGIN:VCALENDAR", ...events, "END:VCALENDAR"].join("\r\n"))
+    ).toEqual({
+      ok: false,
+      error: "This calendar file has too many events.",
+    })
   })
 
   it("ignores malformed lines and nested VALARM properties", () => {

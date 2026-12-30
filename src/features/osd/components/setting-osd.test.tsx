@@ -50,6 +50,8 @@ const BASE: SettingsData = {
   defaultEventEndTime: "10:00",
   osdEnabled: true,
   osdEvents: DEFAULT_OSD_EVENTS,
+  arcadeDisplayMode: "fullscreen",
+  arcadeAnimations: true,
 }
 
 describe("SettingOsd events", () => {

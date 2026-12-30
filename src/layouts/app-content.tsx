@@ -33,6 +33,12 @@ const LibraryApp = React.lazy(() =>
   }))
 )
 
+const GameLibraryApp = React.lazy(() =>
+  import("@/features/games/components/game-library-app").then((module) => ({
+    default: module.GameLibraryApp,
+  }))
+)
+
 const MailApp = React.lazy(() =>
   import("@/features/mail/components/mail-app").then((module) => ({
     default: module.MailApp,
@@ -71,6 +77,12 @@ const MusicOffline = React.lazy(() =>
   }))
 )
 
+const GamesOffline = React.lazy(() =>
+  import("@/features/games/components/games-offline").then((module) => ({
+    default: module.GamesOffline,
+  }))
+)
+
 type AppOfflineProps = {
   windowId: string
 }
@@ -80,6 +92,7 @@ const APP_OFFLINE_VIEWS: Partial<
 > = {
   browser: BrowserOffline,
   library: LibraryOffline,
+  games: GamesOffline,
   music: MusicOffline,
 }
 
@@ -168,7 +181,7 @@ function renderAppView(
   )
 }
 
-/** Lazy-loads the browser, code, terminal, library, mail, music, and settings apps; other apps have no content yet. */
+/** Lazy-loads the browser, code, terminal, library, games, mail, music, and settings apps; other apps have no content yet. */
 export function renderAppContent(win: AppWindow, focused: boolean) {
   if (win.appId === "terminal") {
     return renderAppView(
@@ -192,6 +205,10 @@ export function renderAppContent(win: AppWindow, focused: boolean) {
 
   if (win.appId === "library") {
     return renderAppView(win, "library", <LibraryApp windowId={win.id} />)
+  }
+
+  if (win.appId === "games") {
+    return renderAppView(win, "games", <GameLibraryApp />)
   }
 
   if (win.appId === "mail") {
