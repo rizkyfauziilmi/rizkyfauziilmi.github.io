@@ -48,6 +48,34 @@ type EditorStore = {
 
 type PersistedEditor = Pick<EditorStore, "sessions">
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function migrateEditorSessions(value: unknown): Record<string, EditorSession> {
+  if (!isRecord(value)) return {}
+  const sessions: Record<string, EditorSession> = {}
+  for (const [windowId, rawSession] of Object.entries(value)) {
+    if (
+      !isRecord(rawSession) ||
+      !Array.isArray(rawSession.openFiles) ||
+      !Array.isArray(rawSession.expandedFolders)
+    ) {
+      continue
+    }
+    const normalized = normalizeEditorSession(rawSession as EditorSession)
+    const openFiles = normalized.openFiles.includes("README.md")
+      ? normalized.openFiles
+      : ["README.md", ...normalized.openFiles]
+    sessions[windowId] = {
+      ...normalized,
+      openFiles,
+      activeFileId: "README.md",
+    }
+  }
+  return sessions
+}
+
 function updateSession(
   sessions: Record<string, EditorSession>,
   windowId: string,
@@ -197,6 +225,12 @@ export const useEditorStore = create<EditorStore>()(
     {
       name: "editor",
       storage: createPersistStorage<PersistedEditor>(),
+      version: 1,
+      migrate: (persistedState): PersistedEditor => ({
+        sessions: isRecord(persistedState)
+          ? migrateEditorSessions(persistedState.sessions)
+          : {},
+      }),
       partialize: ({ sessions }): PersistedEditor => ({ sessions }),
     }
   )

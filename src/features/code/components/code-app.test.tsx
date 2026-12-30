@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 
 import { CodeApp } from "@/features/code/components/code-app"
 import { CodeFileViewer } from "@/features/code/components/code-file-viewer"
@@ -55,7 +55,7 @@ function renderViewer(
 }
 
 describe("CodeApp", () => {
-  it("renders the explorer, tabs, and active skill source", async () => {
+  it("renders the explorer, tabs, and README preview by default", async () => {
     const { container } = render(<CodeApp windowId="window-1" />)
     await act(async () => {})
 
@@ -70,16 +70,15 @@ describe("CodeApp", () => {
     expect(within(explorer).getByText("profile.ts")).toBeInTheDocument()
     expect(within(explorer).getByText("skills.json")).toBeInTheDocument()
     expect(
-      within(explorer)
-        .getByText("frontend.json")
-        .closest('[aria-current="page"]')
+      within(explorer).getByText("README.md").closest('[aria-current="page"]')
     ).not.toBeNull()
 
     const tablist = screen.getByRole("tablist", { name: "Open files" })
     expect(tablist).toBeInTheDocument()
-    expect(
-      screen.getByRole("tab", { name: "skills/frontend.json" })
-    ).toHaveAttribute("aria-selected", "true")
+    expect(screen.getByRole("tab", { name: "README.md" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    )
     expect(
       screen.getByRole("button", { name: "Close README.md" })
     ).toBeInTheDocument()
@@ -87,13 +86,17 @@ describe("CodeApp", () => {
       screen.getByRole("tab", { name: "skills/frontend.json" })
     ).toHaveAttribute("aria-label", "skills/frontend.json")
 
-    const editor = screen.getByLabelText("Editor for skills/frontend.json")
-    expect(editor.querySelector('[data-numbered="true"]')).not.toBeNull()
-    expect(editor.textContent).toContain('"name"')
-    expect(editor.textContent).toContain('"React"')
+    const editor = screen.getByLabelText("Editor for README.md")
     expect(
-      screen.getByRole("button", { name: "Wrap lines" })
+      screen.getByRole("button", { name: "Show markdown source" })
+    ).toHaveAttribute("aria-pressed", "true")
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Rizky Fauzi Ilmi" })
     ).toBeInTheDocument()
+    expect(editor.textContent).not.toContain("# Rizky Fauzi Ilmi")
+    expect(
+      screen.queryByRole("button", { name: "Wrap lines" })
+    ).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Copy" })).toBeInTheDocument()
     const terminalToggle = screen.getByRole("button", {
       name: "Toggle terminal",
@@ -104,13 +107,10 @@ describe("CodeApp", () => {
     )
     expect(terminalToggle).toHaveTextContent("1 Terminal")
     expect(screen.queryByLabelText("Code terminal")).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole("button", { name: "Preview markdown" })
-    ).not.toBeInTheDocument()
     expect(container.querySelector("iframe")).toBeNull()
   })
 
-  it("shows the README markdown source with a preview toggle", async () => {
+  it("toggles the README preview to source and back", async () => {
     await renderWorkspace({
       ...createInitialEditorSession(),
       openFiles: ["README.md"],
@@ -119,6 +119,9 @@ describe("CodeApp", () => {
     })
 
     const editor = screen.getByLabelText("Editor for README.md")
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show markdown source" })
+    )
     expect(
       screen.getByRole("button", { name: "Preview markdown" })
     ).toBeInTheDocument()
@@ -129,6 +132,14 @@ describe("CodeApp", () => {
         name: "Rizky Fauzi Ilmi",
       })
     ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Wrap lines" })
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "Preview markdown" }))
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Rizky Fauzi Ilmi" })
+    ).toBeInTheDocument()
   })
 
   it("shows active file status beside the terminal toggle", async () => {
@@ -344,7 +355,7 @@ describe("CodeFileViewer", () => {
     expect(ts.container.textContent).toContain("TS")
     expect(ts.container.querySelector('[data-numbered="true"]')).not.toBeNull()
     expect(ts.container.querySelector('[data-wrap="true"]')).not.toBeNull()
-    expect(ts.container.textContent).toContain("Software Engineer")
+    expect(ts.container.textContent).toContain("Software Developer")
     const wrap = tsView.getByRole("button", { name: "Wrap lines" })
     expect(wrap).toBeInTheDocument()
     expect(wrap).toHaveAttribute("aria-pressed", "true")

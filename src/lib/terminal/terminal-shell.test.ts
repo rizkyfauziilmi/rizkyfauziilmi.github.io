@@ -603,7 +603,7 @@ describe("terminal shell", () => {
     state = result.state
 
     result = run(state, "cat profile.ts")
-    expect(result.output).toContain("Software Engineer")
+    expect(result.output).toContain("Software Developer")
     state = result.state
 
     result = run(state, "ls nope")
