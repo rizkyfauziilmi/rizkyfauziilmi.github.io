@@ -218,6 +218,45 @@ describe("terminal shell", () => {
     expect(result.output.endsWith("aZ漢b\x1b[3D")).toBe(true)
   })
 
+  it("edits grapheme clusters as single units", () => {
+    const family = "👨\u200D👩\u200D👧\u200D👦"
+    const flag = "🇮🇩"
+    let state = type(createInitialShellState(), `a${family}b`).state
+    expect(state.cursor).toBe(state.buffer.length)
+
+    state = type(state, "\x1b[D").state
+    expect(state.cursor).toBe(1 + family.length)
+    state = type(state, "\x1b[D").state
+    expect(state.cursor).toBe(1)
+    state = type(state, "\x1b[C").state
+    expect(state.cursor).toBe(1 + family.length)
+    state = type(state, "\x1b[D").state
+    expect(state.cursor).toBe(1)
+
+    state = type(state, "\x1b[3~").state
+    expect(state.buffer).toBe("ab")
+    expect(state.cursor).toBe(1)
+
+    state = type(createInitialShellState(), `x${family}`).state
+    state = type(state, "\x7f").state
+    expect(state.buffer).toBe("x")
+    expect(state.cursor).toBe(1)
+
+    state = type(createInitialShellState(), `${flag}e\u0301`).state
+    state = type(state, "\x7f").state
+    expect(state.buffer).toBe(flag)
+    expect(state.cursor).toBe(flag.length)
+    state = type(state, "\x7f").state
+    expect(state.buffer).toBe("")
+    expect(state.cursor).toBe(0)
+
+    state = type(createInitialShellState(), "e\u0301b").state
+    state = type(state, "\x1b[D\x1b[D").state
+    expect(state.cursor).toBe(0)
+    state = type(state, "\x1b[C").state
+    expect(state.cursor).toBe(2)
+  })
+
   it("runs help, ls, cat, and echo", () => {
     let state = createInitialShellState()
     let result = run(state, "help")

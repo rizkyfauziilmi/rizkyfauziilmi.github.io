@@ -423,7 +423,7 @@ export function handleTerminalInput(
       previousWasCarriageReturn = false
       const moved = moveCursorTo(
         current,
-        nextCodePointIndex(current.buffer, current.cursor)
+        nextGraphemeIndex(current.buffer, current.cursor)
       )
       current = moved.state
       chunks.push(moved.output)
@@ -434,7 +434,7 @@ export function handleTerminalInput(
       previousWasCarriageReturn = false
       const moved = moveCursorTo(
         current,
-        previousCodePointIndex(current.buffer, current.cursor)
+        previousGraphemeIndex(current.buffer, current.cursor)
       )
       current = moved.state
       chunks.push(moved.output)
@@ -465,7 +465,7 @@ export function handleTerminalInput(
           buffer:
             current.buffer.slice(0, current.cursor) +
             current.buffer.slice(
-              nextCodePointIndex(current.buffer, current.cursor)
+              nextGraphemeIndex(current.buffer, current.cursor)
             ),
         }
         chunks.push(redrawLine(current, username))
@@ -500,7 +500,7 @@ export function handleTerminalInput(
 
     if (char === "\x7f" || char === "\b") {
       if (current.cursor > 0) {
-        const previous = previousCodePointIndex(current.buffer, current.cursor)
+        const previous = previousGraphemeIndex(current.buffer, current.cursor)
         current = {
           ...current,
           cursor: previous,
@@ -645,18 +645,27 @@ function recallHistory(
   return { state: next, output: redrawLine(next, username) }
 }
 
-function previousCodePointIndex(value: string, index: number) {
+const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, {
+  granularity: "grapheme",
+})
+
+function previousGraphemeIndex(value: string, index: number) {
   if (index <= 0) return 0
-  const low = value.charCodeAt(index - 1)
-  if (low < 0xdc00 || low > 0xdfff) return index - 1
-  const high = value.charCodeAt(index - 2)
-  return high >= 0xd800 && high <= 0xdbff ? index - 2 : index - 1
+  let previous = 0
+  for (const { index: segmentIndex } of GRAPHEME_SEGMENTER.segment(
+    value.slice(0, index)
+  )) {
+    previous = segmentIndex
+  }
+  return previous
 }
 
-function nextCodePointIndex(value: string, index: number) {
+function nextGraphemeIndex(value: string, index: number) {
   if (index >= value.length) return value.length
-  const codePoint = value.codePointAt(index)!
-  return index + (codePoint > 0xffff ? 2 : 1)
+  for (const { segment } of GRAPHEME_SEGMENTER.segment(value.slice(index))) {
+    return index + segment.length
+  }
+  return value.length
 }
 
 /** Moves the logical cursor with ANSI left/right sequences instead of repainting. */
