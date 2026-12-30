@@ -43,7 +43,7 @@ export type EditorSession = {
 }
 
 const DEFAULT_OPEN_FILES = ["README.md", "skills/frontend.json"]
-const DEFAULT_ACTIVE_FILE = "skills/frontend.json"
+const DEFAULT_ACTIVE_FILE = "README.md"
 const DEFAULT_EXPANDED_FOLDERS = ["skills"]
 const DEFAULT_TERMINAL_ID = "terminal-1"
 const TERMINAL_ID_PATTERN = /^terminal-[1-9]\d*$/
@@ -165,7 +165,7 @@ export function getEditorTerminalLabel(terminalId: string): string {
   return match ? `Terminal ${match[1]}` : terminalId
 }
 
-/** Creates the default editor session with README and highlighted frontend JSON open. */
+/** Creates the default editor session with README active and frontend JSON open. */
 export function createInitialEditorSession(): EditorSession {
   return {
     openFiles: [...DEFAULT_OPEN_FILES],
