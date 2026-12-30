@@ -80,6 +80,10 @@ export function GameArcade({
     }
     onExit()
   }
+  const handleExitRef = React.useRef(handleExit)
+  React.useEffect(() => {
+    handleExitRef.current = handleExit
+  })
 
   const handleBack = () => {
     if (page === "games" && activeGame) {
@@ -110,7 +114,7 @@ export function GameArcade({
       if (document.fullscreenElement) return
       event.preventDefault()
       if (page === "home") {
-        handleExit()
+        handleExitRef.current()
         return
       }
       if (page === "settings") {
@@ -125,7 +129,7 @@ export function GameArcade({
     }
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [activeGame, handleExit, page])
+  }, [activeGame, page])
 
   const subtitle =
     page === "home"

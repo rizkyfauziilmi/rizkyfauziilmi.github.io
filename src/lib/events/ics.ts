@@ -17,6 +17,13 @@ const DURATION_PATTERN =
   /^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/
 const RECURRENCE_PROPERTIES = new Set(["RRULE", "RDATE", "EXDATE"])
 
+/** Maximum ICS input size accepted from untrusted calendar files (1 MB). */
+export const MAX_ICS_FILE_BYTES = 1_000_000
+/** Maximum unfolded lines accepted in an ICS file. */
+export const MAX_ICS_LINES = 10_000
+/** Maximum VEVENT entries accepted in one ICS file or import batch. */
+export const MAX_ICS_EVENTS = 1_000
+
 type IcsProperty = {
   name: string
   params: Record<string, string>
@@ -388,7 +395,13 @@ function parseIcsCalendar(
   input: string,
   sourceId: string | null
 ): CalendarSourceParseResult {
+  if (input.length > MAX_ICS_FILE_BYTES) {
+    return { ok: false, error: "This calendar file is too large." }
+  }
   const lines = input.replace(/\r?\n[ \t]/g, "").split(/\r?\n/)
+  if (lines.length > MAX_ICS_LINES) {
+    return { ok: false, error: "This calendar file has too many lines." }
+  }
   const updatedAt = new Date().toISOString()
   const events: ImportedCalendarEvent[] = []
   const rejected: CalendarSourceRejection[] = []
@@ -407,6 +420,9 @@ function parseIcsCalendar(
       if (component === "VCALENDAR") sawCalendar = true
       if (component === "VEVENT") {
         eventCount += 1
+        if (eventCount > MAX_ICS_EVENTS) {
+          return { ok: false, error: "This calendar file has too many events." }
+        }
         currentEvent = []
       }
       continue

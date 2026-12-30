@@ -1,4 +1,5 @@
 import { migrateEventsState, normalizeEventsState } from "@/lib/events/events"
+import { MAX_ICS_EVENTS } from "@/lib/events/ics"
 import { useEventsStore } from "@/store/events"
 
 const draft = {
@@ -183,6 +184,43 @@ describe("useEventsStore", () => {
       endDate: "2026-12-27",
       updatedAt: LATER,
     })
+  })
+
+  it("upserts duplicate events in one batch and caps import size", () => {
+    const imported = {
+      title: "Batch event",
+      date: "2026-12-25",
+      endDate: "2026-12-25",
+      startTime: null,
+      endTime: null,
+      note: "",
+      source: "ics" as const,
+      uid: "batch-1",
+      sourceId: "batch.ics",
+      timezone: null,
+      updatedAt: NOW,
+    }
+    expect(
+      useEventsStore
+        .getState()
+        .importEvents([imported, { ...imported, title: "Batch event updated" }])
+    ).toEqual({ ok: true, imported: 1, updated: 1 })
+    expect(useEventsStore.getState().events).toHaveLength(1)
+    expect(useEventsStore.getState().events[0]).toMatchObject({
+      title: "Batch event updated",
+      uid: "batch-1",
+      sourceId: "batch.ics",
+    })
+
+    const tooMany = Array.from({ length: MAX_ICS_EVENTS + 1 }, (_, index) => ({
+      ...imported,
+      uid: `too-many-${index}`,
+    }))
+    expect(useEventsStore.getState().importEvents(tooMany)).toEqual({
+      ok: false,
+      error: "Too many events to import.",
+    })
+    expect(useEventsStore.getState().events).toHaveLength(1)
   })
 
   it("removes imported events by source and clears all events", () => {

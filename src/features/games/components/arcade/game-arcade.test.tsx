@@ -341,6 +341,23 @@ describe("GameArcade", () => {
     expect(onExit).toHaveBeenCalledTimes(1)
   })
 
+  it("keeps the Escape listener stable and uses the latest exit handler", () => {
+    const onExit = vi.fn()
+    const nextExit = vi.fn()
+    const addListener = vi.spyOn(window, "addEventListener")
+    const { rerender } = render(<GameArcade onExit={onExit} />)
+    addListener.mockClear()
+
+    rerender(<GameArcade onExit={nextExit} />)
+    expect(
+      addListener.mock.calls.filter(([type]) => type === "keydown")
+    ).toHaveLength(0)
+
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(nextExit).toHaveBeenCalledTimes(1)
+    expect(onExit).not.toHaveBeenCalled()
+  })
+
   it("shows the windowed preference and allows exiting from the game header", async () => {
     const user = userEvent.setup()
     useSettingsStore.setState({ arcadeDisplayMode: "windowed" })

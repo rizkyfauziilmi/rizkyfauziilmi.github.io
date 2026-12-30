@@ -77,6 +77,15 @@ describe("events lib", () => {
       parseCalendarEventDraft({ ...validDraft, endDate: "2026-12-23" })
     ).toEqual({ ok: false, error: "End date must be on or after start date." })
     expect(
+      parseCalendarEventDraft({
+        ...validDraft,
+        date: "2026-01-01",
+        endDate: "2027-01-02",
+        startTime: null,
+        endTime: null,
+      })
+    ).toEqual({ ok: false, error: "Events can span at most 366 days." })
+    expect(
       parseCalendarEventDraft({ ...validDraft, startTime: "9:00" })
     ).toEqual({ ok: false, error: "Use a valid 24-hour time." })
     expect(
@@ -125,6 +134,15 @@ describe("events lib", () => {
         endDate: "2026-12-25",
         startTime: "22:00",
         endTime: "02:00",
+      })
+    ).toMatchObject({ ok: true })
+    expect(
+      parseCalendarEventDraft({
+        ...validDraft,
+        date: "2026-01-01",
+        endDate: "2027-01-01",
+        startTime: null,
+        endTime: null,
       })
     ).toMatchObject({ ok: true })
   })
@@ -226,6 +244,12 @@ describe("events lib", () => {
           imported,
           { ...valid, id: "bad-date", date: "not-a-date" },
           { ...valid, id: "bad-end-date", endDate: "2026-12-23" },
+          {
+            ...valid,
+            id: "bad-span",
+            date: "0100-01-01",
+            endDate: "9999-12-31",
+          },
           { ...valid, id: "bad-end-format", endDate: "2026-02-30" },
           { ...valid, id: "bad-source", source: "google" },
           { ...valid, id: "bad-uid", uid: "  " },

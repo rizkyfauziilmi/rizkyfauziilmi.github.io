@@ -166,6 +166,38 @@ describe("terminal shell", () => {
     expect(state.cursor).toBe(1)
   })
 
+  it("edits and moves across surrogate pairs as whole code points", () => {
+    let state = type(createInitialShellState(), "a🙂b").state
+    expect(state.buffer).toBe("a🙂b")
+    expect(state.cursor).toBe(4)
+
+    state = type(state, "\x1b[D").state
+    expect(state.cursor).toBe(3)
+    state = type(state, "\x1b[D").state
+    expect(state.cursor).toBe(1)
+    state = type(state, "\x1b[C").state
+    expect(state.cursor).toBe(3)
+
+    state = type(state, "\x1b[3~").state
+    expect(state.buffer).toBe("a🙂")
+    expect(state.cursor).toBe(3)
+    state = type(state, "\x1b[D").state
+    expect(state.cursor).toBe(1)
+    state = type(state, "\x1b[3~").state
+    expect(state.buffer).toBe("a")
+    expect(state.cursor).toBe(1)
+
+    state = type(state, "🙂").state
+    expect(state.buffer).toBe("a🙂")
+    expect(state.cursor).toBe(3)
+    state = type(state, "\x7f").state
+    expect(state.buffer).toBe("a")
+    expect(state.cursor).toBe(1)
+
+    const lone = type(createInitialShellState(), "a\uDC00").state
+    expect(type(lone, "\x7f").state.buffer).toBe("a")
+  })
+
   it("runs help, ls, cat, and echo", () => {
     let state = createInitialShellState()
     let result = run(state, "help")

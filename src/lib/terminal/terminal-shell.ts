@@ -419,7 +419,10 @@ export function handleTerminalInput(
     if (data.startsWith("\x1b[C", index)) {
       index += 3
       previousWasCarriageReturn = false
-      const moved = moveCursor(current, 1)
+      const moved = moveCursorTo(
+        current,
+        nextCodePointIndex(current.buffer, current.cursor)
+      )
       current = moved.state
       chunks.push(moved.output)
       continue
@@ -427,7 +430,10 @@ export function handleTerminalInput(
     if (data.startsWith("\x1b[D", index)) {
       index += 3
       previousWasCarriageReturn = false
-      const moved = moveCursor(current, -1)
+      const moved = moveCursorTo(
+        current,
+        previousCodePointIndex(current.buffer, current.cursor)
+      )
       current = moved.state
       chunks.push(moved.output)
       continue
@@ -456,7 +462,9 @@ export function handleTerminalInput(
           ...current,
           buffer:
             current.buffer.slice(0, current.cursor) +
-            current.buffer.slice(current.cursor + 1),
+            current.buffer.slice(
+              nextCodePointIndex(current.buffer, current.cursor)
+            ),
         }
         chunks.push(redrawLine(current, username))
       }
@@ -490,11 +498,12 @@ export function handleTerminalInput(
 
     if (char === "\x7f" || char === "\b") {
       if (current.cursor > 0) {
+        const previous = previousCodePointIndex(current.buffer, current.cursor)
         current = {
           ...current,
-          cursor: current.cursor - 1,
+          cursor: previous,
           buffer:
-            current.buffer.slice(0, current.cursor - 1) +
+            current.buffer.slice(0, previous) +
             current.buffer.slice(current.cursor),
         }
         chunks.push(redrawLine(current, username))
@@ -634,11 +643,18 @@ function recallHistory(
   return { state: next, output: redrawLine(next, username) }
 }
 
-function moveCursor(state: TerminalShellState, delta: number) {
-  return moveCursorTo(
-    state,
-    Math.min(Math.max(state.cursor + delta, 0), state.buffer.length)
-  )
+function previousCodePointIndex(value: string, index: number) {
+  if (index <= 0) return 0
+  const low = value.charCodeAt(index - 1)
+  if (low < 0xdc00 || low > 0xdfff) return index - 1
+  const high = value.charCodeAt(index - 2)
+  return high >= 0xd800 && high <= 0xdbff ? index - 2 : index - 1
+}
+
+function nextCodePointIndex(value: string, index: number) {
+  if (index >= value.length) return value.length
+  const codePoint = value.codePointAt(index)!
+  return index + (codePoint > 0xffff ? 2 : 1)
 }
 
 /** Moves the logical cursor with ANSI left/right sequences instead of repainting. */
