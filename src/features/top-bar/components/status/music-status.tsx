@@ -18,12 +18,17 @@ import { getTrack } from "@/lib/music/tracks"
 import { cn } from "@/lib/utils"
 import { useMusicPlaybackStore } from "@/store/music-playback"
 import { useMusicStore } from "@/store/music"
+import { useOsdUiStore } from "@/store/osd"
 import { useWindowStore } from "@/store/windows"
 
-/** Compact now-playing status in the top bar with a popover to exit Music. */
+/**
+ * Compact now-playing tray with a popover to exit Music. It appears only once
+ * the current active episode's first playback has passed its Now Playing OSD.
+ */
 export function MusicStatus({ className }: { className?: string }) {
   const currentId = useMusicStore((state) => state.currentId)
   const sessionActive = useMusicStore((state) => state.active)
+  const musicTrayPhase = useOsdUiStore((state) => state.musicTrayPhase)
   const status = useMusicPlaybackStore((state) => state.status)
   const currentTime = useMusicPlaybackStore((state) => state.currentTime)
   const duration = useMusicPlaybackStore((state) => state.duration)
@@ -35,7 +40,7 @@ export function MusicStatus({ className }: { className?: string }) {
     )
   )
   const track = getTrack(currentId)
-  if (!track || !sessionActive) return null
+  if (!track || !sessionActive || musicTrayPhase !== "visible") return null
 
   const playing =
     wifiConnected && (status === "playing" || status === "loading")
@@ -62,7 +67,7 @@ export function MusicStatus({ className }: { className?: string }) {
             aria-label={`Now playing: ${track.title} by ${track.artist}`}
             title={`${track.title} — ${track.artist}${wifiConnected ? "" : " · Offline"}`}
             className={cn(
-              "h-7 max-w-48 min-w-0 justify-start gap-1.5 px-2 text-xs",
+              "h-7 w-full max-w-48 min-w-0 justify-start gap-1.5 px-2 text-xs",
               className
             )}
           />

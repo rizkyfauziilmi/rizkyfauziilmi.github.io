@@ -34,7 +34,7 @@ describe("TopBar", () => {
     setGetBattery(undefined)
   })
 
-  it("renders defaults, workspace controls, and every status icon branch", () => {
+  it("renders defaults, the centered music slot, and every status icon branch", () => {
     render(<TopBar />)
     const header = screen.getByRole("banner")
 
@@ -44,7 +44,10 @@ describe("TopBar", () => {
     expect(
       screen.getByRole("button", { name: "Open control center" })
     ).toBeInTheDocument()
-    expect(screen.getAllByRole("button", { name: /Workspace/ })).toHaveLength(5)
+    expect(
+      screen.queryByRole("button", { name: /Workspace/ })
+    ).not.toBeInTheDocument()
+    expect(header.querySelectorAll('[data-slot="music-tray"]')).toHaveLength(1)
 
     expect(hasIcon(header, "wifi")).toBe(true)
     expect(hasIcon(header, "bluetooth-off")).toBe(true)

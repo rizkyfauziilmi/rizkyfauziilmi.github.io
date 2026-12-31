@@ -6,10 +6,15 @@ import { MusicStatus } from "@/features/top-bar/components/status/music-status"
 import { TRACKS } from "@/lib/music/tracks"
 import { useMusicPlaybackStore } from "@/store/music-playback"
 import { useMusicStore } from "@/store/music"
+import { useOsdUiStore } from "@/store/osd"
 import { useSettingsStore } from "@/store/settings"
 import { useWindowStore } from "@/store/windows"
 
 const track = TRACKS[0]
+
+function showMusicTray() {
+  useOsdUiStore.setState({ musicTrayPhase: "visible" })
+}
 
 describe("MusicStatus", () => {
   it("shows the active track and hides the tray after Exit Music", async () => {
@@ -18,6 +23,7 @@ describe("MusicStatus", () => {
     useMusicPlaybackStore.setState({ status: "playing" })
     useWindowStore.getState().openWindow("finder")
     useWindowStore.getState().openOrFocusApp("music")
+    showMusicTray()
     const finderWindow = Object.values(useWindowStore.getState().windows).find(
       (win) => win.appId === "finder"
     )!
@@ -90,6 +96,7 @@ describe("MusicStatus", () => {
     const user = userEvent.setup()
     useWindowStore.getState().openWindow("music")
     useWindowStore.getState().openWindow("music")
+    showMusicTray()
     const musicWindows = () =>
       Object.values(useWindowStore.getState().windows).filter(
         (win) => win.appId === "music"
@@ -114,6 +121,7 @@ describe("MusicStatus", () => {
   it("opens Music from Show Music when no window exists", async () => {
     const user = userEvent.setup()
     useMusicStore.setState({ active: true, currentId: track.id })
+    showMusicTray()
     render(<MusicStatus />)
     await user.click(
       screen.getByRole("button", {
@@ -126,6 +134,41 @@ describe("MusicStatus", () => {
     ).filter((win) => win.appId === "music")
     expect(musicWindows).toHaveLength(1)
     expect(musicWindows[0]?.minimized).toBe(false)
+  })
+
+  it("renders only while Music is active and the tray phase is visible", () => {
+    useMusicStore.setState({ active: true, currentId: track.id })
+    useOsdUiStore.setState({
+      musicTrayPhase: "pendingPlayback",
+      mediaOpen: false,
+    })
+    render(<MusicStatus />)
+
+    const nowPlaying = () =>
+      screen.queryByRole("button", { name: /Now playing:/ })
+    expect(nowPlaying()).not.toBeInTheDocument()
+
+    act(() => {
+      useOsdUiStore.setState({ musicTrayPhase: "waitingOsd", mediaOpen: true })
+    })
+    expect(nowPlaying()).not.toBeInTheDocument()
+
+    act(() => {
+      useOsdUiStore.setState({ musicTrayPhase: "visible", mediaOpen: false })
+    })
+    expect(nowPlaying()).toBeInTheDocument()
+
+    // Later media OSDs never override an already visible tray phase.
+    act(() => {
+      useOsdUiStore.setState({ mediaOpen: true })
+    })
+    expect(nowPlaying()).toBeInTheDocument()
+
+    act(() => {
+      useMusicStore.setState({ active: false })
+      useOsdUiStore.setState({ musicTrayPhase: "hidden", mediaOpen: false })
+    })
+    expect(nowPlaying()).not.toBeInTheDocument()
   })
 
   it("renders nothing when Music is inactive or the track is unknown", () => {
@@ -143,6 +186,7 @@ describe("MusicStatus", () => {
     const user = userEvent.setup()
     useMusicStore.setState({ active: true, currentId: track.id })
     useMusicPlaybackStore.setState({ status: "playing" })
+    showMusicTray()
     useSettingsStore.setState({ wifi: false, wifiNetworkId: null })
     const { container } = render(<MusicStatus />)
     const button = screen.getByRole("button", {

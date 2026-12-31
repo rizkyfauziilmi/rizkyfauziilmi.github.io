@@ -32,7 +32,7 @@ describe("App", () => {
     const { container } = renderApp()
 
     expect(screen.getByLabelText("Open calendar")).toBeInTheDocument()
-    expect(screen.getByLabelText("Workspace 1")).toBeInTheDocument()
+    expect(screen.queryByLabelText("Workspace 1")).not.toBeInTheDocument()
     expect(screen.getByLabelText("Dock")).toBeInTheDocument()
     expect(screen.getByLabelText("Finder")).toBeInTheDocument()
     expect(screen.getByLabelText("Browser")).toBeInTheDocument()

@@ -19,7 +19,6 @@ import { getWifiNetwork, type WifiNetwork } from "@/lib/system/network"
 import { CalendarMenu } from "@/features/top-bar/components/status/calendar-menu"
 import { MusicStatus } from "@/features/top-bar/components/status/music-status"
 import { ControlCenterMenu } from "@/features/top-bar/components/control-center/control-center-menu"
-import { WorkspaceSwitcher } from "@/features/top-bar/components/status/workspace-switcher"
 import { useBattery } from "@/hooks/use-battery"
 import { useSettingsStore } from "@/store/settings"
 
@@ -75,21 +74,25 @@ function StatusIcons() {
   )
 }
 
-/** Desktop top bar with calendar, workspace switcher, status icons, and control center. */
+/** Desktop top bar with calendar, centered music tray, status icons, and control center. */
 export function TopBar() {
   return (
     <header className="relative z-[95]">
       <Card variant="bar" className="relative">
-        <CalendarMenu />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-          <WorkspaceSwitcher />
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="hidden min-w-0 items-center lg:flex">
+        <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-2">
+          <div className="min-w-0 justify-self-start">
+            <CalendarMenu />
+          </div>
+          <div
+            data-slot="music-tray"
+            className="w-40 min-w-0 justify-self-center lg:w-44 xl:w-48"
+          >
             <MusicStatus />
           </div>
-          <StatusIcons />
-          <ControlCenterMenu />
+          <div className="flex min-w-0 items-center justify-end gap-2 justify-self-end">
+            <StatusIcons />
+            <ControlCenterMenu />
+          </div>
         </div>
       </Card>
     </header>
