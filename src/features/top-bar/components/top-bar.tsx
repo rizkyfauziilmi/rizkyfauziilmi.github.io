@@ -79,17 +79,17 @@ export function TopBar() {
   return (
     <header className="relative z-[95]">
       <Card variant="bar" className="relative">
-        <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-2">
-          <div className="min-w-0 justify-self-start">
+        <div className="flex w-full min-w-0 items-center gap-3">
+          <div className="min-w-0 shrink-0">
             <CalendarMenu />
           </div>
           <div
             data-slot="music-tray"
-            className="w-40 min-w-0 justify-self-center lg:w-44 xl:w-48"
+            className="mx-auto flex max-w-[50rem] min-w-0 flex-1 justify-center"
           >
             <MusicStatus />
           </div>
-          <div className="flex min-w-0 items-center justify-end gap-2 justify-self-end">
+          <div className="flex min-w-0 shrink-0 items-center justify-end gap-2">
             <StatusIcons />
             <ControlCenterMenu />
           </div>

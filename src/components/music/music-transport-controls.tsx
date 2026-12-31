@@ -26,6 +26,8 @@ type MusicTransportControlsProps = {
   size?: "sm" | "default" | "lg"
   /** Hide shuffle/repeat for compact surfaces like the OSD and media card. */
   showModes?: boolean
+  /** `plain` drops the filled play button for inline top-bar use. */
+  appearance?: "default" | "plain"
   className?: string
 }
 
@@ -33,6 +35,7 @@ type MusicTransportControlsProps = {
 export function MusicTransportControls({
   size = "default",
   showModes = true,
+  appearance = "default",
   className,
 }: MusicTransportControlsProps) {
   const status = useMusicPlaybackStore((state) => state.status)
@@ -45,6 +48,7 @@ export function MusicTransportControls({
   const cycleRepeat = useMusicStore((state) => state.cycleRepeat)
   const wifiConnected = useWifiConnected()
 
+  const plain = appearance === "plain"
   const active = wifiConnected && (status === "playing" || status === "loading")
   const playbackDisabled = !wifiConnected
   const disabledTitle = playbackDisabled
@@ -52,8 +56,7 @@ export function MusicTransportControls({
     : undefined
   const secondarySize =
     size === "lg" ? "icon-lg" : size === "sm" ? "icon-sm" : "icon"
-  const playSize =
-    size === "lg" ? "icon-lg" : size === "sm" ? "icon" : "icon-lg"
+  const playSize = plain || size === "sm" ? "icon" : "icon-lg"
   const PlayIcon =
     active && status === "loading" ? LoaderCircle : active ? Pause : Play
 
@@ -87,14 +90,17 @@ export function MusicTransportControls({
         <SkipBack />
       </Button>
       <Button
-        variant="default"
+        variant={plain ? "ghost" : "default"}
         size={playSize}
         shape="circle"
         aria-label={active ? "Pause" : "Play"}
         disabled={playbackDisabled}
         title={disabledTitle}
         onClick={togglePlay}
-        className={cn(size === "lg" && "size-11")}
+        className={cn(
+          size === "lg" && "size-11",
+          plain && "size-7 [&_svg]:size-3.5"
+        )}
       >
         <PlayIcon
           className={cn(
