@@ -21,8 +21,6 @@ const buttonVariants = cva(
           "tracking-tight hover:bg-tile data-popup-open:bg-sky data-popup-open:text-background data-popup-open:hover:bg-sky/90 data-popup-open:hover:text-background",
         tile: "bg-tile text-foreground hover:bg-tile/80 data-popup-open:bg-sky data-popup-open:text-background data-popup-open:hover:bg-sky/90 data-popup-open:hover:text-background",
         tileDanger: "bg-tile text-foreground hover:bg-rose/20 hover:text-rose",
-        workspace:
-          "bg-tile text-[10px] font-semibold text-muted-foreground hover:bg-tile/80 hover:text-foreground aria-pressed:bg-mint aria-pressed:text-primary-foreground aria-pressed:hover:bg-mint/85 aria-pressed:hover:text-primary-foreground",
         glass:
           "rounded-full text-muted-foreground hover:bg-transparent hover:text-foreground",
         windowControl:

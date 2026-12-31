@@ -374,6 +374,14 @@ describe("MusicTransportControls", () => {
     expect(engineMock.pause).toHaveBeenCalled()
     expect(useMusicPlaybackStore.getState().status).toBe("paused")
 
+    useMusicPlaybackStore.setState({ status: "paused" })
+    rerender(
+      <MusicTransportControls size="sm" appearance="plain" showModes={false} />
+    )
+    expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Play" }))
+    expect(engineMock.play).toHaveBeenCalled()
+
     rerender(<MusicTransportControls size="default" showModes={false} />)
     expect(
       screen.getByRole("group", { name: "Playback controls" })

@@ -38,6 +38,7 @@ import { SettingOsd } from "@/features/osd/components/setting-osd"
 import { TRACKS } from "@/lib/music/tracks"
 import { useMusicPlaybackStore } from "@/store/music-playback"
 import { useMusicStore } from "@/store/music"
+import { useOsdUiStore } from "@/store/osd"
 import { useSettingsStore } from "@/store/settings"
 
 const track = TRACKS[0]
@@ -355,6 +356,137 @@ describe("SettingOsd media card", () => {
     })
     expect(engineMock.pause).toHaveBeenCalled()
     expect(useMusicPlaybackStore.getState().status).toBe("paused")
+  })
+
+  it("gates the music tray on the first playback OSD of each active episode", () => {
+    const { unmount } = renderOsd()
+    const phase = () => useOsdUiStore.getState().musicTrayPhase
+    expect(phase()).toBe("hidden")
+
+    // Opening Music alone only arms the episode; the tray stays hidden.
+    act(() => {
+      useMusicStore.setState({ active: true })
+    })
+    expect(phase()).toBe("pendingPlayback")
+    expect(useOsdUiStore.getState().mediaOpen).toBe(false)
+
+    playTrack(0)
+    expect(useOsdUiStore.getState().mediaOpen).toBe(true)
+    expect(phase()).toBe("waitingOsd")
+
+    fireEvent.pointerEnter(screen.getByRole("status"))
+    act(() => {
+      vi.advanceTimersByTime(10_000)
+    })
+    expect(phase()).toBe("waitingOsd")
+
+    fireEvent.pointerLeave(screen.getByRole("status"))
+    act(() => {
+      vi.advanceTimersByTime(4499)
+    })
+    expect(phase()).toBe("waitingOsd")
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(useOsdUiStore.getState().mediaOpen).toBe(false)
+    expect(phase()).toBe("visible")
+
+    // Later playback OSDs do not hide an already revealed tray.
+    playTrack(1)
+    expect(useOsdUiStore.getState().mediaOpen).toBe(true)
+    expect(phase()).toBe("visible")
+    act(() => {
+      vi.advanceTimersByTime(4500)
+    })
+    expect(useOsdUiStore.getState().mediaOpen).toBe(false)
+    expect(phase()).toBe("visible")
+
+    // Deactivation resets the gate for the next active episode.
+    act(() => {
+      useMusicStore.setState({ active: false })
+    })
+    expect(phase()).toBe("hidden")
+    act(() => {
+      useMusicStore.setState({ active: true })
+    })
+    expect(phase()).toBe("pendingPlayback")
+    playTrack(2)
+    expect(useOsdUiStore.getState().mediaOpen).toBe(true)
+    expect(phase()).toBe("waitingOsd")
+
+    // A setting card replacing media ends the media OSD and reveals the tray.
+    act(() => {
+      useSettingsStore.setState({ volume: 42 })
+    })
+    expect(useOsdUiStore.getState().mediaOpen).toBe(false)
+    expect(phase()).toBe("visible")
+
+    unmount()
+    expect(useOsdUiStore.getState().mediaOpen).toBe(false)
+  })
+
+  it("shows Now Playing again when a new active episode starts the same track", () => {
+    renderOsd()
+    const phase = () => useOsdUiStore.getState().musicTrayPhase
+
+    act(() => {
+      useMusicStore.setState({ active: true })
+    })
+    playTrack(0)
+    expect(screen.getByRole("status")).toHaveTextContent(track.title)
+    act(() => {
+      vi.advanceTimersByTime(4500)
+    })
+    expect(phase()).toBe("visible")
+
+    // Exiting Music ends the episode; starting it again via Space or any
+    // transport must announce the same track before the tray reveals.
+    act(() => {
+      useMusicStore.setState({ active: false })
+    })
+    expect(phase()).toBe("hidden")
+    act(() => {
+      useMusicStore.setState({ active: true })
+    })
+    playTrack(0)
+    expect(screen.getByRole("status")).toHaveTextContent(track.title)
+    expect(phase()).toBe("waitingOsd")
+    act(() => {
+      vi.advanceTimersByTime(4500)
+    })
+    expect(phase()).toBe("visible")
+  })
+
+  it("reveals the music tray on playback start when no media OSD is shown", () => {
+    renderOsd()
+    const phase = () => useOsdUiStore.getState().musicTrayPhase
+
+    act(() => {
+      useMusicStore.setState({ active: true })
+      useSettingsStore.getState().setOsdEventEnabled("media", false)
+    })
+    expect(phase()).toBe("pendingPlayback")
+
+    playTrack(0)
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+    expect(phase()).toBe("visible")
+
+    // A setting card can also suppress the first media OSD of an episode.
+    act(() => {
+      useMusicStore.setState({ active: false })
+    })
+    act(() => {
+      useMusicStore.setState({ active: true })
+      useSettingsStore.getState().setOsdEventEnabled("media", true)
+    })
+    expect(phase()).toBe("pendingPlayback")
+    act(() => {
+      useSettingsStore.setState({ volume: 42 })
+    })
+    expect(screen.getByRole("status")).toHaveTextContent("System volume")
+    playTrack(1)
+    expect(screen.getByRole("status")).toHaveTextContent("System volume")
+    expect(phase()).toBe("visible")
   })
 
   it("respects the media preference and marks suppressed tracks as seen", () => {

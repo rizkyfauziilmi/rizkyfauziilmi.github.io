@@ -6,18 +6,28 @@ import { MusicStatus } from "@/features/top-bar/components/status/music-status"
 import { TRACKS } from "@/lib/music/tracks"
 import { useMusicPlaybackStore } from "@/store/music-playback"
 import { useMusicStore } from "@/store/music"
+import { useOsdUiStore } from "@/store/osd"
 import { useSettingsStore } from "@/store/settings"
 import { useWindowStore } from "@/store/windows"
 
 const track = TRACKS[0]
 
+function showMusicTray() {
+  useOsdUiStore.setState({ musicTrayPhase: "visible" })
+}
+
 describe("MusicStatus", () => {
   it("shows the active track and hides the tray after Exit Music", async () => {
     const user = userEvent.setup()
     useMusicStore.setState({ active: true, currentId: track.id })
-    useMusicPlaybackStore.setState({ status: "playing" })
+    useMusicPlaybackStore.setState({
+      status: "playing",
+      currentTime: 134,
+      duration: 270,
+    })
     useWindowStore.getState().openWindow("finder")
     useWindowStore.getState().openOrFocusApp("music")
+    showMusicTray()
     const finderWindow = Object.values(useWindowStore.getState().windows).find(
       (win) => win.appId === "finder"
     )!
@@ -27,9 +37,9 @@ describe("MusicStatus", () => {
       name: `Now playing: ${track.title} by ${track.artist}`,
     })
     expect(button).toHaveAttribute("title", `${track.title} — ${track.artist}`)
-    expect(screen.getByText(track.title)).toBeInTheDocument()
-    expect(screen.getByText(track.artist)).toBeInTheDocument()
-    expect(button.querySelector(".lucide-music")).not.toBeNull()
+    expect(button).toHaveTextContent(track.title)
+    expect(button).not.toHaveTextContent("Music")
+    expect(screen.queryByRole("button", { name: "Open Music" })).toBeNull()
     expect(container.querySelector('[data-slot="music-eq"]')).toHaveAttribute(
       "data-playing",
       "true"
@@ -60,9 +70,15 @@ describe("MusicStatus", () => {
       .closest('[data-slot="popover-content"]')
     expect(popover).not.toBeNull()
     expect(popover).toHaveAttribute("data-align", "center")
+    expect(popover).toHaveTextContent(track.title)
+    expect(screen.getByText("2:14")).toBeInTheDocument()
+    expect(screen.getByText("4:30")).toBeInTheDocument()
     expect(
-      (popover as HTMLElement).querySelector('input[type="range"]')
+      (popover as HTMLElement).querySelector('[data-slot="music-artwork"]')
     ).not.toBeNull()
+    expect(
+      screen.getByRole("button", { name: "Open Music" })
+    ).toBeInTheDocument()
     expect(
       screen.getByRole("button", { name: "Previous track" })
     ).toBeInTheDocument()
@@ -90,6 +106,7 @@ describe("MusicStatus", () => {
     const user = userEvent.setup()
     useWindowStore.getState().openWindow("music")
     useWindowStore.getState().openWindow("music")
+    showMusicTray()
     const musicWindows = () =>
       Object.values(useWindowStore.getState().windows).filter(
         (win) => win.appId === "music"
@@ -114,6 +131,7 @@ describe("MusicStatus", () => {
   it("opens Music from Show Music when no window exists", async () => {
     const user = userEvent.setup()
     useMusicStore.setState({ active: true, currentId: track.id })
+    showMusicTray()
     render(<MusicStatus />)
     await user.click(
       screen.getByRole("button", {
@@ -126,6 +144,59 @@ describe("MusicStatus", () => {
     ).filter((win) => win.appId === "music")
     expect(musicWindows).toHaveLength(1)
     expect(musicWindows[0]?.minimized).toBe(false)
+  })
+
+  it("opens Music from the card cover", async () => {
+    const user = userEvent.setup()
+    useMusicStore.setState({ active: true, currentId: track.id })
+    showMusicTray()
+    render(<MusicStatus />)
+    await user.click(
+      screen.getByRole("button", {
+        name: `Now playing: ${track.title} by ${track.artist}`,
+      })
+    )
+    await user.click(screen.getByRole("button", { name: "Open Music" }))
+    const musicWindows = Object.values(
+      useWindowStore.getState().windows
+    ).filter((win) => win.appId === "music")
+    expect(musicWindows).toHaveLength(1)
+    expect(musicWindows[0]?.minimized).toBe(false)
+  })
+
+  it("renders only while Music is active and the tray phase is visible", () => {
+    useMusicStore.setState({ active: true, currentId: track.id })
+    useOsdUiStore.setState({
+      musicTrayPhase: "pendingPlayback",
+      mediaOpen: false,
+    })
+    render(<MusicStatus />)
+
+    const nowPlaying = () =>
+      screen.queryByRole("button", { name: /Now playing:/ })
+    expect(nowPlaying()).not.toBeInTheDocument()
+
+    act(() => {
+      useOsdUiStore.setState({ musicTrayPhase: "waitingOsd", mediaOpen: true })
+    })
+    expect(nowPlaying()).not.toBeInTheDocument()
+
+    act(() => {
+      useOsdUiStore.setState({ musicTrayPhase: "visible", mediaOpen: false })
+    })
+    expect(nowPlaying()).toBeInTheDocument()
+
+    // Later media OSDs never override an already visible tray phase.
+    act(() => {
+      useOsdUiStore.setState({ mediaOpen: true })
+    })
+    expect(nowPlaying()).toBeInTheDocument()
+
+    act(() => {
+      useMusicStore.setState({ active: false })
+      useOsdUiStore.setState({ musicTrayPhase: "hidden", mediaOpen: false })
+    })
+    expect(nowPlaying()).not.toBeInTheDocument()
   })
 
   it("renders nothing when Music is inactive or the track is unknown", () => {
@@ -143,6 +214,7 @@ describe("MusicStatus", () => {
     const user = userEvent.setup()
     useMusicStore.setState({ active: true, currentId: track.id })
     useMusicPlaybackStore.setState({ status: "playing" })
+    showMusicTray()
     useSettingsStore.setState({ wifi: false, wifiNetworkId: null })
     const { container } = render(<MusicStatus />)
     const button = screen.getByRole("button", {
@@ -152,7 +224,6 @@ describe("MusicStatus", () => {
       "title",
       `${track.title} — ${track.artist} · Offline`
     )
-    expect(button.querySelector(".lucide-wifi-off")).not.toBeNull()
     expect(container.querySelector('[data-slot="music-eq"]')).toHaveAttribute(
       "data-playing",
       "false"
@@ -160,6 +231,7 @@ describe("MusicStatus", () => {
 
     await user.click(button)
     expect(await screen.findByText("Offline · paused")).toBeInTheDocument()
+    expect(screen.getAllByText(track.title)).toHaveLength(2)
     expect(
       screen.getByText(
         "Connect to Wi-Fi from Control Center to start playback."
@@ -177,7 +249,10 @@ describe("MusicStatus", () => {
     act(() => {
       useSettingsStore.setState({ wifi: true, wifiNetworkId: "kyranet" })
     })
-    expect(button.querySelector(".lucide-music")).not.toBeNull()
+    expect(container.querySelector('[data-slot="music-eq"]')).toHaveAttribute(
+      "data-playing",
+      "true"
+    )
     expect(screen.queryByText("Offline · paused")).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Pause" })).toBeEnabled()
   })

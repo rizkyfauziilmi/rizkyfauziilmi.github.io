@@ -25,6 +25,7 @@ import { subscribeThemeAction } from "@/lib/system/theme-action"
 
 import { useMusicPlaybackStore } from "@/store/music-playback"
 import { useMusicStore } from "@/store/music"
+import { useOsdUiStore } from "@/store/osd"
 import { useSettingsStore, type SettingsData } from "@/store/settings"
 
 const SETTING_OSD_DURATION_MS = 1800
@@ -228,6 +229,7 @@ export function SettingOsd() {
 
   const showSetting = React.useCallback((nextEvent: SettingOsdEvent) => {
     activeKindRef.current = "setting"
+    useOsdUiStore.getState().setMediaOpen(false)
     nonceRef.current += 1
     const nextActive: ActiveOsd = {
       kind: "setting",
@@ -241,17 +243,20 @@ export function SettingOsd() {
   }, [])
 
   const showMedia = React.useCallback(() => {
-    if (activeKindRef.current === "setting") return
+    if (activeKindRef.current === "setting") return false
     activeKindRef.current = "media"
+    useOsdUiStore.getState().setMediaOpen(true)
     nonceRef.current += 1
     const nextActive: ActiveOsd = { kind: "media", nonce: nonceRef.current }
     activeRef.current = nextActive
     setActive(nextActive)
+    return true
   }, [])
 
   const dismissActive = React.useCallback(() => {
     activeRef.current = null
     activeKindRef.current = null
+    useOsdUiStore.getState().setMediaOpen(false)
     nonceRef.current += 1
     setPointerInside(false)
     setFocusInside(false)
@@ -264,6 +269,7 @@ export function SettingOsd() {
   }, [dismissActive])
 
   React.useEffect(() => {
+    useOsdUiStore.getState().syncMusicActive(useMusicStore.getState().active)
     const unsubscribeSettings = useSettingsStore.subscribe(
       (state, previousState) => {
         const current = activeRef.current
@@ -294,31 +300,43 @@ export function SettingOsd() {
           return
         }
         const currentTrackId = useMusicStore.getState().currentId
-        if (currentTrackId === lastMediaTrackRef.current) return
+        if (currentTrackId === lastMediaTrackRef.current) {
+          useOsdUiStore.getState().markMusicPlaybackStarted(false)
+          return
+        }
         // Mark the track even when suppressed so resuming it later does not
         // surface a delayed Now Playing OSD.
         lastMediaTrackRef.current = currentTrackId
-        if (!isOsdKeyEnabled(useSettingsStore.getState(), "media")) return
-        showMedia()
-      }
-    )
-    const unsubscribeMusicVolume = useMusicStore.subscribe(
-      (state, previousState) => {
-        if (
-          !state.active ||
-          state.playerVolume === previousState.playerVolume
-        ) {
+        if (!isOsdKeyEnabled(useSettingsStore.getState(), "media")) {
+          useOsdUiStore.getState().markMusicPlaybackStarted(false)
           return
         }
-        if (!isOsdKeyEnabled(useSettingsStore.getState(), "musicVolume")) return
-        showSetting({ type: "musicVolume", value: state.playerVolume })
+        const mediaShown = showMedia()
+        useOsdUiStore.getState().markMusicPlaybackStarted(mediaShown)
       }
     )
+    const unsubscribeMusic = useMusicStore.subscribe((state, previousState) => {
+      if (state.active !== previousState.active) {
+        // A new Music episode starts fresh, so its first playback announces
+        // the track again even when it is the same one played previously.
+        if (!state.active) lastMediaTrackRef.current = null
+        useOsdUiStore.getState().syncMusicActive(state.active)
+      }
+      if (
+        !state.active ||
+        state.playerVolume === previousState.playerVolume ||
+        !isOsdKeyEnabled(useSettingsStore.getState(), "musicVolume")
+      ) {
+        return
+      }
+      showSetting({ type: "musicVolume", value: state.playerVolume })
+    })
 
     return () => {
       unsubscribeSettings()
       unsubscribePlayback()
-      unsubscribeMusicVolume()
+      unsubscribeMusic()
+      useOsdUiStore.getState().setMediaOpen(false)
     }
   }, [dismissActive, dismissMedia, showMedia, showSetting])
 
@@ -339,15 +357,11 @@ export function SettingOsd() {
     const duration =
       active.kind === "media" ? MEDIA_OSD_DURATION_MS : SETTING_OSD_DURATION_MS
     const timeout = window.setTimeout(() => {
-      setActive((current) => {
-        if (!current || current.nonce !== active.nonce) return current
-        activeRef.current = null
-        activeKindRef.current = null
-        return null
-      })
+      if (activeRef.current?.nonce !== active.nonce) return
+      dismissActive()
     }, duration)
     return () => window.clearTimeout(timeout)
-  }, [active, pointerInside, focusInside])
+  }, [active, dismissActive, pointerInside, focusInside])
 
   const settingContent =
     active?.kind === "setting" ? getSettingOsdContent(active.event) : null
